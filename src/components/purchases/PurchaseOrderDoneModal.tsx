@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Download, FileText, Loader2, Mail, MessageCircle, Printer, Receipt, RefreshCw, Send, X } from 'lucide-react'
+import { FileText, Loader2, Mail, MessageCircle, Printer, Receipt, RefreshCw, Send, X } from 'lucide-react'
 import { clsx } from 'clsx'
 import { toast } from 'sonner'
 import { PortalModal } from '@/components/ui/PortalModal'
@@ -8,14 +8,15 @@ import { getCompanyConfigCache } from '@/lib/companyConfig/store'
 import type { PurchaseOrder, PurchaseOrderItem } from '@/services/purchaseOrders.service'
 import {
   buildPurchaseOrderPdfInput,
-  downloadPurchaseOrderPdf,
   generatePurchaseOrderPdf,
+  purchaseOrderFileName,
   type PurchaseOrderPdfFormat,
   type PurchaseOrderPdfInput,
 } from '@/utils/purchaseOrderPdf'
 import { sendPurchaseOrder, type PurchaseOrderChannel } from '@/utils/purchaseOrderShare'
 import { printPdfBlobInIframe } from '@/utils/receiptPng'
 import { formatMoney } from '@/utils/format'
+import { DownloadFormatAction } from '@/components/DownloadFormatAction'
 
 const ACTION_BTN =
   'flex w-full min-w-0 min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-2 py-1.5 text-white touch-manipulation select-none active:scale-[0.98] transition-transform hover:opacity-95 disabled:pointer-events-none disabled:opacity-50 sm:min-h-[44px] sm:py-2'
@@ -131,19 +132,6 @@ export function PurchaseOrderDoneModal({
   const company = () => {
     const cfg = getCompanyConfigCache()
     return String(cfg?.trade_name || cfg?.business_name || '').trim()
-  }
-
-  const download = async (fmt: PurchaseOrderPdfFormat) => {
-    if (!input) return
-    setBusy(`download-${fmt}`)
-    try {
-      await downloadPurchaseOrderPdf(input, fmt)
-      toast.success(fmt === 'ticket' ? 'PDF ticket descargado' : 'PDF A4 descargado')
-    } catch {
-      toast.error('No se pudo descargar el PDF')
-    } finally {
-      setBusy(null)
-    }
   }
 
   const print = async () => {
@@ -269,26 +257,15 @@ export function PurchaseOrderDoneModal({
                     <Mail className={ACTION_ICON} strokeWidth={2.25} />
                     <span className={ACTION_LABEL}>Correo</span>
                   </button>
-                  <button
-                    type="button"
+                  <DownloadFormatAction
+                    key={order.id}
                     disabled={!!busy || !input}
-                    onClick={() => void download('ticket')}
-                    aria-label="Descargar PDF ticket"
-                    className={clsx(ACTION_BTN, 'bg-amber-600')}
-                  >
-                    {busy === 'download-ticket' ? <Loader2 className={clsx(ACTION_ICON, 'animate-spin')} /> : <Download className={ACTION_ICON} strokeWidth={2.25} />}
-                    <span className={ACTION_LABEL}>Ticket</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!!busy || !input}
-                    onClick={() => void download('a4')}
-                    aria-label="Descargar PDF A4"
-                    className={clsx(ACTION_BTN, 'bg-[#E4002B]')}
-                  >
-                    {busy === 'download-a4' ? <Loader2 className={clsx(ACTION_ICON, 'animate-spin')} /> : <Download className={ACTION_ICON} strokeWidth={2.25} />}
-                    <span className={ACTION_LABEL}>PDF</span>
-                  </button>
+                    fileName={(fmt) => purchaseOrderFileName(input!.order, fmt)}
+                    makeBlob={async (fmt) => (await generatePurchaseOrderPdf(input!, fmt)).output('blob')}
+                    buttonClassName={ACTION_BTN}
+                    iconClassName={ACTION_ICON}
+                    labelClassName={ACTION_LABEL}
+                  />
                 </div>
 
                 {sendTo && (

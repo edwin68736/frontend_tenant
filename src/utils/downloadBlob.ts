@@ -24,7 +24,7 @@ async function blobToBase64(blob: Blob): Promise<string> {
   })
 }
 
-function downloadViaAnchor(blob: Blob, fileName: string): void {
+export function downloadViaAnchor(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
@@ -34,7 +34,8 @@ function downloadViaAnchor(blob: Blob, fileName: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 2500)
 }
 
-async function saveBlobOnAndroid(blob: Blob, fileName: string): Promise<void> {
+/** Escribe en Documentos/Tukifac (Android) y devuelve la ruta que el usuario puede buscar. */
+export async function writeBlobToAndroidDocuments(blob: Blob, fileName: string): Promise<string> {
   const { Filesystem, Directory } = await import('@capacitor/filesystem')
   const safeName = fileName.replace(/[/\\?%*:|"<>]/g, '_')
   const path = `${ANDROID_DOWNLOAD_DIR}/${safeName}`
@@ -45,13 +46,14 @@ async function saveBlobOnAndroid(blob: Blob, fileName: string): Promise<void> {
     directory: Directory.Documents,
     recursive: true,
   })
-  toast.success(`Archivo guardado en Documentos/${path}`)
+  return `Documentos/${path}`
 }
 
 /** Descarga o guarda un blob según la plataforma (web/Tauri o Capacitor Android). */
 export async function downloadBlob(blob: Blob, fileName: string): Promise<void> {
   if (isCapacitorAndroid()) {
-    await saveBlobOnAndroid(blob, fileName)
+    const saved = await writeBlobToAndroidDocuments(blob, fileName)
+    toast.success(`Archivo guardado en ${saved}`)
     return
   }
   downloadViaAnchor(blob, fileName)

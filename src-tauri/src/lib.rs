@@ -1,3 +1,4 @@
+mod save_file;
 mod tenant_binding;
 
 mod commands {
@@ -434,6 +435,7 @@ pub fn run() {
             commands::list_printers,
             commands::printers_test_print,
             commands::printers_print_raw,
+            save_file::save_file_as,
             tenant_binding::tenant_binding_read,
             tenant_binding::tenant_binding_write,
             tenant_binding::tenant_binding_clear,
