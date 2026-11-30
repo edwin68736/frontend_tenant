@@ -115,7 +115,7 @@ import {
   shortageText,
   soldOutMessage,
   stockErrorInfo,
-  stockLimitMessage,
+  stockLimitMessage, shownMax,
   stockProductIds,
   stockSignature,
   type StockShortage,
@@ -1279,7 +1279,7 @@ function SalesRegisterContent({
       const max = maxItemQuantity(idx)
       value = limitQuantityChange(current.quantity, Number(rawValue), max, saleItemAllowsDecimals(current))
       if (value < Number(rawValue)) {
-        toast.warning(stockLimitMessage(current.description, max, canViewStock), { id: `stock-line-${idx}` })
+        toast.warning(stockLimitMessage(current.description, shownMax(max, saleItemAllowsDecimals(current)), canViewStock), { id: `stock-line-${idx}` })
       }
     }
     // Teclear el precio rompe el vínculo con el precio de catálogo (precio pactado): ya no se re-deriva del TC.

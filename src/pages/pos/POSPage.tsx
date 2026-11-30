@@ -97,7 +97,7 @@ import {
   shortageText,
   soldOutMessage,
   stockErrorInfo,
-  stockLimitMessage,
+  stockLimitMessage, shownMax,
   stockProductIds,
   stockSignature,
   type CheckItem,
@@ -602,7 +602,7 @@ function POSContent() {
       const max = maxQuantity(stock.map, lines, lines[index], index)
       next = limitQuantityChange(item.quantity, qty, max, catalogLineAllowsDecimals(item))
       if (next < qty) {
-        toast.warning(stockLimitMessage(item.product.name, max, canViewStockInfo), { id: `stock-${item.lineId}` })
+        toast.warning(stockLimitMessage(item.product.name, shownMax(max, catalogLineAllowsDecimals(item)), canViewStockInfo), { id: `stock-${item.lineId}` })
       }
     }
     cartRef.current = cartRef.current.map((i, k) => (k === index ? { ...i, quantity: next } : i))

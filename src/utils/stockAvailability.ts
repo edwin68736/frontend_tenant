@@ -171,7 +171,12 @@ export function limitQuantityChange(current: number, requested: number, max: num
 /** Qué se puede agregar de una línea nueva: la cantidad (0 = nada) y el máximo que la limitó. */
 export function planAdd(map: AvailabilityMap, lines: StockLine[], line: StockLine, allowDecimals: boolean) {
   const max = maxQuantity(map, lines, line)
-  return { quantity: fitQuantity(line.quantity, max, allowDecimals), max }
+  return { quantity: fitQuantity(line.quantity, max, allowDecimals), max: shownMax(max, allowDecimals) }
+}
+
+/** Máximo tal como se informa: sin fracciones si la unidad no las admite («1.333 cajas» no se puede vender). */
+export function shownMax(max: number | null, allowDecimals: boolean): number | null {
+  return max == null || allowDecimals ? max : Math.floor(max + EPSILON)
 }
 
 /** Líneas que ya se pasan: posición → máximo que podrían tener. */
