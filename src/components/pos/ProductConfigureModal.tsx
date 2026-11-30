@@ -29,6 +29,25 @@ import {
   toggleExtraSelection,
   validateModifierSelection,
 } from '@/utils/productModifiers'
+import { normalizeSunatUnit, unitAllowsDecimals } from '@/constants/sunatUnits'
+import {
+  fitQuantity,
+  isSoldOut,
+  maxQuantity,
+  stockLimitMessage,
+  type AvailabilityMap,
+  type StockLine,
+} from '@/utils/stockAvailability'
+
+/** Stock con el que se marcan las opciones. `block` = false (cotización): solo se advierte. */
+export type ConfigureStockContext = {
+  availability: AvailabilityMap
+  /** Líneas que ya están en el carrito o documento. */
+  lines: StockLine[]
+  usedSerials?: string[]
+  block: boolean
+  canViewStock: boolean
+}
 
 type SerialRow = { serial: string; branch_id: number; status: string }
 
@@ -42,6 +61,7 @@ type Props = {
    * SalesRegisterPage.tsx, fuera de alcance de esta fase) — solo POSPage.tsx lo activa.
    */
   enableSaleUnits?: boolean
+  stock?: ConfigureStockContext
   onClose: () => void
   onConfirm: (line: CatalogCartLine) => void
 }
@@ -84,7 +104,7 @@ function resolveSaleUnitPrice1(
   return saleUnit.price1
 }
 
-export function ProductConfigureModal({ product, branchId, stacked, enableSaleUnits, onClose, onConfirm }: Props) {
+export function ProductConfigureModal({ product, branchId, stacked, enableSaleUnits, stock, onClose, onConfirm }: Props) {
   const [loading, setLoading] = useState(false)
   const [optionsLoaded, setOptionsLoaded] = useState(false)
   const [modifierGroupIds, setModifierGroupIds] = useState<number[]>([])
@@ -433,6 +453,34 @@ export function ProductConfigureModal({ product, branchId, stacked, enableSaleUn
 
   if (!product) return null
 
+  // ── Stock de cada opción: lo disponible menos lo que ya está en el carrito, en la unidad de la opción ──
+  const baseDecimals = unitAllowsDecimals(normalizeSunatUnit(product.unit ?? '', product.type ?? 'product'))
+  const optionStock = (presentationId?: number, factor = 1, allowDecimals = baseDecimals) => {
+    const max = stock
+      ? maxQuantity(stock.availability, stock.lines, { productId: product.id, presentationId, factor, quantity: 1 })
+      : null
+    const short = max != null && fitQuantity(1, max, allowDecimals) <= 0
+    const presentation = presentationId
+      ? stock?.availability.get(product.id)?.presentations?.find((p) => p.presentation_id === presentationId)
+      : undefined
+    return { max, short, label: short ? (presentation?.sellable === false ? 'Agotado' : 'No alcanza') : null }
+  }
+  const selectedStock = hasActiveSaleUnits
+    ? selectedOption
+      ? optionStock(undefined, selectedSaleUnit?.conversion_factor ?? 1, selectedSaleUnit ? selectedSaleUnit.allow_fraction : baseDecimals)
+      : null
+    : selectedPresentation
+      ? optionStock(selectedPresentation.option_id)
+      : activePresentations.length === 0
+        ? optionStock()
+        : null
+  const stockShort = Boolean(selectedStock?.short)
+  const stockBlocked = stockShort && Boolean(stock?.block)
+  // Una serie ya puesta en el carrito no se puede vender dos veces.
+  const shownSerials = stock?.block
+    ? availableSerials.filter((s) => !stock.usedSerials?.includes(s.serial))
+    : availableSerials
+
   const imgUrl = getProductImageUrl(product.image_url)
   const showModifierSections = !hasActiveSaleUnits && productNeedsConfiguration(product)
   const serialRequired = !hasActiveSaleUnits && product.manage_series && availableSerials.length > 0
@@ -503,12 +551,14 @@ export function ProductConfigureModal({ product, branchId, stacked, enableSaleUn
                     {unitOptions.map((option) => {
                       const active = selectedUnitKey === option.key
                       if (option.kind === 'base') {
+                        const baseStock = optionStock()
                         return (
                           <button
                             key={option.key}
                             type="button"
                             onClick={() => setSelectedUnitKey(option.key)}
-                            className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium border transition-colors ${
+                            disabled={baseStock.short && stock?.block}
+                            className={`disabled:cursor-not-allowed disabled:opacity-50 min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium border transition-colors ${
                               active
                                 ? 'bg-[rgb(var(--p600))] text-white border-[rgb(var(--p600))]'
                                 : 'bg-white text-gray-800 border-gray-200 hover:border-[rgb(var(--p400))]'
@@ -519,6 +569,7 @@ export function ProductConfigureModal({ product, branchId, stacked, enableSaleUn
                               S/ {formatAmountDisplay(basePrice)}
                             </span>
                             <span className="block text-[10px] font-normal opacity-75">Unidad base (catálogo)</span>
+                            {baseStock.label ? <span className="block text-[10px] font-bold uppercase">{baseStock.label}</span> : null}
                           </button>
                         )
                       }
@@ -528,12 +579,14 @@ export function ProductConfigureModal({ product, branchId, stacked, enableSaleUn
                         u.id ? (saleUnitBranchPrices[u.id] ?? []) : [],
                         branchId,
                       )
+                      const unitStock = optionStock(undefined, u.conversion_factor, u.allow_fraction)
                       return (
                         <button
                           key={option.key}
                           type="button"
                           onClick={() => setSelectedUnitKey(option.key)}
-                          className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium border transition-colors ${
+                          disabled={unitStock.short && stock?.block}
+                          className={`disabled:cursor-not-allowed disabled:opacity-50 min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium border transition-colors ${
                             active
                               ? 'bg-[rgb(var(--p600))] text-white border-[rgb(var(--p600))]'
                               : 'bg-white text-gray-800 border-gray-200 hover:border-[rgb(var(--p400))]'
@@ -548,6 +601,7 @@ export function ProductConfigureModal({ product, branchId, stacked, enableSaleUn
                           ) : u.allow_fraction ? (
                             <span className="block text-[10px] font-normal opacity-75">Admite fracciones</span>
                           ) : null}
+                          {unitStock.label ? <span className="block text-[10px] font-bold uppercase">{unitStock.label}</span> : null}
                         </button>
                       )
                     })}
@@ -573,17 +627,19 @@ export function ProductConfigureModal({ product, branchId, stacked, enableSaleUn
                           (pres.id ? s.option_id === pres.id : s.option_name === pres.name.trim()),
                       )
                       const salePrice = Number(pres.sale_price) || 0
+                      const presStock = pres.id ? optionStock(pres.id) : null
                       return (
                         <button
                           key={pres.id ?? pres.name}
                           type="button"
+                          disabled={presStock?.short && stock?.block}
                           onClick={() =>
                             setSelected((prev) => [
                               ...prev.filter((s) => s.type !== 'variant'),
                               selectionFromProductPresentation(pres),
                             ])
                           }
-                          className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium border transition-colors ${
+                          className={`disabled:cursor-not-allowed disabled:opacity-50 min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium border transition-colors ${
                             active
                               ? 'bg-[rgb(var(--p600))] text-white border-[rgb(var(--p600))]'
                               : 'bg-white text-gray-800 border-gray-200 hover:border-[rgb(var(--p400))]'
@@ -595,6 +651,7 @@ export function ProductConfigureModal({ product, branchId, stacked, enableSaleUn
                               S/ {formatAmountDisplay(salePrice)}
                             </span>
                           ) : null}
+                          {presStock?.label ? <span className="block text-[10px] font-bold uppercase">{presStock.label}</span> : null}
                         </button>
                       )
                     })}
@@ -664,7 +721,7 @@ export function ProductConfigureModal({ product, branchId, stacked, enableSaleUn
                       onChange={(e) => setSelectedSerial(e.target.value)}
                     >
                       <option value="">Seleccionar…</option>
-                      {availableSerials.map((s) => (
+                      {shownSerials.map((s) => (
                         <option key={s.serial} value={s.serial}>
                           {s.serial}
                         </option>
@@ -708,6 +765,14 @@ export function ProductConfigureModal({ product, branchId, stacked, enableSaleUn
           )}
         </div>
 
+        {!loading && stockShort && (
+          <p className="pb-2 text-xs font-semibold text-red-600">
+            {isSoldOut(stock?.availability.get(product.id))
+              ? 'Agotado'
+              : stockLimitMessage(product.name, selectedStock?.max ?? null, Boolean(stock?.canViewStock))}
+          </p>
+        )}
+
         <div className="pt-3 border-t border-gray-100 flex gap-2 shrink-0">
           <button
             type="button"
@@ -719,7 +784,7 @@ export function ProductConfigureModal({ product, branchId, stacked, enableSaleUn
           <button
             type="button"
             onClick={handleConfirm}
-            disabled={loading || (serialRequired && !selectedSerial) || (hasActiveSaleUnits && !selectedOption)}
+            disabled={loading || stockBlocked || (serialRequired && !selectedSerial) || (hasActiveSaleUnits && !selectedOption)}
             className="flex-1 min-h-[48px] py-2.5 bg-[rgb(var(--p600))] text-white rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-50"
           >
             Agregar

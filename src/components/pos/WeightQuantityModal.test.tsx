@@ -2,8 +2,6 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Product } from '@/services/products.service'
 
-vi.mock('@/services/inventory.service', () => ({ inventoryService: { getStock: vi.fn().mockResolvedValue([]) } }))
-
 import { WeightQuantityModal } from '@/components/pos/WeightQuantityModal'
 
 afterEach(cleanup)
@@ -38,5 +36,20 @@ describe('WeightQuantityModal (venta por peso/volumen)', () => {
     expect(screen.getByText('Cantidad (g)')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /agregar/i }))
     expect(onConfirm.mock.calls[0][0].quantity).toBe(0.25)
+  })
+
+  it('no deja agregar más de lo disponible, tampoco sin permiso de ver stock (y sin cifras)', () => {
+    const onConfirm = vi.fn()
+    render(<WeightQuantityModal product={product('KGM')} maxQuantity={1.5} canViewStock={false} onClose={vi.fn()} onConfirm={onConfirm} />)
+    fireEvent.change(screen.getByPlaceholderText('Ej: 1.5'), { target: { value: '2' } })
+    expect(screen.getByText('No alcanza el stock.')).toBeTruthy()
+    expect(screen.queryByText(/1.500/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /agregar/i }))
+    expect(onConfirm).not.toHaveBeenCalled()
+  })
+
+  it('con permiso muestra lo disponible', () => {
+    render(<WeightQuantityModal product={product('KGM')} maxQuantity={1.5} onClose={vi.fn()} onConfirm={vi.fn()} />)
+    expect(screen.getByText('1.500 kg')).toBeTruthy()
   })
 })

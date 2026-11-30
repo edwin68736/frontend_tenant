@@ -90,6 +90,7 @@ import {
   normalizeQuantityForUnit,
   normalizeSunatUnit,
   sunatUnitSelectOptions,
+  unitAllowsDecimals,
 } from '@/constants/sunatUnits'
 import { UnitQuantityInput } from '@/components/ui/UnitQuantityInput'
 import { PRODUCT_IGV_AFFECTATION_OPTIONS, stripAffectationCodePrefix } from '@/constants/igvAffectation'
@@ -98,6 +99,27 @@ import { serviceChargeAmount, serviceChargeLabel } from '@/utils/serviceCharge'
 import { roundSunat, calcPaymentChange, sumMoney, nonCashOverpay } from '@/utils/money'
 import { quotationsService } from '@/services/quotations.service'
 import { useBarcodeProductScanner } from '@/hooks/useBarcodeProductScanner'
+import { useStockAvailability } from '@/hooks/useStockAvailability'
+import { stockAvailabilityService } from '@/services/stockAvailability.service'
+import {
+  documentCheckItem,
+  exceededLines,
+  formStockLine,
+  isSoldOut,
+  limitQuantityChange,
+  lineStockMessage,
+  maxQuantity,
+  planAdd,
+  remainingStock,
+  shortageMarks,
+  shortageText,
+  soldOutMessage,
+  stockErrorInfo,
+  stockLimitMessage,
+  stockProductIds,
+  stockSignature,
+  type StockShortage,
+} from '@/utils/stockAvailability'
 import { BarcodeScannerModal } from '@/components/barcode/BarcodeScannerModal'
 import { ScannerModeControl } from '@/components/barcode/ScannerModeControl'
 import {
@@ -172,6 +194,16 @@ export interface SaleFormItem {
   item_note?: string
   /** Contenido de la unidad de venta («12 UND»); solo alimenta la vista previa (el comprobante usa el que congela el servidor). */
   pack_label?: string
+  /** Solo UI (tope de stock): factor de la unidad de venta y componentes elegidos del combo. No se envían. */
+  sale_unit_factor?: number
+  combo_components?: { productId: number; quantity: number }[]
+}
+
+/** ¿La cantidad de la línea admite decimales? */
+function saleItemAllowsDecimals(it: SaleFormItem): boolean {
+  if (it.sale_unit_id != null) return Boolean(it.sale_unit_allow_fraction)
+  if (it.combo_json) return false
+  return unitAllowsDecimals(it.unit)
 }
 
 /** Series guardadas en la línea de la cotización (JSON de strings); vacío si no hay o es inválido. */
@@ -280,6 +312,8 @@ function catalogLineToSaleItem(line: CatalogCartLine): SaleFormItem {
     item_note: line.notes?.trim() || undefined,
     pack_label: formatPackLabel(line.sale_unit?.conversion_factor, p.unit) || undefined,
     serials: line.serials,
+    sale_unit_factor: line.sale_unit?.conversion_factor,
+    combo_components: line.combo?.components.map((c) => ({ productId: c.product_id, quantity: c.quantity })),
   }
 }
 
@@ -382,6 +416,14 @@ function SalesRegisterContent({
     notes: '',
   })
   const [items, setItems] = useState<SaleFormItem[]>([])
+  // Stock: venta y nota de venta no dejan pasarse; la cotización no mueve stock y solo advierte.
+  const blockStock = !isQuotation
+  const canViewStock = hasPermission('pos.view_stock')
+  const stock = useStockAvailability(activeBranchId)
+  const itemsRef = useRef(items)
+  itemsRef.current = items
+  /** Faltantes que informó el servidor, por línea; dejan de valer si cambian los ítems revisados. */
+  const [serverStockMarks, setServerStockMarks] = useState<{ signature: string; byIndex: Record<number, string> }>({ signature: '', byIndex: {} })
   // Exportación de servicios (0201/0202/0208): datos que pide la operación elegida.
   const [exportForm, setExportForm] = useState<ExportFormState>(EMPTY_EXPORT_FORM)
   usePendingWork(
@@ -800,6 +842,21 @@ function SalesRegisterContent({
       .finally(() => setLoading(false))
   })
 
+  /** Avisa y marca los faltantes de los ítems dados (no quita ni cambia líneas). */
+  const reportShortages = (list: SaleFormItem[], shortages: StockShortage[]) => {
+    setServerStockMarks({
+      signature: stockSignature(list.map(documentCheckItem)),
+      byIndex: shortageMarks(shortages, canViewStock),
+    })
+    const notify = blockStock ? toast.error : toast.warning
+    notify(blockStock ? 'Stock insuficiente' : 'Aviso: hay ítems sin stock suficiente', {
+      description: shortages.map((s) => shortageText(s, canViewStock)).join('\n'),
+      style: { whiteSpace: 'pre-line' },
+      duration: 8000,
+    })
+    void stock.refresh()
+  }
+
   const applyQuotationPrefill = (qId: number) => {
     quotationsService
       .get(qId)
@@ -898,6 +955,7 @@ function SalesRegisterContent({
         // esto la línea reabierta cae a la regla por código SUNAT (GRM admite decimales aunque la
         // unidad de venta no; BX no los admite aunque la unidad sí) y se comporta distinto que al agregarla.
         const fractionBySaleUnit = new Map<number, boolean>()
+        const factorBySaleUnit = new Map<number, number>()
         const saleUnitProductIds = [
           ...new Set(qItems.filter((x) => x.it.sale_unit_id && x.it.product_id).map((x) => Number(x.it.product_id))),
         ]
@@ -905,12 +963,17 @@ function SalesRegisterContent({
           saleUnitProductIds.map((pid) =>
             productsService
               .listSaleUnits(pid)
-              .then((units) => units.forEach((u) => u.id != null && fractionBySaleUnit.set(u.id, u.allow_fraction)))
+              .then((units) =>
+                units.forEach((u) => {
+                  if (u.id == null) return
+                  fractionBySaleUnit.set(u.id, u.allow_fraction)
+                  factorBySaleUnit.set(u.id, u.conversion_factor)
+                }),
+              )
               .catch(() => undefined),
           ),
         )
-        setItems(
-          qItems.map(({ it, aff, includes, lineMode, lineValue }) => {
+        const loaded: SaleFormItem[] = qItems.map(({ it, aff, includes, lineMode, lineValue }) => {
             return {
               product_id: it.product_id ?? null,
               presentation_id: it.presentation_id ?? undefined,
@@ -923,6 +986,7 @@ function SalesRegisterContent({
               line_discount_value: lineValue,
               sale_unit_id: it.sale_unit_id ?? undefined,
               sale_unit_allow_fraction: it.sale_unit_id ? fractionBySaleUnit.get(it.sale_unit_id) : undefined,
+              sale_unit_factor: it.sale_unit_id ? factorBySaleUnit.get(it.sale_unit_id) : undefined,
               combo_json: it.combo_json || undefined,
               serials: parseSerialsJson(it.serials_json),
               igv_affectation_type: aff,
@@ -930,11 +994,14 @@ function SalesRegisterContent({
               modifiers_json: it.modifiers_json || undefined,
               item_note: it.item_note || undefined,
             }
-          }),
-        )
+          })
+        setItems(loaded)
         if (linkQuotationId) {
           toast.success(`Cotización ${q.number} cargada — puede modificar ítems antes de registrar la venta`)
         }
+        void stockAvailabilityService.check(activeBranchId, loaded.map(documentCheckItem)).then((shortages) => {
+          if (shortages.length > 0) reportShortages(loaded, shortages)
+        })
       })
       .catch(() => toast.error('No se pudo cargar la cotización'))
   }
@@ -968,13 +1035,48 @@ function SalesRegisterContent({
     }))
   }, [form.sunat_code])
 
-  const appendSaleItem = (rawItem: SaleFormItem) => {
+  // Lo cargado (cotización) o ya agregado también necesita su disponibilidad para marcar y topar.
+  const stockIdsKey = stockProductIds(items.map(formStockLine)).join(',')
+  useEffect(() => {
+    if (stockIdsKey) void stock.ensure(stockIdsKey.split(',').map(Number))
+  }, [stockIdsKey, stock.ensure])
+
+  // Al abrir el selector se actualiza también lo ya consultado, para topar con el mismo dato que muestra.
+  useEffect(() => {
+    if (showProductPicker) void stock.refresh()
+  }, [showProductPicker, stock.refresh])
+
+  /** Aplica el tope de stock (en cotización solo avisa) y agrega la línea. */
+  const appendSaleItem = (item: SaleFormItem) => {
+    void stock.whenKnown(stockProductIds([formStockLine(item)]), () => {
+      const plan = planAdd(stock.map, itemsRef.current.map(formStockLine), formStockLine(item), saleItemAllowsDecimals(item))
+      const short = plan.quantity < item.quantity
+      const message = stockLimitMessage(item.description, plan.max, canViewStock)
+      if (!blockStock) {
+        if (short) toast.warning(message)
+        insertSaleItem(item)
+        return
+      }
+      if (plan.quantity <= 0) {
+        toast.error(message)
+        return
+      }
+      if (short) toast.warning(message)
+      insertSaleItem(short ? { ...item, quantity: plan.quantity } : item)
+    })
+  }
+
+  const insertSaleItem = (rawItem: SaleFormItem) => {
     // El catálogo está en soles: se guarda como origen de la línea y, si el documento es en USD, se convierte con el TC.
     const item: SaleFormItem =
       rawItem.product_id != null
         ? { ...rawItem, pen_unit_price: rawItem.unit_price, unit_price: toDocPrice(rawItem.unit_price) }
         : rawItem
     const key = saleItemMergeKey(item)
+    // Al día antes del repintado: la siguiente lectura del escáner ya cuenta esta línea.
+    itemsRef.current = itemsRef.current.some(it => saleItemMergeKey(it) === key)
+      ? itemsRef.current.map(it => (saleItemMergeKey(it) === key ? { ...it, quantity: it.quantity + item.quantity } : it))
+      : [...itemsRef.current, item]
     setItems(prev => {
       const existing = prev.find(it => saleItemMergeKey(it) === key)
       if (existing) {
@@ -1006,7 +1108,24 @@ function SalesRegisterContent({
     toast.message(`Configura «${p.name}» antes de agregarlo`, { duration: 3500 })
   }
 
-  const addProductToItems = (p: Product) => {
+  const addProductToItems = (p: Product) =>
+    stock.whenKnown([p.id], () => {
+      if (blockStock) {
+        if (isSoldOut(stock.map.get(p.id))) {
+          toast.error(soldOutMessage(p.name))
+          return false
+        }
+        // Todo lo disponible ya está en el detalle: no se abre ningún modal para no agregar nada.
+        if (!p.has_combo && remainingStock(stock.map, itemsRef.current.map(formStockLine), p.id) === 0) {
+          toast.error(stockLimitMessage(p.name, 0, canViewStock))
+          return false
+        }
+      }
+      routeProductToItems(p)
+      return true
+    })
+
+  const routeProductToItems = (p: Product) => {
     // Un combo necesita elegir sus opciones antes de entrar al detalle.
     if (p.has_combo) {
       setShowProductPicker(false)
@@ -1146,7 +1265,23 @@ function SalesRegisterContent({
       })
   }
 
-  const updateItem = (idx: number, field: keyof SaleFormItem, value: string | number | boolean) => {
+  /** Máximo que admite la línea `idx`; null = sin tope (o cotización, que no topa). */
+  const maxItemQuantity = (idx: number) => {
+    if (!blockStock || !items[idx]) return null
+    const lines = items.map(formStockLine)
+    return maxQuantity(stock.map, lines, lines[idx], idx)
+  }
+
+  const updateItem = (idx: number, field: keyof SaleFormItem, rawValue: string | number | boolean) => {
+    let value = rawValue
+    const current = items[idx]
+    if (field === 'quantity' && current) {
+      const max = maxItemQuantity(idx)
+      value = limitQuantityChange(current.quantity, Number(rawValue), max, saleItemAllowsDecimals(current))
+      if (value < Number(rawValue)) {
+        toast.warning(stockLimitMessage(current.description, max, canViewStock), { id: `stock-line-${idx}` })
+      }
+    }
     // Teclear el precio rompe el vínculo con el precio de catálogo (precio pactado): ya no se re-deriva del TC.
     setItems(prev => prev.map((it, i) => (i !== idx ? it : { ...it, [field]: value, ...(field === 'unit_price' ? { pen_unit_price: undefined } : {}) })))
   }
@@ -1969,6 +2104,11 @@ function SalesRegisterContent({
 
     setSaving(true)
     try {
+      const shortages = await stockAvailabilityService.check(activeBranchId, items.map(documentCheckItem))
+      if (shortages.length > 0) {
+        reportShortages(items, shortages)
+        return
+      }
       let notes = isNotaVenta ? form.notes.trim() : ''
       if (linkQuotationId) {
         const refNote = `(Desde cotización #${linkQuotationId})`
@@ -2075,12 +2215,27 @@ function SalesRegisterContent({
       setReceiptModalOpen(true)
       // La cámara del escáner quedaba abierta detrás del recibo tras generar la venta.
       barcodeScan.closeScanner()
+      void stock.refresh()
     } catch (e: any) {
-      toast.error(checkoutErrorMessage(e, 'Error al registrar venta'), { duration: 8000 })
+      const rejected = stockErrorInfo(e, canViewStock)
+      if (rejected) {
+        setServerStockMarks({
+          signature: stockSignature(items.map(documentCheckItem)),
+          byIndex: shortageMarks(rejected.shortages, canViewStock),
+        })
+        void stock.refresh()
+      }
+      toast.error(rejected?.message ?? checkoutErrorMessage(e, 'Error al registrar venta'), { duration: 8000 })
     } finally {
       setSaving(false)
     }
   }
+
+  const exceededStock = exceededLines(stock.map, items.map(formStockLine))
+  const serverMarksApply = serverStockMarks.signature === stockSignature(items.map(documentCheckItem))
+  const itemStockNote = (idx: number) =>
+    (serverMarksApply ? serverStockMarks.byIndex[idx] : undefined) ??
+    (exceededStock[idx] !== undefined ? lineStockMessage(exceededStock[idx], canViewStock) : undefined)
 
   if (loading) {
     return (
@@ -2891,12 +3046,13 @@ function SalesRegisterContent({
                   // Solo restringe líneas de catálogo — una línea manual (sin product_id) nunca
                   // tuvo precio de catálogo que proteger, validateAuthorizedPrices no la valida.
                   const priceLocked = it.product_id != null && !canEditPrice
+                  const stockNote = itemStockNote(idx)
                   return (
                     <tr
                       key={`${saleItemMergeKey(it)}-${idx}`}
                       className={clsx(
                         'border-b hover:bg-gray-50/50',
-                        missingPrice ? 'border-red-100 bg-red-50/60' : 'border-gray-50',
+                        missingPrice || stockNote ? 'border-red-100 bg-red-50/60' : 'border-gray-50',
                       )}
                     >
                       <td className="px-4 py-2.5">
@@ -2909,6 +3065,11 @@ function SalesRegisterContent({
                         {missingPrice && (
                           <span className="flex items-center gap-1 text-[11px] font-semibold text-red-600 mt-0.5">
                             <AlertTriangle size={11} /> Sin precio de venta
+                          </span>
+                        )}
+                        {stockNote && (
+                          <span className="flex items-center gap-1 text-[11px] font-semibold text-red-600 mt-0.5">
+                            <AlertTriangle size={11} className="shrink-0" /> {stockNote}
                           </span>
                         )}
                         <button
@@ -3580,6 +3741,8 @@ onChange={(code) =>
           currency={form.currency}
           exchangeRate={parsedExchangeRate}
           onAdd={addProductToItems}
+          enforceStock={blockStock}
+          visible={showProductPicker}
           onClose={() => setShowProductPicker(false)}
           addedProductIds={cartProductIds}
           lastAddedProductId={pickerLastAddedProductId}
@@ -3589,6 +3752,13 @@ onChange={(code) =>
       <ProductConfigureModal
         product={productToConfigure}
         branchId={activeBranchId}
+        stock={{
+          availability: stock.map,
+          lines: items.map(formStockLine),
+          usedSerials: items.flatMap((it) => it.serials ?? []),
+          block: blockStock,
+          canViewStock,
+        }}
         stacked
         enableSaleUnits
         onClose={() => setProductToConfigure(null)}
@@ -3597,6 +3767,7 @@ onChange={(code) =>
 
       <ComboConfigureModal
         product={comboToConfigure}
+        stock={{ branchId: activeBranchId, lines: items.map(formStockLine), block: blockStock, canViewStock }}
         onClose={() => setComboToConfigure(null)}
         onConfirm={(line) => {
           appendSaleItem(catalogLineToSaleItem(line))
@@ -3696,6 +3867,8 @@ onChange={(code) =>
           taxRate={taxRate}
           taxConfig={taxConfig}
           canEditPrice={canEditPrice}
+          maxQuantity={editItemIdx != null ? maxItemQuantity(editItemIdx) : null}
+          canViewStock={canViewStock}
           onSave={applyItemEdit}
           onClose={() => setEditItemIdx(null)}
         />
@@ -3959,9 +4132,14 @@ function EditItemModal({
   taxRate,
   taxConfig,
   canEditPrice,
+  maxQuantity: maxStockQuantity,
+  canViewStock,
   onSave,
   onClose,
 }: {
+  /** Tope de stock de esta línea; null = sin tope. */
+  maxQuantity: number | null
+  canViewStock: boolean
   item: SaleFormItem | null
   currency: string
   taxRate: number
@@ -4019,12 +4197,18 @@ function EditItemModal({
       toast.error('La cantidad debe ser mayor a 0')
       return
     }
+    // Subir la cantidad por encima del stock no se guarda; bajarla siempre se puede.
+    const quantity = normalizeQuantityForUnit(draft.quantity, draft.unit)
+    if (item && maxStockQuantity != null && quantity > item.quantity && quantity > maxStockQuantity + 0.0005) {
+      toast.error(stockLimitMessage(item.description, maxStockQuantity, canViewStock))
+      return
+    }
     onSave({
       description: draft.description.trim(),
       code: draft.code.trim(),
       unit: draft.unit,
       // Si cambió la unidad después de la cantidad, se re-ajusta a su divisibilidad.
-      quantity: normalizeQuantityForUnit(draft.quantity, draft.unit),
+      quantity,
       unit_price: Math.max(0, draft.unit_price),
       igv_affectation_type: draft.igv_affectation_type,
       price_includes_igv: draft.price_includes_igv,

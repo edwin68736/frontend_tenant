@@ -11,6 +11,8 @@ import {
   productNeedsSaleConfiguration,
 } from '@/utils/productModifiers'
 import { PosProductInfoModal, type PosProductInfoMode } from '@/components/pos/PosProductInfoModal'
+import { useStockAvailability } from '@/hooks/useStockAvailability'
+import { isSoldOut } from '@/utils/stockAvailability'
 
 const PER_PAGE = 10
 
@@ -28,6 +30,13 @@ type Props = {
   addedProductIds?: number[]
   /** Último producto agregado al detalle. */
   lastAddedProductId?: number | null
+  /**
+   * Muestra «Agotado» y no deja agregar lo que no tiene stock en la sucursal activa. Solo venta y nota de venta: guías,
+   * notas independientes, compras e inventario no lo activan (por eso no depende de `variant`).
+   */
+  enforceStock?: boolean
+  /** El diálogo que lo contiene sigue montado al cerrarse: al volver a mostrarse se consulta de nuevo el stock. */
+  visible?: boolean
 }
 
 export function ProductPickerModal({
@@ -39,6 +48,8 @@ export function ProductPickerModal({
   onNewProduct,
   addedProductIds = [],
   lastAddedProductId = null,
+  enforceStock = false,
+  visible = true,
 }: Props) {
   const fmtPrice = (n: number) =>
     variant === 'sale' ? formatSaleMoney(n, currency) : `S/ ${Number(n).toFixed(2)}`
@@ -51,6 +62,7 @@ export function ProductPickerModal({
       : Number(p.purchase_price ?? 0)
 
   const { activeBranchId } = useBranch()
+  const stock = useStockAvailability(enforceStock ? activeBranchId : 0)
   const { hasPermission } = useAuth()
   const canViewStockInfo = hasPermission('pos.view_stock')
   const canViewCostInfo = hasPermission('pos.view_cost')
@@ -77,6 +89,7 @@ export function ProductPickerModal({
       .then(({ data, total: t }) => {
         setProducts(data ?? [])
         setTotal(t ?? 0)
+        if (enforceStock) void stock.load((data ?? []).map((p) => p.id))
       })
       .catch(() => toast.error('Error cargando productos'))
       .finally(() => setLoading(false))
@@ -85,6 +98,12 @@ export function ProductPickerModal({
   useEffect(() => {
     loadProducts()
   }, [page, search, activeBranchId])
+
+  useEffect(() => {
+    if (enforceStock && visible && products.length > 0) void stock.load(products.map((p) => p.id))
+    // Solo al (re)abrir: la carga de cada página ya consulta lo suyo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible])
 
   const totalPages = Math.max(1, Math.ceil(total / PER_PAGE))
   const addedSet = new Set(addedProductIds)
@@ -162,15 +181,17 @@ export function ProductPickerModal({
               {products.map((p) => {
                 const configBadge = productConfigurationBadge(p)
                 const needsConfig = variant === 'sale' && productNeedsSaleConfiguration(p)
+                const soldOut = enforceStock && isSoldOut(stock.map.get(p.id))
                 return (
                 <tr key={p.id} className={`border-b border-gray-50 transition-colors ${rowHighlightClass(p.id)}`}>
                   <td className="px-2 md:px-4 py-2.5">
                     <button
                       type="button"
                       onClick={() => onAdd(p)}
-                      className="w-[5.5rem] md:w-[7rem] inline-flex items-center justify-center px-2 md:px-3 py-1.5 rounded-lg bg-[rgb(var(--p600))] text-white text-[11px] md:text-xs font-medium hover:opacity-90"
+                      disabled={soldOut}
+                      className="w-[5.5rem] md:w-[7rem] inline-flex items-center justify-center px-2 md:px-3 py-1.5 rounded-lg bg-[rgb(var(--p600))] text-white text-[11px] md:text-xs font-medium hover:opacity-90 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500"
                     >
-                      {needsConfig ? 'Configurar' : 'Agregar'}
+                      {soldOut ? 'Agotado' : needsConfig ? 'Configurar' : 'Agregar'}
                     </button>
                   </td>
                   <td className="px-2 py-2.5">

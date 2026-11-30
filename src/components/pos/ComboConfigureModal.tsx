@@ -19,8 +19,33 @@ import {
 import { createCatalogCartLine, type CatalogCartLine } from '@/utils/posCart'
 import { formatMoney } from '@/utils/format'
 import { MODAL_FOOTER_SAFE } from '@/utils/safeAreaClasses'
+import { useStockAvailability } from '@/hooks/useStockAvailability'
+import {
+  isSoldOut,
+  maxQuantity,
+  shortComboComponent,
+  stockLimitMessage,
+  type AvailabilityMap,
+  type StockLine,
+} from '@/utils/stockAvailability'
+
+/** Stock con el que se marcan las opciones. `block` = false (cotización): solo se advierte. */
+export type ComboStockContext = {
+  branchId: number
+  /** Líneas que ya están en el carrito o documento. */
+  lines: StockLine[]
+  block: boolean
+  canViewStock: boolean
+}
+
+/** ¿No alcanza para `quantity` unidades más de este componente? */
+function optionShort(map: AvailabilityMap, lines: StockLine[], productId: number, quantity: number): boolean {
+  const max = maxQuantity(map, lines, { productId, quantity })
+  return max != null && max + 0.0005 < quantity
+}
 
 type Props = {
+  stock?: ComboStockContext
   product: Product | null
   onClose: () => void
   onConfirm: (line: CatalogCartLine) => void
@@ -32,10 +57,12 @@ type Props = {
  * Vive aparte de ProductConfigureModal (modificadores/presentaciones) porque un combo no
  * tiene nada en común con esos: aquí se eligen productos, no variantes del mismo producto.
  */
-export function ComboConfigureModal({ product, onClose, onConfirm }: Props) {
+export function ComboConfigureModal({ product, stock, onClose, onConfirm }: Props) {
   const [groups, setGroups] = useState<ComboGroup[]>([])
   const [picks, setPicks] = useState<ComboPicks>({})
   const [loading, setLoading] = useState(false)
+  const availability = useStockAvailability(stock?.branchId)
+  const loadAvailability = availability.load
 
   useEffect(() => {
     if (!product) {
@@ -52,6 +79,23 @@ export function ComboConfigureModal({ product, onClose, onConfirm }: Props) {
         const g = detail.combo_groups ?? []
         setGroups(g)
         setPicks(defaultComboPicks(g))
+        if (!stock) return
+        void loadAvailability(g.flatMap((x) => x.items.map((it) => it.product_id))).then((map) => {
+          if (cancelled || !stock.block) return
+          // En «elija 1», si la opción por defecto no alcanza se preselecciona una que sí.
+          setPicks((prev) => {
+            const next = { ...prev }
+            for (const group of g) {
+              const gid = group.id ?? 0
+              const current = next[gid]?.[0]
+              if (group.selection_type !== 'single' || !current) continue
+              if (!optionShort(map, stock.lines, current.product_id, current.quantity)) continue
+              const other = group.items.find((it) => !optionShort(map, stock.lines, it.product_id, it.default_quantity || 1))
+              if (other) next[gid] = [{ product_id: other.product_id, quantity: other.default_quantity || 1 }]
+            }
+            return next
+          })
+        })
       })
       .catch(() => {
         if (!cancelled) toast.error('No se pudo cargar el combo')
@@ -62,7 +106,9 @@ export function ComboConfigureModal({ product, onClose, onConfirm }: Props) {
     return () => {
       cancelled = true
     }
-  }, [product])
+    // `stock` se lee al abrir: no debe recargar el combo en cada render del padre.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product, loadAvailability])
 
   const components = useMemo(() => resolveComboComponents(groups, picks), [groups, picks])
   const basePrice = Number(product?.sale_price) || 0
@@ -72,6 +118,23 @@ export function ComboConfigureModal({ product, onClose, onConfirm }: Props) {
     [groups, components],
   )
   const savings = listTotal - unitPrice
+
+  const shortId = stock
+    ? shortComboComponent(availability.map, stock.lines, {
+        productId: product?.id ?? null,
+        quantity: 1,
+        components: components.map((c) => ({ productId: c.product_id, quantity: c.quantity })),
+      })
+    : null
+  const shortMessage =
+    stock && shortId != null
+      ? stockLimitMessage(
+          components.find((c) => c.product_id === shortId)?.product_name || 'componente',
+          maxQuantity(availability.map, stock.lines, { productId: shortId, quantity: 1 }),
+          stock.canViewStock,
+        )
+      : null
+  const stockBlocked = shortMessage != null && Boolean(stock?.block)
 
   /** Marca/desmarca una opción respetando el modo del grupo. */
   const toggle = (group: ComboGroup, productId: number, defaultQty: number) => {
@@ -111,6 +174,10 @@ export function ComboConfigureModal({ product, onClose, onConfirm }: Props) {
     const error = validateComboPicks(groups, picks)
     if (error) {
       toast.error(error)
+      return
+    }
+    if (stockBlocked) {
+      toast.error(shortMessage)
       return
     }
     onConfirm(
@@ -176,6 +243,13 @@ export function ComboConfigureModal({ product, onClose, onConfirm }: Props) {
                       const picked = chosen.some((c) => c.product_id === it.product_id)
                       const qty = chosen.find((c) => c.product_id === it.product_id)?.quantity ?? 1
                       const fixed = g.selection_type === 'fixed'
+                      const need = picked && !fixed ? qty : it.default_quantity || 1
+                      const short = stock ? optionShort(availability.map, stock.lines, it.product_id, need) : false
+                      const stockLabel = short
+                        ? isSoldOut(availability.map.get(it.product_id))
+                          ? 'Agotado'
+                          : 'No alcanza'
+                        : null
                       return (
                         <li key={it.product_id}>
                           <label
@@ -192,6 +266,7 @@ export function ComboConfigureModal({ product, onClose, onConfirm }: Props) {
                                 type={g.selection_type === 'single' ? 'radio' : 'checkbox'}
                                 name={`combo-group-${gid}`}
                                 checked={picked}
+                                disabled={short && !picked && stock?.block}
                                 onChange={() => toggle(g, it.product_id, it.default_quantity)}
                                 className="accent-[rgb(var(--p600))]"
                               />
@@ -200,6 +275,9 @@ export function ComboConfigureModal({ product, onClose, onConfirm }: Props) {
                               {fixed && it.default_quantity > 1 ? `${it.default_quantity} × ` : ''}
                               {it.product_name ?? `Producto #${it.product_id}`}
                             </span>
+                            {stockLabel && (
+                              <span className="shrink-0 text-[10px] font-bold uppercase text-red-600">{stockLabel}</span>
+                            )}
                             {Number(it.extra_price) > 0 && (
                               <span className="shrink-0 text-xs font-medium text-amber-700">
                                 +{formatMoney(Number(it.extra_price))}
@@ -242,6 +320,7 @@ export function ComboConfigureModal({ product, onClose, onConfirm }: Props) {
               </p>
             )}
           </div>
+          {shortMessage && <p className="mb-2 text-xs font-semibold text-red-600">{shortMessage}</p>}
           <div className="flex gap-2">
             <button
               type="button"
@@ -253,7 +332,7 @@ export function ComboConfigureModal({ product, onClose, onConfirm }: Props) {
             <button
               type="button"
               onClick={confirm}
-              disabled={loading || groups.length === 0}
+              disabled={loading || groups.length === 0 || stockBlocked}
               className="flex-1 rounded-xl bg-[rgb(var(--p600))] py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
             >
               Agregar al carrito

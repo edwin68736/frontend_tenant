@@ -35,6 +35,8 @@ type Props = {
    * usos de este componente que no pasen el prop explícitamente.
    */
   canEditPrice?: boolean
+  /** Aviso de stock de la línea (no alcanza). */
+  stockNote?: string
 }
 
 // Hasta 6 decimales: el precio de una unidad de venta (gramo, mililitro) puede ser S/ 0.0045.
@@ -203,6 +205,7 @@ export function PosCartLineRow({
   onQtySet,
   onUnitPriceChange,
   canEditPrice = true,
+  stockNote,
 }: Props) {
   const manual = isManualCartLine(line)
   const catalog = isCatalogCartLine(line)
@@ -231,7 +234,7 @@ export function PosCartLineRow({
     <li
       className={clsx(
         'px-3 py-2.5 border-b last:border-0 space-y-1.5',
-        missingPrice ? 'border-red-100 bg-red-50/60 rounded-lg' : 'border-gray-50',
+        missingPrice || stockNote ? 'border-red-100 bg-red-50/60 rounded-lg' : 'border-gray-50',
       )}
     >
       <div className="flex gap-2.5 items-start">
@@ -272,6 +275,11 @@ export function PosCartLineRow({
             {missingPrice && (
               <span className="flex items-center gap-1 text-[10px] font-semibold text-red-600 mt-0.5">
                 <AlertTriangle size={11} /> Sin precio de venta configurado
+              </span>
+            )}
+            {stockNote && (
+              <span className="flex items-start gap-1 text-[10px] font-semibold text-red-600 mt-0.5">
+                <AlertTriangle size={11} className="mt-px shrink-0" /> {stockNote}
               </span>
             )}
             {catalog && line.serials?.length ? (

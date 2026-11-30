@@ -7,7 +7,8 @@ import { useBarcodeInput } from './useBarcodeInput'
 type Options = {
   products?: Product[]
   branchId?: number | null
-  onProductFound: (product: Product) => void
+  /** Devolver false (p. ej. sin stock) evita el aviso de «agregado»; quien devuelve false avisa el motivo. */
+  onProductFound: (product: Product) => void | boolean | Promise<boolean | void>
   /** Limpia el campo de búsqueda tras agregar (POS). */
   onClearSearch?: () => void
   /** Si false, no muestra toast de éxito (p. ej. cuando onProductFound ya lo hace). */
@@ -42,11 +43,11 @@ export function useBarcodeProductScanner({
         findProductByBarcodeInList(o.products, code) ??
         (await productsService.lookupByBarcode(code, o.branchId ?? undefined))
       if (product) {
-        o.onProductFound(product)
+        const added = (await o.onProductFound(product)) !== false
         setScanQueryState('')
         o.onClearSearch?.()
-        if (o.showSuccessToast) toast.success(`${product.name} agregado`)
-        return true
+        if (added && o.showSuccessToast) toast.success(`${product.name} agregado`)
+        return added
       }
       toast.error(`No se encontró un producto con el código ${code}`)
     } catch {

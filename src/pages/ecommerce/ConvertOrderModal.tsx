@@ -15,8 +15,21 @@ import { useBranchCheckoutSeries } from '@/contexts/BranchCheckoutSeriesContext'
 import { getTodayPeru } from '@/utils/datesPeru'
 import { formatSaleDocumentNumber } from '@/utils/format'
 import { getTipoComprobanteLabel, SUNAT_RUC_LENGTH } from '@/constants/sunat'
+import { StockShortageList } from '@/components/sales/StockShortageList'
+import { stockAvailabilityService } from '@/services/stockAvailability.service'
+import { documentCheckItem, stockErrorInfo, type CheckItem, type StockShortage } from '@/utils/stockAvailability'
 
 type SeriesRow = { id: number; series: string; doc_type: string; sunat_code?: string; branch_id: number }
+
+/** Ítems del pedido web para revisar stock. */
+function orderStockItems(itemsJson: string): CheckItem[] {
+  try {
+    const items: unknown = JSON.parse(itemsJson)
+    return Array.isArray(items) ? items.map(documentCheckItem) : []
+  } catch {
+    return []
+  }
+}
 
 function rucDigits(docNumber: string) {
   return (docNumber || '').replace(/\D/g, '')
@@ -37,7 +50,8 @@ export default function ConvertOrderModal({
   onConverted: () => void
 }) {
   const navigate = useNavigate()
-  const { hasModule } = useAuth()
+  const { hasModule, hasPermission } = useAuth()
+  const canViewStock = hasPermission('pos.view_stock')
   const { allowedBranches, activeBranchId } = useBranch()
   const { sunat } = useBranchCheckoutSeries()
   const canEmit = hasModule('billing')
@@ -54,6 +68,17 @@ export default function ConvertOrderModal({
   const [customers, setCustomers] = useState<Contact[]>([])
   const [addClientOpen, setAddClientOpen] = useState(false)
   const [addClientQuery, setAddClientQuery] = useState('')
+  const [shortages, setShortages] = useState<StockShortage[]>([])
+
+  useEffect(() => {
+    let cancelled = false
+    void stockAvailabilityService.check(branchId, orderStockItems(order.items_json)).then((list) => {
+      if (!cancelled) setShortages(list)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [branchId, order.items_json])
 
   useEffect(() => {
     setLoading(true)
@@ -112,6 +137,12 @@ export default function ConvertOrderModal({
     }
     setSubmitting(true)
     try {
+      const current = await stockAvailabilityService.check(branchId, orderStockItems(order.items_json))
+      setShortages(current)
+      if (current.length > 0) {
+        toast.error('Stock insuficiente para convertir el pedido')
+        return
+      }
       const res = await ecommerceService.convertOrder(order.id, {
         target,
         series_id: sid,
@@ -126,7 +157,7 @@ export default function ConvertOrderModal({
       navigate(target === '01' || target === '03' ? '/billing' : '/sales')
     } catch (e: unknown) {
       const msg = (e as { response?: { data?: { error?: string } } })?.response?.data?.error
-      toast.error(msg ?? 'No se pudo convertir el pedido')
+      toast.error(stockErrorInfo(e, canViewStock)?.message ?? msg ?? 'No se pudo convertir el pedido')
     } finally {
       setSubmitting(false)
     }
@@ -235,6 +266,7 @@ export default function ConvertOrderModal({
                   </p>
                 )}
               </div>
+              <StockShortageList shortages={shortages} canViewStock={canViewStock} />
               <div className="flex justify-end gap-2 pt-2">
                 <button type="button" onClick={onClose} className="px-4 py-2 rounded-xl border text-sm text-gray-600">
                   Cancelar

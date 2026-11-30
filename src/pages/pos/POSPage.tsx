@@ -80,6 +80,29 @@ import { ScannerModeControl } from '@/components/barcode/ScannerModeControl'
 import { playCartAddSound, playCartRemoveSound } from '@/utils/cartSounds'
 import { usePendingWork } from '@/lib/branchScope/pendingWork'
 import { descriptionWithPresentation, productConfigurationBadge, productNeedsSaleConfiguration, presentationIdFromSelection } from '@/utils/productModifiers'
+import { useStockAvailability } from '@/hooks/useStockAvailability'
+import { stockAvailabilityService } from '@/services/stockAvailability.service'
+import {
+  catalogLineAllowsDecimals,
+  exceededLines,
+  isSoldOut,
+  limitQuantityChange,
+  lineStockMessage,
+  maxQuantity,
+  planAdd,
+  posCheckItem,
+  posStockLine,
+  remainingStock,
+  shortageMarks,
+  shortageText,
+  soldOutMessage,
+  stockErrorInfo,
+  stockLimitMessage,
+  stockProductIds,
+  stockSignature,
+  type CheckItem,
+  type StockShortage,
+} from '@/utils/stockAvailability'
 
 /** doc_type legacy → código SUNAT cuando sunat_code no viene en la serie */
 function docTypeToSunatCode(docType: string): string {
@@ -138,6 +161,11 @@ function POSContent() {
 
   // Carrito
   const [cart, setCart] = useState<PosCartLine[]>([])
+  // Copia al día para los topes de stock: varias lecturas del escáner llegan antes de que React vuelva a pintar.
+  const cartRef = useRef(cart)
+  cartRef.current = cart
+  // Faltantes que informó el servidor, por línea; dejan de valer si cambia el carrito.
+  const [serverStockMarks, setServerStockMarks] = useState<{ signature: string; byIndex: Record<number, string> }>({ signature: '', byIndex: {} })
   // El carrito es de la sucursal activa (precios, stock, series): cambiar de sucursal pide confirmar y lo descarta
   // (el layout remonta la pantalla), así nunca se cobra con un carrito de otra sucursal.
   usePendingWork('carrito del POS', cart.length > 0)
@@ -187,6 +215,10 @@ function POSContent() {
   const dragRef = useRef({ isDragging: false, startX: 0, startScrollLeft: 0 })
   const mouseUpRef = useRef<(() => void) | null>(null)
   const DRAG_THRESHOLD = 5
+
+  // Sucursal de la venta (la misma para disponibilidad, escáner, series y cobro).
+  const saleBranchId = activeBranchId || session?.branch_id || 0
+  const stock = useStockAvailability(saleBranchId)
 
   // Primera pantalla = caja + productos + categorías, TODO en paralelo y una sola vez por sucursal.
   // Lo que solo se usa al cobrar se carga después (ensureCheckoutData). Contrato en docs/POS-PERFORMANCE-CONTRACT.md.
@@ -289,6 +321,7 @@ function POSContent() {
         setProducts(data ?? [])
         setProductsTotal(total ?? 0)
         setProductPage(1)
+        void stock.load((data ?? []).map((p) => p.id))
       })
       .catch(() => {})
       .finally(() => {
@@ -323,6 +356,7 @@ function POSContent() {
           return [...prev, ...(data ?? []).filter((p) => !seen.has(p.id))]
         })
         setProductPage(next)
+        void stock.load((data ?? []).map((p) => p.id))
       })
       .catch(() => {})
       .finally(() => setLoadingMoreProducts(false))
@@ -346,20 +380,6 @@ function POSContent() {
   const billingModule = hasModule('billing')
   const sunatEnabled = billingModule && Boolean(cachedSunat?.sunat_enabled ?? sunat?.sunat_enabled)
   const canFactura = tenantCanEmitFactura(cachedSunat ?? sunat)
-
-  const handleConfigureConfirm = (line: CatalogCartLine) => {
-    const source = configureFlySourceRef.current
-    configureFlySourceRef.current = undefined
-    let merged = false
-    setCart((c) => {
-      const result = appendCatalogLine(c, line)
-      merged = result.merged
-      return result.cart
-    })
-    if (!merged && source) flyToCart(source, getProductImageUrl(line.product.image_url))
-    playCartAddSound()
-    setProductToConfigure(null)
-  }
 
   // Arrastre horizontal en la lista de categorías (touch + ratón)
   const onCategoriesPointerDown = (clientX: number) => {
@@ -428,31 +448,48 @@ function POSContent() {
   // catálogo) resuelva — sin esto cada click repetido sumaba su propia espera de red.
   const saleUnitsInFlightRef = useRef<Map<number, Promise<boolean>>>(new Map())
 
-  const directAddToCart = useCallback(
-    (product: Product, sourceEl?: HTMLElement) => {
-      const imageUrl = getProductImageUrl(product.image_url)
-      let merged = false
-      setCart((c) => {
-        const result = appendCatalogLine(c, createCatalogCartLine(product))
-        merged = result.merged
-        return result.cart
-      })
-      if (!merged && sourceEl) flyToCart(sourceEl, imageUrl)
+  // Único punto por el que una línea de catálogo entra al carrito: aquí se aplica el tope de stock.
+  const addCatalogLine = useCallback(
+    (line: CatalogCartLine, sourceEl?: HTMLElement): boolean => {
+      const plan = planAdd(stock.map, cartRef.current.map(posStockLine), posStockLine(line), catalogLineAllowsDecimals(line))
+      if (plan.quantity <= 0) {
+        toast.error(stockLimitMessage(line.product.name, plan.max, canViewStockInfo))
+        return false
+      }
+      const added = plan.quantity < line.quantity ? { ...line, quantity: plan.quantity } : line
+      if (added !== line) toast.warning(stockLimitMessage(line.product.name, plan.max, canViewStockInfo))
+      const { cart: nextCart, merged } = appendCatalogLine(cartRef.current, added)
+      cartRef.current = nextCart
+      setCart((c) => appendCatalogLine(c, added).cart)
+      if (!merged && sourceEl) flyToCart(sourceEl, getProductImageUrl(line.product.image_url))
       playCartAddSound()
+      return true
     },
-    [flyToCart],
+    [flyToCart, canViewStockInfo, stock.map],
+  )
+
+  const handleConfigureConfirm = (line: CatalogCartLine) => {
+    const source = configureFlySourceRef.current
+    configureFlySourceRef.current = undefined
+    setProductToConfigure(null)
+    void stock.whenKnown(stockProductIds([posStockLine(line)]), () => addCatalogLine(line, source))
+  }
+
+  const directAddToCart = useCallback(
+    (product: Product, sourceEl?: HTMLElement) => addCatalogLine(createCatalogCartLine(product), sourceEl),
+    [addCatalogLine],
   )
 
   // Productos por kilo/litro sin unidades de venta: en vez de sumar 1 kg, se pregunta cuánto lleva el cliente.
   const addSimpleLine = useCallback(
-    (product: Product, sourceEl?: HTMLElement) => {
+    (product: Product, sourceEl?: HTMLElement): boolean => {
       if (weightKindOfUnit(product.unit) && !product.manage_series) {
         configureFlySourceRef.current = sourceEl
         cancelFlyAnimations()
         setProductToWeigh(product)
-        return
+        return true
       }
-      directAddToCart(product, sourceEl)
+      return directAddToCart(product, sourceEl)
     },
     [cancelFlyAnimations, directAddToCart],
   )
@@ -462,21 +499,21 @@ function POSContent() {
       configureFlySourceRef.current = sourceEl
       cancelFlyAnimations()
       setProductToConfigure(product)
+      return true
     },
     [cancelFlyAnimations],
   )
 
-  const addToCart = useCallback(
-    (product: Product, sourceEl?: HTMLElement) => {
+  const routeToCart = useCallback(
+    (product: Product, sourceEl?: HTMLElement): boolean | Promise<boolean> => {
       if (product.has_combo) {
         configureFlySourceRef.current = sourceEl
         cancelFlyAnimations()
         setComboToConfigure(product)
-        return
+        return true
       }
       if (productNeedsSaleConfiguration(product)) {
-        openConfigureModal(product, sourceEl)
-        return
+        return openConfigureModal(product, sourceEl)
       }
       // Producto "simple" para presentaciones/extras/series — puede seguir siéndolo, o tener
       // SaleUnits activas configuradas en Fase 7B. El catálogo (GET /api/products) ya trae
@@ -487,21 +524,17 @@ function POSContent() {
       // listado (ej. lookup por código de barras) — ahí has_sale_units es undefined y se cae al
       // fetch de siempre, cacheado para no repetirlo.
       if (product.has_sale_units === true) {
-        openConfigureModal(product, sourceEl)
-        return
+        return openConfigureModal(product, sourceEl)
       }
       if (product.has_sale_units === false) {
-        addSimpleLine(product, sourceEl)
-        return
+        return addSimpleLine(product, sourceEl)
       }
       const hasSaleUnits = saleUnitsCacheRef.current.get(product.id)
       if (hasSaleUnits === true) {
-        openConfigureModal(product, sourceEl)
-        return
+        return openConfigureModal(product, sourceEl)
       }
       if (hasSaleUnits === false) {
-        addSimpleLine(product, sourceEl)
-        return
+        return addSimpleLine(product, sourceEl)
       }
       let pending = saleUnitsInFlightRef.current.get(product.id)
       if (!pending) {
@@ -514,18 +547,34 @@ function POSContent() {
           })
         saleUnitsInFlightRef.current.set(product.id, pending)
       }
-      void pending.then((found) => {
+      return pending.then((found) => {
         saleUnitsCacheRef.current.set(product.id, found)
-        if (found) openConfigureModal(product, sourceEl)
-        else addSimpleLine(product, sourceEl)
+        return found ? openConfigureModal(product, sourceEl) : addSimpleLine(product, sourceEl)
       })
     },
     [cancelFlyAnimations, addSimpleLine, openConfigureModal],
   )
 
+  const addToCart = useCallback(
+    (product: Product, sourceEl?: HTMLElement) =>
+      stock.whenKnown([product.id], () => {
+        if (isSoldOut(stock.map.get(product.id))) {
+          toast.error(soldOutMessage(product.name))
+          return false
+        }
+        // Todo lo disponible ya está en el carrito: no se abre ningún modal para no agregar nada.
+        if (!product.has_combo && remainingStock(stock.map, cartRef.current.map(posStockLine), product.id) === 0) {
+          toast.error(stockLimitMessage(product.name, 0, canViewStockInfo))
+          return false
+        }
+        return routeToCart(product, sourceEl)
+      }),
+    [routeToCart, canViewStockInfo, stock.map, stock.whenKnown],
+  )
+
   const barcodeScan = useBarcodeProductScanner({
     products,
-    branchId: activeBranchId ?? session?.branch_id,
+    branchId: saleBranchId || undefined,
     onProductFound: product => addToCart(product),
     onClearSearch: () => setQ(''),
     // No cerrar la cámara tras cada escaneo: en una venta con varios productos, el
@@ -544,7 +593,20 @@ function POSContent() {
     if (qty <= 0) {
       playCartRemoveSound()
       setCart(c => c.filter((_, k) => k !== index))
-    } else setCart(c => c.map((i, k) => (k === index ? { ...i, quantity: qty } : i)))
+      return
+    }
+    const item = cartRef.current[index]
+    let next = qty
+    if (item && isCatalogCartLine(item) && qty > item.quantity) {
+      const lines = cartRef.current.map(posStockLine)
+      const max = maxQuantity(stock.map, lines, lines[index], index)
+      next = limitQuantityChange(item.quantity, qty, max, catalogLineAllowsDecimals(item))
+      if (next < qty) {
+        toast.warning(stockLimitMessage(item.product.name, max, canViewStockInfo), { id: `stock-${item.lineId}` })
+      }
+    }
+    cartRef.current = cartRef.current.map((i, k) => (k === index ? { ...i, quantity: next } : i))
+    setCart(c => c.map((i, k) => (k === index ? { ...i, quantity: next } : i)))
   }
 
   const setCartUnitPrice = (index: number, raw: string) => {
@@ -625,6 +687,27 @@ function POSContent() {
     return { subtotal: l?.subtotal ?? 0, taxAmount: l?.taxAmount ?? 0, total: l?.total ?? 0 }
   }
 
+  const cartStockLines = cart.map(posStockLine)
+  const cartSignature = stockSignature(cart.map(posCheckItem))
+  const exceeded = exceededLines(stock.map, cartStockLines)
+  const stockNote = (index: number) =>
+    (serverStockMarks.signature === cartSignature ? serverStockMarks.byIndex[index] : undefined) ??
+    (exceeded[index] !== undefined ? lineStockMessage(exceeded[index], canViewStockInfo) : undefined)
+
+  /** Avisa y marca los faltantes que informó la revisión del carrito. */
+  const reportShortages = (sent: CheckItem[], shortages: StockShortage[]) => {
+    setServerStockMarks({
+      signature: stockSignature(sent),
+      byIndex: shortageMarks(shortages, canViewStockInfo),
+    })
+    toast.error('Stock insuficiente', {
+      description: shortages.map((s) => shortageText(s, canViewStockInfo)).join('\n'),
+      style: { whiteSpace: 'pre-line' },
+      duration: 8000,
+    })
+    void stock.refresh()
+  }
+
   const renderCartLines = () =>
     cart.map((item, i) => {
       const aff = isManualCartLine(item) ? item.igv_affectation_type : (item.product.igv_affectation_type ?? '10')
@@ -643,6 +726,7 @@ function POSContent() {
         // Solo restringe líneas de catálogo — una línea manual nunca tuvo precio de catálogo
         // que proteger, validateAuthorizedPrices no la valida (mismo criterio que SalesRegisterPage).
         canEditPrice={canEditPrice || !isCatalogCartLine(item)}
+        stockNote={stockNote(i)}
       />
     )})
 
@@ -744,6 +828,11 @@ function POSContent() {
     const cashCode = defaultOperationalPaymentCode(paymentMethods)
     setPayments([{ method: cashCode, amount: roundDisplay(payableTotal), reference: '' }])
     setCheckoutOpen(true)
+    // Faltantes que el tope por línea no ve (insumos compartidos, comandas, otra caja): avisar antes de recibir el dinero.
+    const sent = cart.map(posCheckItem)
+    void stockAvailabilityService.check(saleBranchId, sent).then((shortages) => {
+      if (shortages.length > 0) reportShortages(sent, shortages)
+    })
     // Al pasar a cobrar ya no se va a seguir escaneando: cerrar la cámara si estaba abierta.
     barcodeScan.closeScanner()
   }
@@ -866,7 +955,7 @@ function POSContent() {
     const requiresPayment = roundSunat(payableTotal) > 0.009
     if (requiresPayment && validPayments.length === 0) { toast.error('Ingresa al menos un pago'); return }
 
-    const branchId = activeBranchId || session?.branch_id
+    const branchId = saleBranchId
     if (!branchId) {
       toast.error('Seleccione una sucursal activa')
       return
@@ -961,8 +1050,14 @@ function POSContent() {
       setQ('')
       // La cámara del escáner quedaba abierta detrás del recibo tras generar la venta.
       barcodeScan.closeScanner()
+      void stock.refresh()
     } catch (e: unknown) {
-      toast.error(checkoutErrorMessage(e), { duration: 8000 })
+      const rejected = stockErrorInfo(e, canViewStockInfo)
+      if (rejected) {
+        setServerStockMarks({ signature: cartSignature, byIndex: shortageMarks(rejected.shortages, canViewStockInfo) })
+        void stock.refresh()
+      }
+      toast.error(rejected?.message ?? checkoutErrorMessage(e), { duration: 8000 })
     } finally { setProcessing(false) }
   }
 
@@ -1192,6 +1287,11 @@ function POSContent() {
               >
                 {products.filter(p => p.active).map(p => {
                   const imgUrl = getProductImageUrl(p.image_url)
+                  // Agotado: se muestra deshabilitado (no se oculta) para que el cajero sepa por qué.
+                  const soldOut = isSoldOut(stock.map.get(p.id))
+                  const soldOutBadge = (
+                    <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-red-700">Agotado</span>
+                  )
                   const configBadge = productConfigurationBadge(p)
                   // Un producto con presentaciones suele tener sale_price 0 (el precio real vive en
                   // cada presentación): se muestra la más barata en vez de "Desde S/ 0.00".
@@ -1216,7 +1316,8 @@ function POSContent() {
                         key={p.id}
                         type="button"
                         onClick={onPick}
-                        className={clsx(shell, 'flex items-center gap-3 rounded-xl p-2 active:scale-[0.99]')}
+                        disabled={soldOut}
+                        className={clsx(shell, 'flex items-center gap-3 rounded-xl p-2 active:scale-[0.99]', soldOut && 'cursor-not-allowed opacity-60')}
                       >
                         <div
                           data-product-visual
@@ -1246,6 +1347,7 @@ function POSContent() {
                             </p>
                           ) : null}
                         </div>
+                        {soldOut && soldOutBadge}
                         <p className="shrink-0 text-xs font-semibold tabular-nums text-primary-600">
                           {priceLabel}
                         </p>
@@ -1266,7 +1368,11 @@ function POSContent() {
                       <button
                         type="button"
                         onClick={onPick}
-                        className="text-left active:scale-[0.98] flex-1 flex flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400/50 rounded-t-xl"
+                        disabled={soldOut}
+                        className={clsx(
+                          'text-left active:scale-[0.98] flex-1 flex flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400/50 rounded-t-xl',
+                          soldOut && 'cursor-not-allowed opacity-60',
+                        )}
                       >
                         <div data-product-visual className="aspect-square bg-stone-200/80 relative overflow-hidden">
                           {imgUrl ? (
@@ -1282,6 +1388,7 @@ function POSContent() {
                               <Package className="w-8 h-8" aria-hidden />
                             </div>
                           )}
+                          {soldOut && <span className="absolute left-1.5 top-1.5">{soldOutBadge}</span>}
                         </div>
                         <div className="p-2 flex-1">
                           <p className="font-medium text-stone-800 text-xs leading-tight line-clamp-2 min-h-[2rem]">
@@ -1532,7 +1639,14 @@ function POSContent() {
       {/* Modal configurar producto (presentaciones, extras, series, unidades de venta) */}
       <ProductConfigureModal
         product={productToConfigure}
-        branchId={session?.branch_id ?? activeBranchId}
+        branchId={saleBranchId}
+        stock={{
+          availability: stock.map,
+          lines: cartStockLines,
+          usedSerials: cart.flatMap((l) => (isCatalogCartLine(l) ? l.serials ?? [] : [])),
+          block: true,
+          canViewStock: canViewStockInfo,
+        }}
         enableSaleUnits
         onClose={() => setProductToConfigure(null)}
         onConfirm={handleConfigureConfirm}
@@ -1540,7 +1654,7 @@ function POSContent() {
 
       <WeightQuantityModal
         product={productToWeigh}
-        branchId={session?.branch_id ?? activeBranchId}
+        maxQuantity={productToWeigh ? maxQuantity(stock.map, cartStockLines, { productId: productToWeigh.id, quantity: 1 }) : null}
         canViewStock={canViewStockInfo}
         onClose={() => setProductToWeigh(null)}
         onConfirm={handleConfigureConfirm}
@@ -1548,6 +1662,7 @@ function POSContent() {
 
       <ComboConfigureModal
         product={comboToConfigure}
+        stock={{ branchId: saleBranchId, lines: cartStockLines, block: true, canViewStock: canViewStockInfo }}
         onClose={() => setComboToConfigure(null)}
         onConfirm={(line) => {
           handleConfigureConfirm(line)

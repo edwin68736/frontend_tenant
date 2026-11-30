@@ -39,6 +39,9 @@ import { getTipoComprobanteLabel, SUNAT_RUC_LENGTH } from '@/constants/sunat'
 import { downloadReceiptPdf, openReceiptPdfInNewTab, printDataToPdfBlob } from '@/utils/receiptPdf'
 import type { PrintData } from '@/types/printData'
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
+import { StockShortageList } from '@/components/sales/StockShortageList'
+import { stockAvailabilityService } from '@/services/stockAvailability.service'
+import { documentCheckItem, stockErrorInfo, type CheckItem, type StockShortage } from '@/utils/stockAvailability'
 
 const PER_PAGE_OPTIONS = [10, 25, 50] as const
 
@@ -133,6 +136,10 @@ function QuotationsContent() {
   const [convertAddClientQuery, setConvertAddClientQuery] = useState('')
   const [convertPaymentMethods, setConvertPaymentMethods] = useState<PaymentMethodRecord[]>([])
   const [convertPaymentMethod, setConvertPaymentMethod] = useState('cash')
+  // Stock de la conversión (crea una venta): ítems de la cotización y sus faltantes en la sucursal de la cotización.
+  const canViewStock = hasPermission('pos.view_stock')
+  const [convertItems, setConvertItems] = useState<CheckItem[]>([])
+  const [convertShortages, setConvertShortages] = useState<StockShortage[]>([])
 
   const [pdfPreviewBusyId, setPdfPreviewBusyId] = useState<number | null>(null)
   const [pdfDownloadBusyId, setPdfDownloadBusyId] = useState<number | null>(null)
@@ -312,6 +319,8 @@ function QuotationsContent() {
     setConvertCustomers([])
     setConvertPaymentMethods([])
     setConvertPaymentMethod('cash')
+    setConvertItems([])
+    setConvertShortages([])
     setConvertOpen(true)
     setConvertLoading(true)
     try {
@@ -328,6 +337,9 @@ function QuotationsContent() {
         (m) => m.active && (m.kind === undefined || m.kind === 'payment_method'),
       )
       setConvertPaymentMethods(methods)
+      const stockItems = (detail.items ?? []).map(documentCheckItem)
+      setConvertItems(stockItems)
+      void stockAvailabilityService.check(row.branch_id, stockItems).then(setConvertShortages)
       // Si la cotización indicó cómo iba a pagar el cliente, la conversión parte de ese método
       // (sigue siendo editable); solo se usa si ese método existe y está activo.
       let refMethod = ''
@@ -433,6 +445,13 @@ function QuotationsContent() {
     }
     setConvertSubmitting(true)
     try {
+      // Se vuelve a revisar al confirmar: el stock pudo reponerse o venderse mientras el diálogo estaba abierto.
+      const shortages = await stockAvailabilityService.check(convertRow.branch_id, convertItems)
+      setConvertShortages(shortages)
+      if (shortages.length > 0) {
+        toast.error('Stock insuficiente para convertir la cotización')
+        return
+      }
       // Sin método elegido distinto del efectivo por defecto no se manda ningún pago: el servidor
       // cobra el total REAL de la venta al contado en efectivo.
       const useOtherMethod = convertPaymentMethod !== defaultCashMethodCode(convertPaymentMethods)
@@ -457,7 +476,7 @@ function QuotationsContent() {
       }
     } catch (e: unknown) {
       const msg = (e as { response?: { data?: { error?: string } } })?.response?.data?.error
-      toast.error(msg ?? 'No se pudo convertir la cotización')
+      toast.error(stockErrorInfo(e, canViewStock)?.message ?? msg ?? 'No se pudo convertir la cotización')
     } finally {
       setConvertSubmitting(false)
     }
@@ -940,6 +959,7 @@ function QuotationsContent() {
                   </p>
                 )}
               </div>
+              <StockShortageList shortages={convertShortages} canViewStock={canViewStock} />
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"

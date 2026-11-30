@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Modal } from '@/components/ui/Modal'
-import { inventoryService } from '@/services/inventory.service'
 import type { Product } from '@/services/products.service'
 import { createCatalogCartLine, type CatalogCartLine } from '@/utils/posCart'
 
@@ -54,21 +53,22 @@ const fmtQty = (n: number) => n.toFixed(3).replace(/\.?0+$/, '')
 
 type Props = {
   product: Product | null
-  branchId?: number | null
-  /** Solo se consulta/valida el stock si el cajero puede verlo; si no, lo valida el servidor al cobrar. */
+  /** Kilos/litros que todavía se pueden vender (ya descontado el carrito); null = sin tope. */
+  maxQuantity?: number | null
+  /** Sin el permiso de ver stock se valida igual, pero sin mostrar cifras. */
   canViewStock?: boolean
   onClose: () => void
   onConfirm: (line: CatalogCartLine) => void
 }
 
-export function WeightQuantityModal({ product, branchId, canViewStock = true, onClose, onConfirm }: Props) {
+export function WeightQuantityModal({ product, maxQuantity = null, canViewStock = true, onClose, onConfirm }: Props) {
   return (
     <Modal open={!!product} onClose={onClose} closeOnBackdropClick={false} contentClassName="max-w-md">
       {product ? (
         <WeightForm
           key={product.id}
           product={product}
-          branchId={branchId}
+          maxQuantity={maxQuantity}
           canViewStock={canViewStock}
           onClose={onClose}
           onConfirm={onConfirm}
@@ -80,7 +80,7 @@ export function WeightQuantityModal({ product, branchId, canViewStock = true, on
 
 function WeightForm({
   product,
-  branchId,
+  maxQuantity = null,
   canViewStock,
   onClose,
   onConfirm,
@@ -93,26 +93,11 @@ function WeightForm({
   // Por defecto se escribe en kilos/litros (la unidad en que está el producto); gramos/mililitros son el atajo para cantidades chicas.
   const [useSmall, setUseSmall] = useState(false)
   const [raw, setRaw] = useState('')
-  const [stock, setStock] = useState<number | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     inputRef.current?.focus()
   }, [mode])
-
-  useEffect(() => {
-    if (!product.manage_stock || !canViewStock) return
-    let alive = true
-    inventoryService
-      .getStock(product.id, branchId ?? undefined)
-      .then((rows) => {
-        if (alive) setStock(rows.reduce((s, r) => s + (Number(r.quantity) || 0), 0))
-      })
-      .catch(() => {})
-    return () => {
-      alive = false
-    }
-  }, [product.id, product.manage_stock, canViewStock, branchId])
 
   const value = Number(raw.replace(',', '.'))
   const hasValue = raw.trim() !== '' && Number.isFinite(value) && value > 0
@@ -125,7 +110,9 @@ function WeightForm({
   }, [hasValue, mode, value, price, useSmall])
 
   const total = round2(qty * price)
-  const overStock = stock != null && qty > stock + 1e-9
+  const soldOut = maxQuantity != null && maxQuantity < 0.001
+  const overStock = maxQuantity != null && qty > maxQuantity + 1e-9
+  const shownStock = canViewStock ? maxQuantity : null
   const tooSmall = hasValue && qty < 0.001
   const canAdd = hasValue && qty >= 0.001 && price > 0 && !overStock
 
@@ -154,9 +141,9 @@ function WeightForm({
 
       <div className="flex items-center justify-between rounded-xl bg-gray-50 px-4 py-3">
         <div>
-          <p className="text-xs text-gray-500">{stock != null ? 'Stock disponible' : 'Unidad'}</p>
+          <p className="text-xs text-gray-500">{shownStock != null ? 'Stock disponible' : 'Unidad'}</p>
           <p className="text-sm font-semibold text-gray-800 tabular-nums">
-            {stock != null ? `${stock.toFixed(3)} ${cfg.big}` : cfg.bigName}
+            {shownStock != null ? `${shownStock.toFixed(3)} ${cfg.big}` : cfg.bigName}
           </p>
         </div>
         <div className="text-right">
@@ -259,11 +246,13 @@ function WeightForm({
         </p>
       )}
       {tooSmall && <p className="text-sm text-red-600">La cantidad mínima es 0.001 {cfg.big}.</p>}
-      {overStock && stock != null && (
+      {soldOut ? (
+        <p className="text-sm text-red-600">Agotado.</p>
+      ) : overStock ? (
         <p className="text-sm text-red-600">
-          Supera el stock disponible ({stock.toFixed(3)} {cfg.big}).
+          {shownStock != null ? `Supera el stock disponible (${shownStock.toFixed(3)} ${cfg.big}).` : 'No alcanza el stock.'}
         </p>
-      )}
+      ) : null}
       {price <= 0 && <p className="text-sm text-red-600">El producto no tiene precio de venta.</p>}
 
       <div className="flex items-center justify-between rounded-xl bg-emerald-50 px-4 py-3">
