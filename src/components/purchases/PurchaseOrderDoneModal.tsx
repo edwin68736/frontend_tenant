@@ -259,6 +259,7 @@ export function PurchaseOrderDoneModal({
                   </button>
                   <DownloadFormatAction
                     key={order.id}
+                    className="col-span-2"
                     disabled={!!busy || !input}
                     fileName={(fmt) => purchaseOrderFileName(input!.order, fmt)}
                     makeBlob={async (fmt) => (await generatePurchaseOrderPdf(input!, fmt)).output('blob')}

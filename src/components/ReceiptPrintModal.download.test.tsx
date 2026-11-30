@@ -32,7 +32,7 @@ import { ReceiptPrintModal } from '@/components/ReceiptPrintModal'
 
 const data = { number: 'NV001-1', total: 10, currency: 'PEN', payments: [] } as never
 const show = () => render(<ReceiptPrintModal open onClose={() => {}} printData={data} saleId={1} />)
-const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+const click = (name: string) => fireEvent.click(screen.getByRole(name.startsWith('Descargar PDF') ? 'menuitem' : 'button', { name }))
 
 beforeEach(() => {
   URL.createObjectURL = () => 'blob:x'
@@ -47,11 +47,21 @@ afterEach(cleanup)
 describe('«Descargar» en el recibo de venta', () => {
   it('hay un solo botón y el formato se elige después', () => {
     show()
-    expect(screen.queryByRole('button', { name: 'Descargar PDF Ticket' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Descargar PDF Ticket' })).toBeNull()
     click('Descargar')
-    expect(screen.getByRole('button', { name: 'Descargar PDF Ticket' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Descargar PDF A4' })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: 'Descargar PDF Ticket' })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: 'Descargar PDF A4' })).toBeTruthy()
     expect(save).not.toHaveBeenCalled()
+  })
+
+  it('el menú se cierra al tocar fuera o con Escape', () => {
+    show()
+    click('Descargar')
+    fireEvent.pointerDown(document.body)
+    expect(screen.queryByRole('menu')).toBeNull()
+    click('Descargar')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('menu')).toBeNull()
   })
 
   it.each([
