@@ -267,6 +267,16 @@ export interface ProductDetailResponse {
   branch_ids?: number[]
 }
 
+/** Respuesta de GET /products/:id/configure: el detalle del producto más lo que pinta el modal del POS. */
+export interface ProductConfigureResponse extends ProductDetailResponse {
+  /** Solo los grupos de extras enlazados al producto (no todos los del tenant). */
+  modifier_groups?: ModifierGroup[]
+  sale_units?: ProductSaleUnit[]
+  /** Precios por sucursal de cada unidad de venta, indexados por id de unidad. */
+  sale_unit_branch_prices?: Record<number, SaleUnitBranchPrice[]>
+  serials?: { id: number; serial: string; branch_id: number; status: string }[]
+}
+
 /**
  * Unidad de venta comercial de un producto (ej. "Caja x12"), con conversión hacia la unidad base
  * del producto (`Product.unit`). No tiene stock propio — el stock sigue siendo el del producto,
@@ -453,6 +463,16 @@ export interface BulkDeleteProductsResult {
   blocked: BulkDeleteBlockedItem[]
 }
 
+/** Comparte la petición en vuelo con la misma clave (doble efecto de StrictMode, doble clic): un solo viaje. */
+const inFlight = new Map<string, Promise<unknown>>()
+function dedupeInFlight<T>(key: string, run: () => Promise<{ data: T }>): Promise<{ data: T }> {
+  const cur = inFlight.get(key) as Promise<{ data: T }> | undefined
+  if (cur) return cur
+  const p = run().finally(() => inFlight.delete(key))
+  inFlight.set(key, p)
+  return p
+}
+
 export const productsService = {
   /**
    * Código libre sugerido para el formulario de alta.
@@ -586,6 +606,28 @@ export const productsService = {
       combo_groups: r.data.combo_groups ?? [],
       branch_ids: r.data.branch_ids ?? [],
     })),
+
+  /**
+   * Todo lo que necesita el modal de configuración del POS en UN solo viaje (presentaciones, extras
+   * del producto, unidades de venta con precio por sucursal, series). Reemplaza la cascada
+   * get + listModifierGroups + listSaleUnits + N × listSaleUnitBranchPrices.
+   */
+  getConfigure: (id: number, opts?: { saleUnits?: boolean }) =>
+    dedupeInFlight(`configure:${id}:${opts?.saleUnits ? 1 : 0}`, () =>
+      api.get<ProductConfigureResponse>(`/api/products/${id}/configure`, {
+        params: opts?.saleUnits ? { sale_units: 1 } : undefined,
+      }))
+      .then(r => ({
+        data: r.data.data,
+        modifier_group_ids: r.data.modifier_group_ids ?? [],
+        presentations: r.data.presentations ?? [],
+        combo_groups: r.data.combo_groups ?? [],
+        branch_ids: r.data.branch_ids ?? [],
+        modifier_groups: r.data.modifier_groups ?? [],
+        sale_units: r.data.sale_units ?? [],
+        sale_unit_branch_prices: r.data.sale_unit_branch_prices ?? {},
+        serials: r.data.serials ?? [],
+      })),
 
   bulkImportCatalog: (items: BulkImportItemPayload[], branchId?: number) =>
     api

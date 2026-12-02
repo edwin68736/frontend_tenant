@@ -128,6 +128,9 @@ export function ProductConfigureModal({ product, branchId, stacked, enableSaleUn
   onCloseRef.current = onClose
 
   const productId = product?.id ?? null
+  // También cuenta el primer fotograma tras abrir (antes de que el efecto active `loading`): evita el
+  // parpadeo del modal vacío con «S/ 0.00».
+  const isLoading = loading || (productId != null && !optionsLoaded)
 
   useEffect(() => {
     degradedRef.current = false
@@ -158,38 +161,25 @@ export function ProductConfigureModal({ product, branchId, stacked, enableSaleUn
     setSaleUnitBranchPrices({})
     setSelectedUnitKey(null)
 
-    const serialsPromise = product.manage_series
-      ? productsService.getSerials(productId).then((rows) =>
-          (rows ?? []).filter(
-            (s) =>
-              s.status === 'available' &&
-              (branchId && branchId > 0 ? s.branch_id === branchId : true),
-          ),
-        )
-      : Promise.resolve([] as SerialRow[])
-
-    // SaleUnits (Fase 7E): solo se piden cuando el caller las habilita (POS). GET /products/:id no
-    // las incluye (confirmado en Fase 7A) — se piden aparte con el service ya existente.
-    const saleUnitsPromise = enableSaleUnits
-      ? productsService.listSaleUnits(productId).catch(() => [] as ProductSaleUnit[])
-      : Promise.resolve([] as ProductSaleUnit[])
-
-    Promise.all([
-      productsService.get(productId),
-      productsService.listModifierGroups(),
-      serialsPromise,
-      saleUnitsPromise,
-    ])
-      .then(([detail, groups, serials, units]) => {
+    // UN solo viaje (GET /products/:id/configure) con producto, presentaciones, extras del producto,
+    // unidades de venta con su precio por sucursal y series. Antes eran 4 llamadas + 1 por unidad en
+    // cascada, y cada una pagaba la latencia a la BD.
+    productsService
+      .getConfigure(productId, { saleUnits: enableSaleUnits })
+      .then((cfg) => {
         if (loadGenRef.current !== gen) return
-        const ids = detail.modifier_group_ids ?? []
-        const pres = (detail.presentations ?? []).filter((p) => p.name.trim())
+        const ids = cfg.modifier_group_ids ?? []
+        const pres = (cfg.presentations ?? []).filter((p) => p.name.trim())
+        const units = enableSaleUnits ? (cfg.sale_units ?? []) : []
+        const serials = (cfg.serials ?? []).filter(
+          (s) => s.status === 'available' && (branchId && branchId > 0 ? s.branch_id === branchId : true),
+        )
         loadedProductIdRef.current = productId
         setModifierGroupIds(ids)
         setPresentations(pres)
-        setAllGroups(groups ?? [])
-        setAvailableSerials(serials ?? [])
-        setSaleUnits(units ?? [])
+        setAllGroups(cfg.modifier_groups ?? [])
+        setAvailableSerials(serials)
+        setSaleUnits(units)
         const auto: CartModifierEntry[] = []
         if (pres.length === 1 && units.length === 0) {
           // Solo auto-selecciona Presentation cuando el producto no tiene SaleUnits activas —
@@ -199,32 +189,17 @@ export function ProductConfigureModal({ product, branchId, stacked, enableSaleUn
         }
         setSelected(auto)
         // Auto-selección de unidad: si, contando también la opción "unidad base" cuando
-        // corresponda (ver unitOptions más abajo), solo queda una opción total, se preselecciona
-        // — mismo criterio que antes con una única SaleUnit. La opción base sintética NO se
-        // agrega si ya existe una SaleUnit real marcada is_base (ver sección "SALE UNIT is_base"
-        // del encargo de corrección): en ese caso esa fila real YA representa la unidad base.
+        // corresponda (ver unitOptions más abajo), solo queda una opción total, se preselecciona.
+        // La opción base sintética NO se agrega si ya existe una SaleUnit real marcada is_base
+        // (ver sección "SALE UNIT is_base" del encargo de corrección).
         if (units.length > 0) {
           setSelectedUnitKey(defaultSaleUnitKey(units, product.unit))
-        }
-
-        // Precios por sucursal de cada SaleUnit (Fase 7D), para resolver el precio efectivo sin
-        // reimplementar ResolvePrice — un GET liviano por unidad, solo cuando realmente hay
-        // SaleUnits y una sucursal activa contra la cual resolver el override.
-        if (units.length > 0 && branchId) {
-          Promise.all(
-            units.map((u) =>
-              productsService
-                .listSaleUnitBranchPrices(productId, u.id ?? 0)
-                .catch(() => [] as SaleUnitBranchPrice[]),
-            ),
-          ).then((lists) => {
-            if (loadGenRef.current !== gen) return
-            const map: Record<number, SaleUnitBranchPrice[]> = {}
-            units.forEach((u, idx) => {
-              if (u.id) map[u.id] = lists[idx] ?? []
-            })
-            setSaleUnitBranchPrices(map)
-          })
+          // Precios por sucursal (Fase 7D): ya vienen en la misma respuesta.
+          const map: Record<number, SaleUnitBranchPrice[]> = {}
+          for (const u of units) {
+            if (u.id) map[u.id] = cfg.sale_unit_branch_prices?.[u.id] ?? []
+          }
+          setSaleUnitBranchPrices(map)
         }
       })
       .catch(() => {
@@ -526,7 +501,7 @@ export function ProductConfigureModal({ product, branchId, stacked, enableSaleUn
             </div>
           </div>
 
-          {loading ? (
+          {isLoading ? (
             <div className="flex justify-center py-8">
               <Loader2 className="w-8 h-8 animate-spin text-[rgb(var(--p600))]" />
             </div>
@@ -731,7 +706,7 @@ export function ProductConfigureModal({ product, branchId, stacked, enableSaleUn
                 </section>
               )}
 
-              {(showPriceSummary || !loading) && (
+              {(showPriceSummary || !isLoading) && (
                 <section className="rounded-xl bg-gray-50 border border-gray-200 p-3 space-y-1">
                   <p className="text-xs font-semibold text-gray-600 mb-1">Resumen de precio</p>
                   {priceBreakdown.length > 0 ? (
@@ -765,7 +740,7 @@ export function ProductConfigureModal({ product, branchId, stacked, enableSaleUn
           )}
         </div>
 
-        {!loading && stockShort && (
+        {!isLoading && stockShort && (
           <p className="pb-2 text-xs font-semibold text-red-600">
             {isSoldOut(stock?.availability.get(product.id))
               ? 'Agotado'
@@ -784,7 +759,7 @@ export function ProductConfigureModal({ product, branchId, stacked, enableSaleUn
           <button
             type="button"
             onClick={handleConfirm}
-            disabled={loading || stockBlocked || (serialRequired && !selectedSerial) || (hasActiveSaleUnits && !selectedOption)}
+            disabled={isLoading || stockBlocked || (serialRequired && !selectedSerial) || (hasActiveSaleUnits && !selectedOption)}
             className="flex-1 min-h-[48px] py-2.5 bg-[rgb(var(--p600))] text-white rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-50"
           >
             Agregar
