@@ -222,7 +222,7 @@ function applyPreviewWatermark(doc: jsPDF, pageW: number, contentHeightMm?: numb
     doc.setGState(new GState({ opacity: isTicket ? 0.3 : 0.22 }))
     doc.setTextColor(220, 38, 38)
     doc.setFont('helvetica', 'bold')
-    doc.setFontSize(isTicket ? 20 : 48)
+    doc.setFontSize(isTicket ? 16 : 48)
     for (const cy of centers) {
       doc.text('Previsualizacion', pageW / 2, cy, {
         align: 'center',
@@ -662,12 +662,14 @@ export async function generateReceiptPdf(
     // dejando el borde superior intacto: ahí es donde está el espacio sobrante, porque el
     // contenido se dibuja de arriba hacia abajo empezando en y=margin.
     const finalHeight = Math.max(y + margin, margin * 4)
-    const mediaBox = doc.getPageInfo(1).pageContext.mediaBox
-    mediaBox.bottomLeftY = mediaBox.topRightY - finalHeight * doc.internal.scaleFactor
-
+    // La marca se dibuja ANTES de recortar la hoja: jsPDF convierte Y con la altura vigente al dibujar,
+    // y tras recortar el mediaBox la marca caía fuera del área visible (por eso no se veía en el ticket).
     if (options?.preview) {
       applyPreviewWatermark(doc, pageW, finalHeight)
     }
+    const mediaBox = doc.getPageInfo(1).pageContext.mediaBox
+    mediaBox.bottomLeftY = mediaBox.topRightY - finalHeight * doc.internal.scaleFactor
+
     return doc
   }
 
