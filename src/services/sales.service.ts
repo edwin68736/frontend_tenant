@@ -407,6 +407,15 @@ export interface SaleListSummary {
   /** Mismos totales separados por moneda. Los sum_* planos suman todas las monedas tal cual
    *  (legado): para mostrar importes usar este campo. */
   by_currency?: SaleListCurrencySummary[]
+  /** Totales en soles por tipo de documento (misma definición que el dashboard). */
+  sum_sunat_gross?: number
+  sum_credit_notes?: number
+  /** Facturas y boletas vigentes menos notas de crédito: lo que debe cuadrar con el SIRE. */
+  sum_sunat?: number
+  /** Notas de venta vigentes: válidas para el negocio, no son documentos SUNAT. */
+  sum_nota_venta?: number
+  /** sum_sunat + sum_nota_venta. */
+  sum_business?: number
   sum_total: number
   sum_subtotal: number
   sum_tax: number
@@ -425,6 +434,11 @@ export interface SaleListSummary {
 }
 
 const emptySaleSummary = (): SaleListSummary => ({
+  sum_sunat_gross: 0,
+  sum_credit_notes: 0,
+  sum_sunat: 0,
+  sum_nota_venta: 0,
+  sum_business: 0,
   sum_total: 0,
   sum_subtotal: 0,
   sum_tax: 0,
