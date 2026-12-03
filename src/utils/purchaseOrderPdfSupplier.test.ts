@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/services/contacts.service', () => ({
   contactsService: {
-    get: vi.fn().mockResolvedValue({ business_name: 'Proveedor SAC', doc_number: '20123456789', address: 'Av. ACTUAL 1', phone: '', email: '' }),
+    get: async () => ({ business_name: 'Proveedor SAC', doc_number: '20123456789', address: 'Av. ACTUAL 1', phone: '', email: '' }),
   },
 }))
 
