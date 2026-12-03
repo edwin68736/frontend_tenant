@@ -10,6 +10,7 @@ export const CONTACT_IMPORT_COLUMNS = [
   'nombre_comercial',
   'direccion',
   'ubigeo',
+  'pais',
   'telefono',
   'email',
   'persona_contacto',
@@ -24,6 +25,7 @@ const CONTACT_IMPORT_SCHEMA: SchemaDefinition = {
   nombre_comercial: { column: 'nombre_comercial', type: 'string', max: 255 },
   direccion: { column: 'direccion', type: 'string', max: 255 },
   ubigeo: { column: 'ubigeo', type: 'string', max: 6 },
+  pais: { column: 'pais', type: 'string', max: 2 },
   telefono: { column: 'telefono', type: 'string', max: 50 },
   email: { column: 'email', type: 'string', max: 255 },
   persona_contacto: { column: 'persona_contacto', type: 'string', max: 255 },
@@ -39,6 +41,8 @@ export type ParsedContactRow = {
   trade_name: string
   address: string
   ubigeo: string
+  /** ISO-2 (PE, US…). Vacío = conserva el país actual del contacto. */
+  country: string
   phone: string
   email: string
   contact_person: string
@@ -84,9 +88,9 @@ function cellToDocString(value: CellValue): string {
 export async function downloadContactTemplate(): Promise<void> {
   const headerRow: CellValue[] = [...CONTACT_IMPORT_COLUMNS]
   const ejemplos: CellValue[][] = [
-    ['cliente', 'RUC', '20123456789', 'Distribuidora Demo SAC', 'Demo', 'Av. Siempre Viva 123', '150101', '987654321', 'ventas@demo.com', 'Ana Torres', ''],
-    ['cliente', 'DNI', '45678912', 'Juan Pérez', '', 'Jr. Lima 456', '', '999888777', '', '', ''],
-    ['proveedor', 'RUC', '20987654321', 'Proveedora Demo EIRL', '', '', '', '', '', '', ''],
+    ['cliente', 'RUC', '20123456789', 'Distribuidora Demo SAC', 'Demo', 'Av. Siempre Viva 123', '150101', 'PE', '987654321', 'ventas@demo.com', 'Ana Torres', ''],
+    ['cliente', 'DNI', '45678912', 'Juan Pérez', '', 'Jr. Lima 456', '', '', '999888777', '', '', ''],
+    ['proveedor', 'RUC', '20987654321', 'Proveedora Demo EIRL', '', '', '', '', '', '', '', ''],
   ]
   const bytes = await writeXlsx({ sheets: [{ name: 'Clientes', rows: [headerRow, ...ejemplos] }] })
   await downloadXlsxBytes(bytes, 'plantilla-clientes.xlsx')
@@ -156,6 +160,7 @@ export async function validateContactExcel(file: File): Promise<ContactImportVal
     trade_name: str(r.nombre_comercial),
     address: str(r.direccion),
     ubigeo: str(r.ubigeo),
+    country: str(r.pais).toUpperCase(),
     phone: str(r.telefono),
     email: str(r.email),
     contact_person: str(r.persona_contacto),
