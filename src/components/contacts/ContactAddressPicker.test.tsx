@@ -64,3 +64,24 @@ describe('ContactAddressPicker', () => {
     await waitFor(() => expect(onChange).toHaveBeenCalledWith(null))
   })
 })
+
+describe('ContactAddressPicker – aviso sin ubigeo', () => {
+  it('avisa cuando la dirección elegida no tiene distrito', async () => {
+    get.mockResolvedValue({
+      addresses: [
+        { id: 1, label: 'Principal', address: 'Av. Uno 1', ubigeo: '150101', is_primary: true },
+        { id: 2, label: 'Almacén', address: 'Jr. Dos 2', ubigeo: '', is_primary: false },
+      ],
+    })
+    render(<ContactAddressPicker contactId={5} value={2} onChange={() => {}} />)
+    await screen.findByLabelText('Dirección del cliente')
+    expect(screen.getByText(/no tiene distrito/)).toBeTruthy()
+  })
+
+  it('no avisa si la elegida tiene distrito', async () => {
+    get.mockResolvedValue(two)
+    render(<ContactAddressPicker contactId={5} value={null} onChange={() => {}} />)
+    await screen.findByLabelText('Dirección del cliente')
+    expect(screen.queryByText(/no tiene distrito/)).toBeNull()
+  })
+})

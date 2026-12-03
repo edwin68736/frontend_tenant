@@ -89,6 +89,11 @@ export function ContactAddressPicker({ contactId, value, onChange, className, la
           </option>
         ))}
       </select>
+      {!(addresses.find((a) => a.id === (value ?? primary.id))?.ubigeo ?? '').trim() && (
+        <p className="mt-1 text-xs text-amber-700">
+          Esta dirección no tiene distrito (ubigeo): el comprobante saldrá sin domicilio del cliente.
+        </p>
+      )}
     </div>
   )
 }
