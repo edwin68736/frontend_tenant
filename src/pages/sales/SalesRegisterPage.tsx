@@ -17,6 +17,7 @@ import { useBranchIdentity } from '@/lib/branchIdentity/store'
 import { usePendingWork } from '@/lib/branchScope/pendingWork'
 import RequireModule from '@/components/ui/RequireModule'
 import { Modal } from '@/components/ui/Modal'
+import { ContactAddressPicker } from '@/components/contacts/ContactAddressPicker'
 import { SearchableSelect } from '@/components/SearchableSelect'
 import { ReceiptPrintModal } from '@/components/ui/ReceiptPrintModal'
 import { QuickContactCreateModal } from '@/components/contacts/QuickContactCreateModal'
@@ -454,6 +455,8 @@ function SalesRegisterContent({
   const [receiptModalOpen, setReceiptModalOpen] = useState(false)
   const [lastSale, setLastSale] = useState<{ id: number; number: string; total: number } | null>(null)
   const [addClientOpen, setAddClientOpen] = useState(false)
+  // Dirección del cliente elegida para el comprobante (null = la principal). Solo ventas/NV, no cotizaciones.
+  const [contactAddressId, setContactAddressId] = useState<number | null>(null)
   /** Texto tecleado en el buscador de cliente cuando no hubo match — precarga el modal de nuevo cliente. */
   const [newClientQuery, setNewClientQuery] = useState('')
   /** Índice de la línea cuya nota se está editando; null = modal cerrado. */
@@ -1481,6 +1484,9 @@ function SalesRegisterContent({
           <UserPlus size={18} />
         </button>
       </div>
+      {!isQuotation && (
+        <ContactAddressPicker contactId={form.contact_id} value={contactAddressId} onChange={setContactAddressId} className="mt-2" />
+      )}
     </>
   )
 
@@ -2118,6 +2124,7 @@ function SalesRegisterContent({
         branch_id: activeBranchId,
         apply_service_charge: serviceChargeApplied ? true : undefined,
         contact_id: form.contact_id || null,
+        contact_address_id: form.contact_id ? contactAddressId : null,
         doc_type: series.find(s => s.id === form.series_id)?.doc_type ?? 'BOLETA',
         series_id: form.series_id,
         currency: form.currency,

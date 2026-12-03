@@ -30,6 +30,7 @@ import { SalePaymentsBreakdown } from '@/components/sales/SalePaymentsBreakdown'
 import { formatPaymentMethodLabel } from '@/utils/paymentMethodLabel'
 import { formatSaleMoney, formatSaleUnitPrice } from '@/utils/formatMoney'
 import { enrichPrintDataWithSaleUnitNames, resolveSaleUnitNames, saleLineUnitLabel } from '@/utils/saleUnitNames'
+import { ContactAddressPicker } from '@/components/contacts/ContactAddressPicker'
 import { SearchableSelect } from '@/components/SearchableSelect'
 import { OnlyCancelledSwitch } from '@/components/ui/OnlyCancelledSwitch'
 import { quickAddDefaultsFromQuery } from '@/utils/contactQuickAdd'
@@ -132,6 +133,11 @@ function SalesContent() {
   // Cambio de cliente al emitir (misma UX que Tukichef/VentasPage): por defecto se mantiene el
   // cliente de la nota, pero se puede buscar otro o registrar uno nuevo antes de emitir.
   const [emitContactId, setEmitContactId] = useState<number | null>(null)
+  // Dirección elegida SOLO si se cambia de cliente; con el cliente de la nota se hereda la que se eligió al venderla.
+  const [emitAddressId, setEmitAddressId] = useState<number | null>(null)
+  useEffect(() => {
+    if (!emitOpen) setEmitAddressId(null)
+  }, [emitOpen])
   const [emitNotaContactId, setEmitNotaContactId] = useState<number | null>(null)
   const [emitContacts, setEmitContacts] = useState<Contact[]>([])
   const [emitClientQuickAddOpen, setEmitClientQuickAddOpen] = useState(false)
@@ -360,6 +366,7 @@ function SalesContent() {
         series_id: sid,
         issue_date: clampIssueDatePeru(emitIssueDate),
         contact_id: emitContactId,
+        contact_address_id: emitContactId !== emitNotaContactId ? emitAddressId : null,
       })
       toast.success(
         `Comprobante generado: ${res.sale?.doc_type ?? ''} ${formatSaleDocumentNumber(res.sale?.series ?? '', res.sale?.number ?? '')}. Envíelo a SUNAT desde Facturación.`,
@@ -979,6 +986,13 @@ function SalesContent() {
                   Nuevo
                 </button>
               </div>
+              {emitContactId != null && emitContactId !== emitNotaContactId ? (
+                <ContactAddressPicker contactId={emitContactId} value={emitAddressId} onChange={setEmitAddressId} className="mt-2" />
+              ) : (
+                emitContactId != null && (
+                  <p className="text-[11px] text-gray-500 mt-1">Se usará la dirección que se eligió al vender la nota.</p>
+                )
+              )}
               {emitRequiresRuc && emitClientOptions.length === 0 && (
                 <p className="text-[11px] text-amber-700 mt-1">
                   La factura solo puede emitirse a un cliente con RUC registrado.

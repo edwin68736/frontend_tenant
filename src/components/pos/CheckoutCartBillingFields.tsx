@@ -1,4 +1,5 @@
-﻿import { useEffect, useMemo } from 'react'
+﻿import { ContactAddressPicker } from '@/components/contacts/ContactAddressPicker'
+import { useEffect, useMemo } from 'react'
 import { SearchableSelect } from '@/components/SearchableSelect'
 import type { PosSeriesRow } from '@/utils/posCheckoutSeries'
 import { filterPosCheckoutSeriesForModal, resolveSeriesSunatCode, pickDefaultCheckoutSeries } from '@/utils/posCheckoutSeries'
@@ -20,6 +21,9 @@ type Props = {
   contactId: number | null
   contacts: ContactOption[]
   onContactChange: (id: number | null) => void
+  /** Dirección del cliente elegida para el comprobante (null = la principal). */
+  contactAddressId?: number | null
+  onContactAddressChange?: (id: number | null) => void
   /** Query opcional: cuando viene del "+ Agregar «texto»" del buscador, precarga el modal. */
   onAddContact?: (query?: string) => void
   /** Al elegir boleta / nota de venta, sugerir Clientes Varios. */
@@ -57,6 +61,8 @@ export function CheckoutCartBillingFields({
   contactId,
   contacts,
   onContactChange,
+  contactAddressId = null,
+  onContactAddressChange,
   onAddContact,
   onPreferVariosContact,
   onRequireRucContact,
@@ -170,6 +176,9 @@ export function CheckoutCartBillingFields({
           <p className="text-[11px] text-amber-700 mt-1">La factura requiere un cliente con RUC registrado.</p>
         )}
       </div>
+      {onContactAddressChange && (
+        <ContactAddressPicker contactId={contactId} value={contactAddressId} onChange={onContactAddressChange} />
+      )}
 
       {docTypeGroups.length > 0 && (
         <div>

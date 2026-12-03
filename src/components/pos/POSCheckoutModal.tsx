@@ -84,6 +84,8 @@ type Props = {
   contactId: number | null
   contacts: { id: number; business_name: string; doc_number?: string; doc_type?: string }[]
   onContactChange: (id: number | null) => void
+  contactAddressId?: number | null
+  onContactAddressChange?: (id: number | null) => void
   onAddContact?: (query?: string) => void
   onPreferVariosContact?: () => void
   onRequireRucContact?: () => void
@@ -126,6 +128,8 @@ export function POSCheckoutModal({
   contactId,
   contacts,
   onContactChange,
+  contactAddressId,
+  onContactAddressChange,
   onAddContact,
   onPreferVariosContact,
   onRequireRucContact,
@@ -321,6 +325,8 @@ export function POSCheckoutModal({
               contactId={contactId}
               contacts={contacts}
               onContactChange={onContactChange}
+              contactAddressId={contactAddressId}
+              onContactAddressChange={onContactAddressChange}
               onAddContact={onAddContact}
               onPreferVariosContact={onPreferVariosContact}
               onRequireRucContact={onRequireRucContact}

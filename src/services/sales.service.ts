@@ -219,6 +219,8 @@ export interface CreateSaleInput {
   export?: Record<string, string>
   branch_id: number
   contact_id?: number | null
+  /** Dirección del cliente elegida para el comprobante; omitido/null = la principal. */
+  contact_address_id?: number | null
   doc_type: string
   series_id: number
   currency: string
@@ -589,7 +591,7 @@ export const salesService = {
   get: (id: number): Promise<SaleDetail> =>
     api.get(`/api/sales/${id}`).then((r) => r.data as SaleDetail),
 
-  issueElectronicFromNota: (saleId: number, body: { series_id: number; issue_date?: string; contact_id?: number }) =>
+  issueElectronicFromNota: (saleId: number, body: { series_id: number; issue_date?: string; contact_id?: number; contact_address_id?: number | null }) =>
     api.post<{ sale: Sale }>(`/api/sales/${saleId}/issue-electronic`, body).then((r) => r.data),
 
   /**

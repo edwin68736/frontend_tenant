@@ -186,6 +186,7 @@ function POSContent() {
   const [docType, setDocType] = useState('NOTA DE VENTA')
   const [contacts, setContacts] = useState<Contact[]>([])
   const [contactId, setContactId] = useState<number | null>(null)
+  const [contactAddressId, setContactAddressId] = useState<number | null>(null)
   const [payments, setPayments] = useState<CheckoutPaymentLine[]>([])
   const [processing, setProcessing] = useState(false)
   const [successSale, setSuccessSale] = useState<{ id: number; series: string; number: string; total: number; clientEmail?: string } | null>(null)
@@ -968,6 +969,7 @@ function POSContent() {
         branch_id: branchId,
         apply_service_charge: serviceChargeApplied ? true : undefined,
         contact_id: contactForCheckout?.id ?? null,
+        contact_address_id: contactForCheckout ? contactAddressId : null,
         doc_type: selectedSeries.doc_type,
         series_id: seriesId,
         currency: 'PEN',
@@ -1725,7 +1727,9 @@ function POSContent() {
         }}
         contactId={effectiveContactId}
         contacts={contacts}
-        onContactChange={setContactId}
+        onContactChange={(id) => { setContactId(id); setContactAddressId(null) }}
+        contactAddressId={contactAddressId}
+        onContactAddressChange={setContactAddressId}
         onAddContact={openAddClientModal}
         onPreferVariosContact={() => {
           // setContactId siempre, aunque no exista Varios: si no, arrastra el cliente anterior.
