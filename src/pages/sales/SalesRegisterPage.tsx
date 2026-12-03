@@ -1758,7 +1758,17 @@ function SalesRegisterContent({
   })
 
   const handleSalePreview = async () => {
-    const input = buildSalePreviewInput()
+    let input = buildSalePreviewInput()
+    // La vista previa muestra la dirección ELEGIDA para este documento, no la principal que trae el contacto en memoria.
+    if (contactAddressId != null && input.selectedContact) {
+      try {
+        const full = await contactsService.get(input.selectedContact.id)
+        const chosen = (full.addresses ?? []).find((a) => a.id === contactAddressId)
+        if (chosen) input = { ...input, selectedContact: { ...input.selectedContact, address: chosen.address, ubigeo: chosen.ubigeo } }
+      } catch {
+        /* sin la lista se muestra la dirección del contacto */
+      }
+    }
     const err = validateSalePreviewInput(input)
     if (err) {
       toast.error(err)

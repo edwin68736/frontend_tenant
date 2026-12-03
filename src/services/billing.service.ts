@@ -85,6 +85,8 @@ export interface IndependentNoteInput {
   affected_series: string
   affected_number: string
   contact_id: number
+  /** Dirección del cliente elegida para la nota (omitir = la principal). */
+  contact_address_id?: number
   currency?: string
   items: IndependentNoteItemInput[]
 }

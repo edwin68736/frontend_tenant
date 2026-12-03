@@ -8,6 +8,7 @@ import { Modal } from '@/components/ui/Modal'
 import { ProductPickerModal } from '@/components/sales/ProductPickerModal'
 import { companyService } from '@/services/company.service'
 import { contactsService, type Contact } from '@/services/contacts.service'
+import { ContactAddressPicker } from '@/components/contacts/ContactAddressPicker'
 import { type Product } from '@/services/products.service'
 import { billingService, type IndependentNoteItemInput } from '@/services/billing.service'
 import { useBranch } from '@/contexts/BranchContext'
@@ -89,6 +90,7 @@ function IndependentNoteCreateContent() {
   const [contactOptions, setContactOptions] = useState<Contact[]>([])
   const [contactOpen, setContactOpen] = useState(false)
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null)
+  const [contactAddressId, setContactAddressId] = useState<number | null>(null)
 
   const [items, setItems] = useState<DraftItem[]>([])
   const [showProductPicker, setShowProductPicker] = useState(false)
@@ -197,6 +199,7 @@ function IndependentNoteCreateContent() {
         affected_series: affectedSeries.trim().toUpperCase(),
         affected_number: affectedNumber.trim(),
         contact_id: selectedContact.id,
+        contact_address_id: contactAddressId ?? undefined,
         items: items.map((it) => ({
           code: it.code?.trim() || 'MANUAL',
           description: it.description.trim(),
@@ -384,6 +387,7 @@ function IndependentNoteCreateContent() {
               )}
             </div>
           )}
+          <ContactAddressPicker contactId={selectedContact?.id} value={contactAddressId} onChange={setContactAddressId} className="mt-2" />
         </div>
 
         {/* Ítems */}
