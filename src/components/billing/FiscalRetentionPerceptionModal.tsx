@@ -4,7 +4,8 @@ import { toast } from 'sonner'
 import { Plus, Trash2, X, Settings, UserPlus } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { QuickContactCreateModal } from '@/components/contacts/QuickContactCreateModal'
-import { contactsService, type Contact } from '@/services/contacts.service'
+import { contactsService, type Contact, type ContactAddress } from '@/services/contacts.service'
+import { ContactAddressPicker } from '@/components/contacts/ContactAddressPicker'
 import { companyService, type SeriesRow } from '@/services/company.service'
 import {
   billingService,
@@ -100,6 +101,9 @@ export function FiscalRetentionPerceptionModal({ mode, open, onClose, onCreated,
   const [contacts, setContacts] = useState<Contact[]>([])
   const [contactId, setContactId] = useState(0)
   const [contactModal, setContactModal] = useState(false)
+  // Dirección elegida del contacto (null = la principal, que es la del propio contacto). Solo cambia lo que se envía en este documento.
+  const [addressId, setAddressId] = useState<number | null>(null)
+  const [contactAddrs, setContactAddrs] = useState<ContactAddress[]>([])
   const [fechaEmision, setFechaEmision] = useState(toISOStringPeru())
   const [observacion, setObservacion] = useState('')
   const [regimen, setRegimen] = useState<string>(defaultRegimen)
@@ -182,7 +186,10 @@ export function FiscalRetentionPerceptionModal({ mode, open, onClose, onCreated,
       .catch(() => {})
   }, [open, mode, sunatCode, defaultRegimen, prefill])
 
-  const contactIncomplete = selectedContact && (!selectedContact.address?.trim() || !selectedContact.ubigeo?.trim())
+  const chosenAddress = addressId != null ? contactAddrs.find((a) => a.id === addressId) : undefined
+  const partyAddress = chosenAddress ? chosenAddress.address ?? '' : selectedContact?.address ?? ''
+  const partyUbigeo = chosenAddress ? chosenAddress.ubigeo ?? '' : selectedContact?.ubigeo ?? ''
+  const contactIncomplete = selectedContact && (!partyAddress.trim() || !partyUbigeo.trim())
 
   const handleContactCreated = (c: Contact) => {
     setContacts((prev) => [c, ...prev.filter((x) => x.id !== c.id)])
@@ -256,8 +263,8 @@ export function FiscalRetentionPerceptionModal({ mode, open, onClose, onCreated,
       tipo_doc: toTipoDocIdentidadCode(selectedContact.doc_type ?? '6'),
       num_doc: selectedContact.doc_number ?? '',
       rzn_social: selectedContact.business_name ?? '',
-      address: selectedContact.address ?? '',
-      ubigeo: selectedContact.ubigeo ?? '',
+      address: partyAddress,
+      ubigeo: partyUbigeo,
     }
 
     if (mode === 'retention') {
@@ -412,6 +419,14 @@ export function FiscalRetentionPerceptionModal({ mode, open, onClose, onCreated,
                 <option key={c.id} value={c.id}>{c.doc_number} — {c.business_name}</option>
               ))}
             </select>
+            <ContactAddressPicker
+              className="mt-2"
+              contactId={contactId || null}
+              value={addressId}
+              onChange={setAddressId}
+              onAddressesLoaded={setContactAddrs}
+              label={mode === 'retention' ? 'Dirección del proveedor' : 'Dirección del sujeto percibido'}
+            />
             {contactIncomplete && (
               <p className="text-amber-700 text-xs mt-1">
                 Falta dirección o ubigeo.{' '}

@@ -11,6 +11,8 @@ type Props = {
   label?: string
   /** Elegir la principal emite su id (no null): para pantallas de edición donde null significaría «no cambiar». */
   explicitPrimary?: boolean
+  /** Avisa con la lista de direcciones del cliente cuando se cargan (para quien necesita el texto de la elegida, no solo su id). */
+  onAddressesLoaded?: (addresses: ContactAddress[]) => void
 }
 
 /** Texto de una opción: «Almacén — Jr. Almacén 2 (principal)». */
@@ -25,10 +27,12 @@ export function addressOptionText(a: ContactAddress): string {
  * ninguna) no estorba y la venta usa la principal. Al cambiar de cliente vuelve a «principal». La dirección elegida se envía como
  * `contact_address_id` y queda congelada en la venta (editarla después no cambia el comprobante emitido).
  */
-export function ContactAddressPicker({ contactId, value, onChange, className, label = 'Dirección del cliente', explicitPrimary = false }: Props) {
+export function ContactAddressPicker({ contactId, value, onChange, className, label = 'Dirección del cliente', explicitPrimary = false, onAddressesLoaded }: Props) {
   const [addresses, setAddresses] = useState<ContactAddress[]>([])
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
+  const onLoadedRef = useRef(onAddressesLoaded)
+  onLoadedRef.current = onAddressesLoaded
   const prevContact = useRef(contactId)
 
   // Otro cliente: la dirección elegida del anterior no vale (el servidor la rechazaría); vuelve a «principal».
@@ -44,11 +48,15 @@ export function ContactAddressPicker({ contactId, value, onChange, className, la
   useEffect(() => {
     let cancelled = false
     setAddresses([])
+    onLoadedRef.current?.([])
     if (!contactId) return
     contactsService
       .get(contactId)
       .then((c) => {
-        if (!cancelled) setAddresses((c.addresses ?? []).filter((a) => a.id))
+        if (cancelled) return
+        const list = (c.addresses ?? []).filter((a) => a.id)
+        setAddresses(list)
+        onLoadedRef.current?.(list)
       })
       .catch(() => {})
     return () => {
