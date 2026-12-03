@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Loader2, Search, UserRound, X, SearchCheck } from 'lucide-react'
 import { toast } from 'sonner'
-import { contactsService, type Contact } from '@/services/contacts.service'
+import { contactsService, type Contact, type ContactAddress } from '@/services/contacts.service'
+import { addressOptionText } from '@/components/contacts/ContactAddressPicker'
 import { consultaService } from '@/services/consulta.service'
 import { ubigeoToIds } from '@/services/ubigeo.service'
 import { UbigeoSelects } from '@/components/UbigeoSelects'
@@ -46,12 +47,37 @@ export function PartyPicker({
   const [loading, setLoading] = useState(false)
   const [consulting, setConsulting] = useState(false)
   const [ubi, setUbi] = useState(() => ubigeoToIds(value.ubigeo))
+  const [contactId, setContactId] = useState<number | null>(null)
+  const [saved, setSaved] = useState<ContactAddress[]>([])
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const selected = Boolean(value.num_doc.trim())
 
   useEffect(() => {
     setUbi(ubigeoToIds(value.ubigeo))
   }, [value.ubigeo])
+
+  // Direcciones guardadas del contacto: solo se ofrece elegir cuando tiene MÁS de una. El contacto se conoce
+  // si se eligió de la lista; si la parte vino precargada (p. ej. desde una venta) se busca por su documento.
+  useEffect(() => {
+    let cancelled = false
+    setSaved([])
+    if (!selected) return
+    const load = async () => {
+      let id = contactId
+      if (!id) {
+        const rows = await contactsService.list(value.num_doc.trim(), contactType)
+        const hit = (Array.isArray(rows) ? rows : []).filter((c) => (c.doc_number ?? '') === value.num_doc.trim())
+        id = hit.length === 1 ? hit[0].id : null
+      }
+      if (!id) return
+      const c = await contactsService.get(id)
+      if (!cancelled) setSaved((c.addresses ?? []).filter((a) => a.id))
+    }
+    load().catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [selected, contactId, value.num_doc, contactType])
 
   useEffect(() => {
     if (selected) return
@@ -134,6 +160,7 @@ export function PartyPicker({
                   type="button"
                   className="w-full text-left px-3 py-2 hover:bg-gray-50 flex items-center gap-2"
                   onClick={() => {
+                    setContactId(c.id)
                     onChange(contactToParty(c))
                     setQ('')
                   }}
@@ -176,12 +203,35 @@ export function PartyPicker({
         </div>
         <button
           type="button"
-          onClick={() => onChange(emptyParty())}
+          onClick={() => {
+            setContactId(null)
+            onChange(emptyParty())
+          }}
           className="text-xs text-gray-500 hover:text-gray-800 inline-flex items-center gap-1"
         >
           <X size={13} /> Cambiar
         </button>
       </div>
+      {saved.length > 1 && (
+        <Field label="Dirección guardada del cliente">
+          <select
+            className={inputCls}
+            aria-label="Dirección guardada del cliente"
+            value={saved.find((a) => (a.address ?? '').trim() === value.address.trim() && (a.ubigeo ?? '') === value.ubigeo)?.id ?? ''}
+            onChange={(e) => {
+              const a = saved.find((x) => x.id === Number(e.target.value))
+              if (a) onChange({ ...value, address: a.address ?? '', ubigeo: a.ubigeo ?? '' })
+            }}
+          >
+            <option value="">Otra / editada a mano</option>
+            {saved.map((a) => (
+              <option key={a.id} value={a.id}>
+                {addressOptionText(a)}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field label={`${addressLabel}${requireAddress ? ' *' : ''}`}>
           <input
