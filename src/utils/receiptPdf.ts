@@ -22,6 +22,7 @@ import { ticketColumnLayoutMm } from '@/utils/receiptTicketLayout'
 import { getPrintIssuerAddress } from '@/utils/printIssuer'
 import { trimCompanyAdditionalNotes } from '@/utils/receiptCompanyNotes'
 import { getCreditNoteReference } from '@/utils/receiptCreditNoteRef'
+import { ticketTermsText } from '@/utils/receiptTicketTerms'
 import {
   configuredTicketPaperMm,
   normalizeTicketPaperWidth,
@@ -161,10 +162,12 @@ function renderFiscalFooter(
     addWrapped('Observaciones:', FONT_SIZE_SM)
     addWrapped(docNotes, FONT_SIZE_SM)
   }
-  if (!f?.show_terms_conditions || !f.terms_text?.trim()) return
+  // Solo se usa en el ticket: ahí los términos dependen además del ajuste global del tenant.
+  const terms = ticketTermsText(data)
+  if (!terms) return
   addSpace(2)
   addWrapped('Términos y condiciones:', FONT_SIZE_SM)
-  addWrapped(f.terms_text.trim(), FONT_SIZE_SM)
+  addWrapped(terms, FONT_SIZE_SM)
 }
 
 /**

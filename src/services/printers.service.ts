@@ -13,6 +13,7 @@ import { bankAccountTextLines, paymentConditionLeftLines } from '@/utils/receipt
 import { paymentWalletVisible, walletProviderLabel } from '@/utils/receiptPaymentWallet'
 import { resolvePublicAssetUrl } from '@/config/apiBaseUrl'
 import { normalizeTextForTicketPrint } from '@/utils/normalizeTextForTicketPrint'
+import { ticketTermsText } from '@/utils/receiptTicketTerms'
 import { buildReceiptTotalLines, formatReceiptTotalAmount } from '@/utils/receiptTotals'
 import {
   prepaymentDeductionDescription,
@@ -799,6 +800,17 @@ export async function buildSaleDocumentEscPos(
       out.push(...Array.from(walletRaster))
       out.push(...Array.from(textBytes('\n')))
     }
+  }
+
+  // Términos y condiciones: solo si el tenant activó «Imprimir también en el ticket» y la venta los lleva.
+  const termsText = ticketTermsText(printData)
+  if (termsText) {
+    out.push(...Array.from(textBytes('\n')))
+    escposPushLines(
+      out,
+      ['-'.repeat(cols), 'Terminos y condiciones:', ...wrapText(normalizeTextForTicketPrint(termsText), cols)],
+      'left',
+    )
   }
 
   if (tailLines.length) {

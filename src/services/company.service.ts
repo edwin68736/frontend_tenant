@@ -32,6 +32,8 @@ export interface CompanyConfig {
   terms_and_conditions?: string
   /** Preferencia global: mostrar términos en ventas/cotizaciones nuevas. */
   show_terms_conditions?: boolean
+  /** Ajuste global: imprimir también los términos en el ticket (PDF y ESC/POS). Default false; el A4 no depende de él. */
+  show_terms_on_ticket?: boolean
   /**
    * Solo nota de venta (SUNAT 00): mostrar razón social del emisor en el impreso.
    * Si es false, se muestra nombre comercial en su lugar; sin nombre comercial,

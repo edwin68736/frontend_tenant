@@ -96,6 +96,7 @@ export function ErpCompanySettings() {
         additional_notes: form.additional_notes ?? '',
         terms_and_conditions: form.terms_and_conditions ?? '',
         show_terms_conditions: Boolean(form.show_terms_conditions),
+        show_terms_on_ticket: Boolean(form.show_terms_on_ticket),
       })
       toast.success('Datos de empresa guardados')
     } catch (e: unknown) {
@@ -233,6 +234,21 @@ export function ErpCompanySettings() {
                 }
               />
             </label>
+            <label className="mt-3 flex items-center justify-between gap-3">
+              <span className="text-sm text-gray-700">Imprimir también en el ticket</span>
+              <input
+                type="checkbox"
+                className="rounded border-gray-300 text-[rgb(var(--p600))] focus:ring-[rgb(var(--p600))] h-4 w-4"
+                checked={Boolean(form.show_terms_on_ticket)}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, show_terms_on_ticket: e.target.checked }))
+                }
+              />
+            </label>
+            <p className="text-[11px] text-gray-400 mt-1">
+              Por defecto los términos no salen en el ticket (rollo 58/80 mm): solo en el A4. Active esta opción para
+              imprimirlos también en el ticket, siempre que la venta los incluya.
+            </p>
             <p className="text-[11px] text-gray-400 mt-1">
               Texto global. Si activa «Mostrar en ventas por defecto», se incluye en comprobantes, notas de venta y
               cotizaciones nuevas hasta que lo desactive.
