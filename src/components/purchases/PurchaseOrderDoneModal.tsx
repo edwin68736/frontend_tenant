@@ -23,7 +23,7 @@ const ACTION_BTN =
 const ACTION_ICON = 'h-4 w-4 sm:h-5 sm:w-5 shrink-0'
 const ACTION_LABEL = 'min-w-0 truncate text-[10px] font-semibold uppercase tracking-wide sm:text-xs sm:tracking-wider'
 
-type Detail = { order: PurchaseOrder; items: PurchaseOrderItem[] }
+type Detail = { order: PurchaseOrder; items: PurchaseOrderItem[]; supplierAddress?: { address: string } | null }
 
 /**
  * Modal que aparece al guardar una orden de compra (como el de cotizaciones y ventas): el PDF incrustado con

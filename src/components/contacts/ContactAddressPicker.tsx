@@ -9,6 +9,8 @@ type Props = {
   onChange: (addressId: number | null) => void
   className?: string
   label?: string
+  /** Elegir la principal emite su id (no null): para pantallas de edición donde null significaría «no cambiar». */
+  explicitPrimary?: boolean
 }
 
 /** Texto de una opción: «Almacén — Jr. Almacén 2 (principal)». */
@@ -23,7 +25,7 @@ export function addressOptionText(a: ContactAddress): string {
  * ninguna) no estorba y la venta usa la principal. Al cambiar de cliente vuelve a «principal». La dirección elegida se envía como
  * `contact_address_id` y queda congelada en la venta (editarla después no cambia el comprobante emitido).
  */
-export function ContactAddressPicker({ contactId, value, onChange, className, label = 'Dirección del cliente' }: Props) {
+export function ContactAddressPicker({ contactId, value, onChange, className, label = 'Dirección del cliente', explicitPrimary = false }: Props) {
   const [addresses, setAddresses] = useState<ContactAddress[]>([])
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
@@ -31,9 +33,11 @@ export function ContactAddressPicker({ contactId, value, onChange, className, la
 
   // Otro cliente: la dirección elegida del anterior no vale (el servidor la rechazaría); vuelve a «principal».
   useEffect(() => {
+    // Solo si había otro cliente antes: pasar de «ninguno» a un cliente (p. ej. al cargar un documento) conserva lo que ya se fijó.
     if (prevContact.current !== contactId) {
+      const hadContact = !!prevContact.current
       prevContact.current = contactId
-      onChangeRef.current(null)
+      if (hadContact) onChangeRef.current(null)
     }
   }, [contactId])
 
@@ -66,7 +70,7 @@ export function ContactAddressPicker({ contactId, value, onChange, className, la
         value={value ?? primary.id ?? ''}
         onChange={(e) => {
           const id = Number(e.target.value)
-          onChange(id === primary.id ? null : id)
+          onChange(!explicitPrimary && id === primary.id ? null : id)
         }}
         className="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm min-h-[44px] focus:border-primary-500 focus:outline-none"
         aria-label={label}

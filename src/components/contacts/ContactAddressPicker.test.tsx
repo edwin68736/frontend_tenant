@@ -43,4 +43,24 @@ describe('ContactAddressPicker', () => {
     render(<ContactAddressPicker contactId={5} value={99} onChange={onChange} />)
     await waitFor(() => expect(onChange).toHaveBeenCalledWith(null))
   })
+
+  it('con explicitPrimary elegir la principal emite su id', async () => {
+    get.mockResolvedValue(two)
+    const onChange = vi.fn()
+    render(<ContactAddressPicker contactId={5} value={2} onChange={onChange} explicitPrimary />)
+    const select = await screen.findByLabelText('Dirección del cliente')
+    fireEvent.change(select, { target: { value: '1' } })
+    expect(onChange).toHaveBeenLastCalledWith(1)
+  })
+
+  it('pasar de ningún cliente a uno no borra la dirección ya fijada; cambiar de cliente sí', async () => {
+    get.mockResolvedValue(two)
+    const onChange = vi.fn()
+    const { rerender } = render(<ContactAddressPicker contactId={null} value={2} onChange={onChange} />)
+    rerender(<ContactAddressPicker contactId={5} value={2} onChange={onChange} />)
+    await screen.findByLabelText('Dirección del cliente')
+    expect(onChange).not.toHaveBeenCalledWith(null)
+    rerender(<ContactAddressPicker contactId={6} value={2} onChange={onChange} />)
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith(null))
+  })
 })

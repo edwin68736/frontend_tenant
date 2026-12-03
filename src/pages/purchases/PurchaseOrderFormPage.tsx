@@ -18,6 +18,7 @@ import { QuickContactCreateModal } from '@/components/contacts/QuickContactCreat
 import { QuickProductCreateModal } from '@/components/products/QuickProductCreateModal'
 import { PurchasePreviewModal } from '@/components/purchases/PurchasePreviewModal'
 import { PurchaseOrderDoneModal } from '@/components/purchases/PurchaseOrderDoneModal'
+import { ContactAddressPicker } from '@/components/contacts/ContactAddressPicker'
 import { SearchableSelect } from '@/components/SearchableSelect'
 import { useCatalogAccess } from '@/hooks/useCatalogAccess'
 import { formatTipoDocIdentidadDisplay } from '@/constants/sunat'
@@ -53,6 +54,10 @@ function PurchaseOrderFormContent() {
   const [series, setSeries] = useState<SeriesRow[]>([])
   const [seriesId, setSeriesId] = useState<number>(0)
   const [contactId, setContactId] = useState<number>(0)
+  // Dirección del proveedor: null = la principal / la ya congelada. `initialAddressId` es la de la orden al abrirla para editar:
+  // solo se manda al guardar si el usuario la cambió (guardar sin tocar no re-congela una dirección editada después).
+  const [addressId, setAddressId] = useState<number | null>(null)
+  const [initialAddressId, setInitialAddressId] = useState<number | null>(null)
   const [issueDate, setIssueDate] = useState(getTodayPeru())
   const [expectedDate, setExpectedDate] = useState('')
   const [currency, setCurrency] = useState<'PEN' | 'USD'>('PEN')
@@ -64,7 +69,7 @@ function PurchaseOrderFormContent() {
   const [items, setItems] = useState<PurchaseOrderItem[]>([])
   const [saving, setSaving] = useState(false)
   /** Orden recién guardada: abre el modal con el PDF y las opciones de envío (como cotizaciones y ventas). */
-  const [done, setDone] = useState<{ order: PurchaseOrder; items: PurchaseOrderItem[]; edited: boolean } | null>(null)
+  const [done, setDone] = useState<{ order: PurchaseOrder; items: PurchaseOrderItem[]; supplierAddress?: { address: string } | null; edited: boolean } | null>(null)
   const [loading, setLoading] = useState(editingId != null)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [addSupplierOpen, setAddSupplierOpen] = useState(false)
@@ -131,7 +136,7 @@ function PurchaseOrderFormContent() {
     if (editingId == null) return
     purchaseOrdersService
       .get(editingId)
-      .then(({ order, items: its }) => {
+      .then(({ order, items: its, supplierAddress }) => {
         if (order.status === 'received' || order.status === 'cancelled') {
           toast.error('La orden ya no se puede editar')
           navigate('/purchases/orders', { replace: true })
@@ -139,6 +144,8 @@ function PurchaseOrderFormContent() {
         }
         setSeriesId(order.series_id)
         setContactId(order.contact_id ?? 0)
+        setAddressId(supplierAddress?.contact_address_id ?? null)
+        setInitialAddressId(supplierAddress?.contact_address_id ?? null)
         setIssueDate(order.issue_date.slice(0, 10))
         setExpectedDate(order.expected_date ? order.expected_date.slice(0, 10) : '')
         setCurrency(order.currency === 'USD' ? 'USD' : 'PEN')
@@ -240,6 +247,7 @@ function PurchaseOrderFormContent() {
     try {
       const body = {
         contact_id: contactId,
+        contact_address_id: addressId != null && addressId !== initialAddressId ? addressId : undefined,
         series_id: seriesId,
         issue_date: issueDate,
         expected_date: expectedDate || undefined,
@@ -254,7 +262,7 @@ function PurchaseOrderFormContent() {
       // Ya está guardada: si no se puede armar el modal con su detalle, se vuelve a la lista como antes.
       try {
         const d = await purchaseOrdersService.get(saved.id)
-        setDone({ order: d.order, items: d.items, edited: editingId != null })
+        setDone({ order: d.order, items: d.items, supplierAddress: d.supplierAddress, edited: editingId != null })
       } catch {
         navigate('/purchases/orders', { state: { created: true } })
       }
@@ -358,6 +366,14 @@ function PurchaseOrderFormContent() {
             {suppliers.length === 0 && !loadingSuppliers && (
               <p className="text-xs text-amber-700 mt-1">No hay proveedores registrados. Use el botón + para crear uno aquí.</p>
             )}
+            <ContactAddressPicker
+              contactId={contactId || null}
+              value={addressId}
+              onChange={setAddressId}
+              label="Dirección del proveedor"
+              explicitPrimary
+              className="mt-2"
+            />
           </div>
 
           <div>

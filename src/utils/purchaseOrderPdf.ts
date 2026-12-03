@@ -41,7 +41,11 @@ export interface PurchaseOrderPdfInput {
 }
 
 /** Proveedor con sus datos de contacto para el documento (la orden solo guarda el id). */
-export async function loadPurchaseOrderPdfSupplier(order: Pick<PurchaseOrder, 'contact_id' | 'contact_name'>): Promise<PurchaseOrderPdfSupplier> {
+export async function loadPurchaseOrderPdfSupplier(
+  order: Pick<PurchaseOrder, 'contact_id' | 'contact_name'>,
+  /** Dirección congelada de la orden (GET /purchase-orders/:id): manda sobre la actual del proveedor. */
+  frozenAddress?: { address: string } | null,
+): Promise<PurchaseOrderPdfSupplier> {
   const fallback = String(order.contact_name ?? '').trim()
   if (!order.contact_id) return { name: fallback }
   try {
@@ -49,7 +53,7 @@ export async function loadPurchaseOrderPdfSupplier(order: Pick<PurchaseOrder, 'c
     return {
       name: String(c.business_name ?? '').trim() || fallback,
       docNumber: c.doc_number || undefined,
-      address: String(c.address ?? '').trim() || undefined,
+      address: String(frozenAddress ? frozenAddress.address : c.address ?? '').trim() || undefined,
       phone: String(c.phone ?? '').trim() || undefined,
       email: String(c.email ?? '').trim() || undefined,
     }
@@ -59,10 +63,10 @@ export async function loadPurchaseOrderPdfSupplier(order: Pick<PurchaseOrder, 'c
 }
 
 export async function buildPurchaseOrderPdfInput(
-  detail: { order: PurchaseOrder; items: PurchaseOrderItem[] },
+  detail: { order: PurchaseOrder; items: PurchaseOrderItem[]; supplierAddress?: { address: string } | null },
   opts?: { preview?: boolean },
 ): Promise<PurchaseOrderPdfInput> {
-  return { order: detail.order, items: detail.items, supplier: await loadPurchaseOrderPdfSupplier(detail.order), preview: opts?.preview }
+  return { order: detail.order, items: detail.items, supplier: await loadPurchaseOrderPdfSupplier(detail.order, detail.supplierAddress), preview: opts?.preview }
 }
 
 const PAGE_W = 210

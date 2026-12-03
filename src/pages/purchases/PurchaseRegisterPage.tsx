@@ -26,6 +26,7 @@ import { useBranch } from '@/contexts/BranchContext'
 import { resolveSaleUnitNames, saleLineUnitLabel } from '@/utils/saleUnitNames'
 import { buildPurchasePdfInput, purchasePaymentLabel, type PurchasePdfInput } from '@/utils/purchasePdf'
 import { PurchasePreviewModal } from '@/components/purchases/PurchasePreviewModal'
+import { ContactAddressPicker } from '@/components/contacts/ContactAddressPicker'
 import { SearchableSelect } from '@/components/SearchableSelect'
 import { QuickContactCreateModal } from '@/components/contacts/QuickContactCreateModal'
 import { QuickProductCreateModal } from '@/components/products/QuickProductCreateModal'
@@ -216,7 +217,7 @@ function PurchaseRegisterContent() {
     let cancelled = false
     purchaseOrdersService
       .get(orderParam)
-      .then(async ({ order, items: orderItems }) => {
+      .then(async ({ order, items: orderItems, supplierAddress }) => {
         if (cancelled) return
         if (order.status === 'received' || order.status === 'cancelled') {
           toast.error('La orden ya fue recibida o está anulada')
@@ -266,7 +267,7 @@ function PurchaseRegisterContent() {
           }),
         )
         if (cancelled) return
-        setForm(f => ({ ...f, contact_id: order.contact_id ?? undefined, notes: order.notes || f.notes }))
+        setForm(f => ({ ...f, contact_id: order.contact_id ?? undefined, contact_address_id: supplierAddress?.contact_address_id ?? undefined, notes: order.notes || f.notes }))
         setPriceIncludesIgv(order.price_includes_igv)
         setItems(lines)
         setOrderNumber(order.number)
@@ -647,6 +648,13 @@ function PurchaseRegisterContent() {
                 No hay proveedores registrados. Use el botón + para crear uno aquí.
               </p>
             )}
+            <ContactAddressPicker
+              contactId={form.contact_id}
+              value={form.contact_address_id ?? null}
+              onChange={id => setForm(f => ({ ...f, contact_address_id: id ?? undefined }))}
+              label="Dirección del proveedor"
+              className="mt-2"
+            />
           </div>
           <div>
             <label className="block text-xs font-medium text-gray-600 mb-1">Tipo documento</label>

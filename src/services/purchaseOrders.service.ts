@@ -48,6 +48,8 @@ export interface PurchaseOrderItem {
 export interface SavePurchaseOrderInput {
   branch_id?: number
   contact_id: number
+  /** Dirección del proveedor elegida (omitido = la principal, o la ya congelada si el proveedor no cambió). */
+  contact_address_id?: number
   series_id: number
   issue_date: string
   expected_date?: string
@@ -56,6 +58,15 @@ export interface SavePurchaseOrderInput {
   payment_condition?: string
   notes?: string
   items: PurchaseOrderItem[]
+}
+
+/** Dirección del proveedor congelada al crear/editar la orden (el PDF usa esta). */
+export interface PurchaseOrderSupplierAddress {
+  contact_address_id?: number | null
+  label: string
+  address: string
+  ubigeo: string
+  country: string
 }
 
 export const PURCHASE_ORDER_STATUS_LABEL: Record<PurchaseOrderStatus, string> = {
@@ -73,8 +84,8 @@ export const purchaseOrdersService = {
 
   get: (id: number) =>
     api
-      .get<{ data: PurchaseOrder; items: PurchaseOrderItem[] }>(`/api/purchase-orders/${id}`)
-      .then(r => ({ order: r.data.data, items: r.data.items ?? [] })),
+      .get<{ data: PurchaseOrder; items: PurchaseOrderItem[]; supplier_address?: PurchaseOrderSupplierAddress }>(`/api/purchase-orders/${id}`)
+      .then(r => ({ order: r.data.data, items: r.data.items ?? [], supplierAddress: r.data.supplier_address })),
 
   create: (body: SavePurchaseOrderInput) =>
     api.post<{ data: PurchaseOrder }>('/api/purchase-orders', body).then(r => r.data.data),

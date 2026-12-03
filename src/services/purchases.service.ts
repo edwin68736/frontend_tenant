@@ -119,6 +119,8 @@ export interface PurchaseDetail {
 export interface CreatePurchaseInput {
   branch_id?: number
   contact_id: number
+  /** Dirección del proveedor elegida (omitido = la principal). */
+  contact_address_id?: number
   doc_type: string
   series?: string
   number: string
