@@ -195,6 +195,9 @@ export type ReceiptPdfOptions = {
   preview?: boolean
 }
 
+/** Separación vertical (mm) entre marcas de agua repetidas en el ticket de previsualización. */
+const TICKET_WATERMARK_STEP_MM = 55
+
 function applyPreviewWatermark(doc: jsPDF, pageW: number, contentHeightMm?: number) {
   const pageCount = doc.getNumberOfPages()
   const isTicket = pageW <= 80
@@ -205,16 +208,28 @@ function applyPreviewWatermark(doc: jsPDF, pageW: number, contentHeightMm?: numb
       contentHeightMm != null && contentHeightMm > 0
         ? Math.min(contentHeightMm / 2, pageH / 2)
         : pageH / 2
+    // Ticket: el visor solo muestra el tramo superior, así que la marca se repite a lo largo de todo
+    // el alto del ticket para que siempre haya una a la vista. A4: una sola, centrada (sin cambios).
+    const ticketHeight = contentHeightMm != null && contentHeightMm > 0 ? Math.min(contentHeightMm, pageH) : pageH
+    const centers: number[] = []
+    if (isTicket) {
+      for (let cy = TICKET_WATERMARK_STEP_MM / 2; cy < ticketHeight; cy += TICKET_WATERMARK_STEP_MM) centers.push(cy)
+      if (centers.length === 0) centers.push(centerY)
+    } else {
+      centers.push(centerY)
+    }
     doc.saveGraphicsState()
-    doc.setGState(new GState({ opacity: 0.22 }))
+    doc.setGState(new GState({ opacity: isTicket ? 0.3 : 0.22 }))
     doc.setTextColor(220, 38, 38)
     doc.setFont('helvetica', 'bold')
-    doc.setFontSize(isTicket ? 18 : 48)
-    doc.text('Previsualizacion', pageW / 2, centerY, {
-      align: 'center',
-      baseline: 'middle',
-      angle: 45,
-    })
+    doc.setFontSize(isTicket ? 20 : 48)
+    for (const cy of centers) {
+      doc.text('Previsualizacion', pageW / 2, cy, {
+        align: 'center',
+        baseline: 'middle',
+        angle: 45,
+      })
+    }
     doc.restoreGraphicsState()
     doc.setTextColor(0, 0, 0)
     doc.setFont('helvetica', 'normal')
