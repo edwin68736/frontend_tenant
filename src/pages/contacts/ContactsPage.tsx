@@ -19,6 +19,12 @@ import type { ContactPerson } from '@/services/contacts.service'
 import { consultaService } from '@/services/consulta.service'
 import { companyService } from '@/services/company.service'
 import { UbigeoSelects } from '@/components/UbigeoSelects'
+import {
+  ContactAddressesEditor,
+  buildAddressesPayload,
+  draftFromAddress,
+  type AddressDraft,
+} from '@/components/contacts/ContactAddressesEditor'
 import { ContactCountryField, contactDocNeedsCountry } from '@/components/contacts/ContactCountryField'
 import { ubigeoToIds } from '@/services/ubigeo.service'
 import RequireModule from '@/components/ui/RequireModule'
@@ -102,6 +108,11 @@ export function ContactsContent({ contactType, pageTitle, pageSubtitle }: Contac
   const [modalTab, setModalTab] = useState<'general' | 'extra'>('general')
   const [importOpen, setImportOpen] = useState(false)
   const [contactPersons, setContactPersons] = useState<ContactPersonDraft[]>([])
+  /** Direcciones adicionales; la principal son los campos normales del formulario (address, ubigeo, país). */
+  const [extraAddresses, setExtraAddresses] = useState<AddressDraft[]>([])
+  const [primaryAddress, setPrimaryAddress] = useState<{ id?: number; label: string }>({ label: '' })
+  /** Solo se manda la lista completa si la ficha cargó las direcciones: así un fallo de carga nunca borra las que ya había. */
+  const [addressesLoaded, setAddressesLoaded] = useState(false)
   const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [photoPreview, setPhotoPreview] = useState('')
   const photoBlobRef = useRef<string | null>(null)
@@ -115,12 +126,35 @@ export function ContactsContent({ contactType, pageTitle, pageSubtitle }: Contac
     setModalTab('general')
     setManualName(false)
     setContactPersons([])
+    setExtraAddresses([])
+    setPrimaryAddress({ label: '' })
+    setAddressesLoaded(false)
     setPhotoFile(null)
     if (photoBlobRef.current) {
       URL.revokeObjectURL(photoBlobRef.current)
       photoBlobRef.current = null
     }
     setPhotoPreview('')
+  }
+
+  /** Pasa una dirección adicional a ser la principal: intercambia con lo que hay en los campos del formulario. */
+  const makePrimary = (key: string) => {
+    const target = extraAddresses.find((r) => r.key === key)
+    if (!target) return
+    const current: AddressDraft = {
+      key: primaryAddress.id ? String(primaryAddress.id) : `swap-${Date.now()}`,
+      id: primaryAddress.id,
+      label: primaryAddress.label,
+      address: form.address ?? '',
+      regionId: ubigeo.regionId,
+      provinciaId: ubigeo.provinciaId,
+      distritoId: ubigeo.distritoId,
+      country: form.country ?? '',
+    }
+    setForm((f) => ({ ...f, address: target.address, country: target.country }))
+    setUbigeo({ regionId: target.regionId, provinciaId: target.provinciaId, distritoId: target.distritoId })
+    setPrimaryAddress({ id: target.id, label: target.label })
+    setExtraAddresses(extraAddresses.map((r) => (r.key === key ? current : r)))
   }
 
   const handlePhotoChange = (file: File | null) => {
@@ -246,6 +280,11 @@ export function ContactsContent({ contactType, pageTitle, pageSubtitle }: Contac
     setUbigeo({ regionId: ids.regionId, provinciaId: ids.provinciaId, distritoId: ids.distritoId })
     setShowForm(true)
     contactsService.get(c.id).then(full => {
+      const list = full.addresses ?? []
+      const primary = list.find(a => a.is_primary)
+      setPrimaryAddress({ id: primary?.id || undefined, label: primary?.label ?? '' })
+      setExtraAddresses(list.filter(a => a !== primary).map(draftFromAddress))
+      setAddressesLoaded(true)
       setContactPersons(
         (full.contact_persons ?? []).map(p => ({
           key: p.id ? String(p.id) : newContactPersonRow().key,
@@ -303,6 +342,13 @@ export function ContactsContent({ contactType, pageTitle, pageSubtitle }: Contac
       }
       if (showExtraTab) {
         payload.contact_persons = buildContactPersonsPayload()
+      }
+      // Lista completa de direcciones: la principal (campos del formulario) + las adicionales. En una edición solo si se cargaron.
+      if (!editing || addressesLoaded) {
+        payload.addresses = buildAddressesPayload(
+          { id: primaryAddress.id, label: primaryAddress.label, address: form.address ?? '', ubigeo: ubigeo.distritoId, country: payload.country ?? '' },
+          extraAddresses,
+        )
       }
       let saved: Contact
       if (editing) saved = await contactsService.update(editing.id, payload)
@@ -677,7 +723,7 @@ export function ContactsContent({ contactType, pageTitle, pageSubtitle }: Contac
                 <ContactCountryField value={form.country ?? ''} onChange={(v) => setF('country', v)} />
               </div>
             )}
-            <p className="text-xs font-medium text-gray-600 mt-2">Ubicación (para comprobantes electrónicos)</p>
+            <p className="text-xs font-medium text-gray-600 mt-2">Dirección principal (para comprobantes electrónicos)</p>
             <UbigeoSelects
               regionId={ubigeo.regionId}
               provinciaId={ubigeo.provinciaId}
@@ -688,6 +734,14 @@ export function ContactsContent({ contactType, pageTitle, pageSubtitle }: Contac
               <input className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm"
                 value={form.address ?? ''} onChange={e => setF('address', e.target.value)} />
             </div>
+            {(!editing || addressesLoaded) && (
+              <ContactAddressesEditor
+                extras={extraAddresses}
+                onChange={setExtraAddresses}
+                onMakePrimary={makePrimary}
+                entityLabel={entityLabel}
+              />
+            )}
             <div className="grid grid-cols-2 gap-3">
               <div><label className="block text-xs font-medium text-gray-600 mb-1">Teléfono</label>
                 <input className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm"

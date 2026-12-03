@@ -123,8 +123,25 @@ export function ContactDetailModal({ open, onClose, contact, loading, entityLabe
           </div>
 
           <div className="grid grid-cols-1 gap-3 pt-2 border-t border-gray-100">
-            <DetailRow label="Dirección" value={contact.address} />
-            <DetailRow label="Ubigeo" value={contact.ubigeo} />
+            {(contact.addresses ?? []).length > 1 ? (
+              (contact.addresses ?? []).map((a, i) => (
+                <div key={a.id ?? i} className="p-3 rounded-xl border border-gray-100 bg-gray-50/60 text-sm">
+                  <p className="font-medium text-gray-800">
+                    {a.label || (a.is_primary ? 'Principal' : `Dirección ${i + 1}`)}
+                    {a.is_primary && (
+                      <span className="ml-2 text-[10px] font-semibold uppercase text-[rgb(var(--p600))]">Principal</span>
+                    )}
+                  </p>
+                  <p className="text-gray-700">{a.address || '—'}</p>
+                  {a.ubigeo && <p className="text-xs text-gray-500">Ubigeo {a.ubigeo}</p>}
+                </div>
+              ))
+            ) : (
+              <>
+                <DetailRow label="Dirección" value={contact.address} />
+                <DetailRow label="Ubigeo" value={contact.ubigeo} />
+              </>
+            )}
           </div>
 
           <div className="pt-2 border-t border-gray-100">

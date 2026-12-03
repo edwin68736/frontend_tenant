@@ -10,6 +10,28 @@ export interface ContactPerson {
   relationship?: string
 }
 
+/** Dirección de un cliente/proveedor (varias por contacto, una principal). */
+export interface ContactAddress {
+  /** Ausente o 0 en la «principal virtual» de un contacto que aún no tiene filas propias. */
+  id?: number
+  contact_id?: number
+  label: string
+  address: string
+  ubigeo: string
+  /** País (ISO alfa-2); vacío = Perú. */
+  country?: string
+  is_primary: boolean
+}
+
+export interface ContactAddressInput {
+  id?: number
+  label?: string
+  address: string
+  ubigeo?: string
+  country?: string
+  is_primary?: boolean
+}
+
 export interface Contact {
   id: number
   type: 'customer' | 'supplier' | 'both'
@@ -25,6 +47,8 @@ export interface Contact {
   email: string
   photo_url?: string
   contact_persons?: ContactPerson[]
+  /** Solo en la ficha (GET /contacts/:id): todas las direcciones, la principal primero. `address`/`ubigeo` son las de la principal. */
+  addresses?: ContactAddress[]
   es_agente_de_retencion?: boolean
   es_agente_de_percepcion?: boolean
   es_agente_de_percepcion_combustible?: boolean
@@ -52,6 +76,8 @@ export interface CreateContactInput {
   email?: string
   photo_url?: string
   contact_persons?: ContactPersonInput[]
+  /** Lista COMPLETA de direcciones (la principal es la marcada). Si se omite, `address`/`ubigeo`/`country` solo actualizan la principal. */
+  addresses?: ContactAddressInput[]
   es_agente_de_retencion?: boolean
   es_agente_de_percepcion?: boolean
   es_agente_de_percepcion_combustible?: boolean
