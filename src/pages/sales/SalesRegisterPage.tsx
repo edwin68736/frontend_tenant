@@ -3858,6 +3858,7 @@ onChange={(code) =>
         taxRate={taxRate}
         taxConfig={taxConfig}
         canEditPrice={canEditPrice}
+        formatCatalogPrice={(pen) => fmt(toDocPrice(pen))}
         isExport={isExportOp}
         affectationOptions={IGV_AFFECTATION_OPTIONS}
         isGravado={isGravadoAfectacion}

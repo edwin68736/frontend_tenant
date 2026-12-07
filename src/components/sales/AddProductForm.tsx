@@ -51,6 +51,8 @@ type Props = {
   taxRate: number
   taxConfig: Parameters<typeof calcSaleCheckout>[0]['taxConfig']
   canEditPrice: boolean
+  /** Precio de catálogo (soles) mostrado en la moneda del documento. */
+  formatCatalogPrice: (penPrice: number) => string
   isExport: boolean
   affectationOptions: ReadonlyArray<{ code: string; label: string }>
   isGravado: (code: string) => boolean
@@ -77,6 +79,7 @@ export function AddProductForm({
   taxRate,
   taxConfig,
   canEditPrice,
+  formatCatalogPrice,
   isExport,
   affectationOptions,
   isGravado,
@@ -283,7 +286,7 @@ export function AddProductForm({
                     <span className="font-medium text-gray-800">{p.name}</span>
                     {p.code ? <span className="ml-2 font-mono text-xs text-gray-400">{p.code}</span> : null}
                   </span>
-                  <span className="shrink-0 tabular-nums text-gray-600">S/ {Number(p.sale_price ?? 0).toFixed(2)}</span>
+                  <span className="shrink-0 tabular-nums text-gray-600">{formatCatalogPrice(Number(p.sale_price ?? 0))}</span>
                 </button>
               </li>
             ))}
