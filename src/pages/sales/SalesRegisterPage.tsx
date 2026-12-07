@@ -22,6 +22,8 @@ import { SearchableSelect } from '@/components/SearchableSelect'
 import { ReceiptPrintModal } from '@/components/ui/ReceiptPrintModal'
 import { QuickContactCreateModal } from '@/components/contacts/QuickContactCreateModal'
 import { ProductPickerModal } from '@/components/sales/ProductPickerModal'
+import { AddProductForm, type AddProductValues } from '@/components/sales/AddProductForm'
+import { QuickProductCreateModal } from '@/components/products/QuickProductCreateModal'
 import { PaymentMethodSelect } from '@/components/sales/PaymentMethodSelect'
 import { PaymentDestinationSelect } from '@/components/sales/PaymentDestinationSelect'
 import { SalePaymentConditionSection } from '@/components/sales/SalePaymentConditionSection'
@@ -332,6 +334,35 @@ function saleItemMergeKey(it: SaleFormItem): string {
   return `${productPart}::${variantPart}`
 }
 
+/** Dos líneas del mismo producto solo se suman si todo lo que se puede definir al agregar es igual. */
+function sameSaleLineTerms(a: SaleFormItem, b: SaleFormItem): boolean {
+  const discount = (it: SaleFormItem) => ((it.line_discount_value ?? 0) > 0 ? `${it.line_discount_mode ?? 'amount'}:${it.line_discount_value}` : '')
+  return (
+    a.unit_price === b.unit_price &&
+    a.igv_affectation_type === b.igv_affectation_type &&
+    a.price_includes_igv === b.price_includes_igv &&
+    (a.item_note ?? '') === (b.item_note ?? '') &&
+    discount(a) === discount(b)
+  )
+}
+
+/**
+ * Línea a la que se suma lo agregado (-1 = línea nueva). Desde el formulario («exact») solo una idéntica; el escáner
+ * prefiere la idéntica y, si no hay, la del mismo producto y configuración, como siempre.
+ */
+function findMergeIndex(items: SaleFormItem[], item: SaleFormItem, exact: boolean): number {
+  const key = saleItemMergeKey(item)
+  const same = items.findIndex((it) => saleItemMergeKey(it) === key && sameSaleLineTerms(it, item))
+  if (same >= 0 || exact) return same
+  return items.findIndex((it) => saleItemMergeKey(it) === key)
+}
+
+type SaleAddOptions = {
+  /** El precio ya viene en la moneda del documento (escrito a mano): no se convierte ni sigue al catálogo. */
+  docPrice?: boolean
+  exact?: boolean
+}
+
 type SalesRegisterPageProps = { mode?: SalesRegisterMode; quotationId?: number }
 
 export default function SalesRegisterPage({ mode = 'comprobante', quotationId }: SalesRegisterPageProps) {
@@ -381,6 +412,12 @@ function SalesRegisterContent({
   const [taxRate, setTaxRate] = useState(18)
   const [taxConfig, setTaxConfig] = useState<{ taxRate: number; igvRegime?: string; taxBenefitZone?: boolean }>({ taxRate: 18 })
   const [showProductPicker, setShowProductPicker] = useState(false)
+  const [showAddForm, setShowAddForm] = useState(false)
+  /** Producto elegido en el formulario, ya configurado y con precio de catálogo (soles). */
+  const [formPick, setFormPick] = useState<{ key: number; product: Product; item: SaleFormItem } | null>(null)
+  const [showQuickProduct, setShowQuickProduct] = useState(false)
+  /** A dónde va lo que salga de «Configurar»: al formulario o directo al detalle (escáner). */
+  const addTargetRef = useRef<'form' | 'detail'>('detail')
   const [productToConfigure, setProductToConfigure] = useState<Product | null>(null)
   // Caché de "¿este producto tiene SaleUnits activas?" — mismo patrón que saleUnitsCacheRef en
   // POSPage.tsx (Fase 7E), duplicado aquí a propósito en vez de extraerlo a un helper compartido
@@ -1050,45 +1087,38 @@ function SalesRegisterContent({
   }, [showProductPicker, stock.refresh])
 
   /** Aplica el tope de stock (en cotización solo avisa) y agrega la línea. */
-  const appendSaleItem = (item: SaleFormItem) => {
-    void stock.whenKnown(stockProductIds([formStockLine(item)]), () => {
+  const appendSaleItem = (item: SaleFormItem, options: SaleAddOptions = {}) =>
+    stock.whenKnown(stockProductIds([formStockLine(item)]), () => {
       const plan = planAdd(stock.map, itemsRef.current.map(formStockLine), formStockLine(item), saleItemAllowsDecimals(item))
       const short = plan.quantity < item.quantity
       const message = stockLimitMessage(item.description, plan.max, canViewStock)
       if (!blockStock) {
         if (short) toast.warning(message)
-        insertSaleItem(item)
-        return
+        insertSaleItem(item, options)
+        return true
       }
       if (plan.quantity <= 0) {
         toast.error(message)
-        return
+        return false
       }
       if (short) toast.warning(message)
-      insertSaleItem(short ? { ...item, quantity: plan.quantity } : item)
+      insertSaleItem(short ? { ...item, quantity: plan.quantity } : item, options)
+      return true
     })
-  }
 
-  const insertSaleItem = (rawItem: SaleFormItem) => {
+  const insertSaleItem = (rawItem: SaleFormItem, { docPrice = false, exact = false }: SaleAddOptions = {}) => {
     // El catálogo está en soles: se guarda como origen de la línea y, si el documento es en USD, se convierte con el TC.
     const item: SaleFormItem =
-      rawItem.product_id != null
+      rawItem.product_id != null && !docPrice
         ? { ...rawItem, pen_unit_price: rawItem.unit_price, unit_price: toDocPrice(rawItem.unit_price) }
         : rawItem
-    const key = saleItemMergeKey(item)
+    const merge = (list: SaleFormItem[]) => {
+      const at = findMergeIndex(list, item, exact)
+      return at < 0 ? [...list, item] : list.map((it, i) => (i === at ? { ...it, quantity: it.quantity + item.quantity } : it))
+    }
     // Al día antes del repintado: la siguiente lectura del escáner ya cuenta esta línea.
-    itemsRef.current = itemsRef.current.some(it => saleItemMergeKey(it) === key)
-      ? itemsRef.current.map(it => (saleItemMergeKey(it) === key ? { ...it, quantity: it.quantity + item.quantity } : it))
-      : [...itemsRef.current, item]
-    setItems(prev => {
-      const existing = prev.find(it => saleItemMergeKey(it) === key)
-      if (existing) {
-        return prev.map(it =>
-          saleItemMergeKey(it) === key ? { ...it, quantity: it.quantity + item.quantity } : it,
-        )
-      }
-      return [...prev, item]
-    })
+    itemsRef.current = merge(itemsRef.current)
+    setItems(merge)
     if (item.product_id != null) {
       setLastAddedProductId(item.product_id)
     }
@@ -1111,7 +1141,7 @@ function SalesRegisterContent({
     toast.message(`Configura «${p.name}» antes de agregarlo`, { duration: 3500 })
   }
 
-  const addProductToItems = (p: Product) =>
+  const addProductToItems = (p: Product, target: 'form' | 'detail' = 'detail') =>
     stock.whenKnown([p.id], () => {
       if (blockStock) {
         if (isSoldOut(stock.map.get(p.id))) {
@@ -1124,6 +1154,7 @@ function SalesRegisterContent({
           return false
         }
       }
+      addTargetRef.current = target
       routeProductToItems(p)
       return true
     })
@@ -1149,7 +1180,7 @@ function SalesRegisterContent({
       return
     }
     if (hasSaleUnits === false) {
-      appendSaleItem(saleItemFromProduct(p))
+      deliverSaleItem(p, saleItemFromProduct(p))
       return
     }
     productsService
@@ -1158,16 +1189,26 @@ function SalesRegisterContent({
         const found = (units ?? []).length > 0
         saleUnitsCacheRef.current.set(p.id, found)
         if (found) openConfigureForSale(p)
-        else appendSaleItem(saleItemFromProduct(p))
+        else deliverSaleItem(p, saleItemFromProduct(p))
       })
       .catch(() => {
         saleUnitsCacheRef.current.set(p.id, false)
-        appendSaleItem(saleItemFromProduct(p))
+        deliverSaleItem(p, saleItemFromProduct(p))
       })
   }
 
+  /** Entrega lo elegido: al formulario (para definir cantidad y precio) o directo al detalle. */
+  const deliverSaleItem = (p: Product, item: SaleFormItem) => {
+    if (addTargetRef.current !== 'form') {
+      void appendSaleItem(item)
+      return
+    }
+    setShowProductPicker(false)
+    setFormPick((prev) => ({ key: (prev?.key ?? 0) + 1, product: p, item }))
+  }
+
   const handleSaleConfigureConfirm = (line: CatalogCartLine) => {
-    appendSaleItem(catalogLineToSaleItem(line))
+    deliverSaleItem(line.product, catalogLineToSaleItem(line))
     setProductToConfigure(null)
   }
 
@@ -1201,8 +1242,43 @@ function SalesRegisterContent({
 
   const barcodeScan = useBarcodeProductScanner({
     branchId: activeBranchId,
-    onProductFound: addProductToItems,
+    onProductFound: (p) => addProductToItems(p),
     showSuccessToast: false,
+  })
+
+  const openAddForm = () => {
+    setFormPick(null)
+    setShowAddForm(true)
+    void stock.refresh()
+  }
+
+  const addFromForm = async (v: AddProductValues): Promise<boolean> => {
+    if (!formPick) return false
+    const base = formPick.item
+    // Sin tocar el precio la línea sigue al catálogo (soles) y al TC; escrito a mano, queda tal cual.
+    const item: SaleFormItem = {
+      ...base,
+      quantity: base.serials?.length ? base.quantity : v.quantity,
+      unit_price: v.priceEdited ? v.unit_price : base.unit_price,
+      igv_affectation_type: v.igv_affectation_type,
+      price_includes_igv: v.price_includes_igv,
+      line_discount_mode: v.line_discount_value > 0 ? v.line_discount_mode : undefined,
+      line_discount_value: v.line_discount_value > 0 ? v.line_discount_value : undefined,
+      item_note: v.item_note.trim() || undefined,
+    }
+    return Boolean(await appendSaleItem(item, { docPrice: v.priceEdited, exact: true }))
+  }
+
+  // F2 abre el formulario, como en el sistema anterior.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'F2') return
+      if (showAddForm || showManualItemModal || editItemIdx != null || itemNoteIdx != null || receiptModalOpen || previewModalOpen) return
+      e.preventDefault()
+      openAddForm()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   })
 
   const addManualItem = (draft: ManualItemDraft) => {
@@ -2965,7 +3041,8 @@ function SalesRegisterContent({
           <div className="flex flex-wrap items-center gap-2 mb-3">
             <button
               type="button"
-              onClick={() => setShowProductPicker(true)}
+              onClick={openAddForm}
+              title="Agregar producto (F2)"
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[rgb(var(--p600))] text-white text-sm font-medium hover:opacity-90 shrink-0"
             >
               <Plus size={14} /> Agregar producto
@@ -3747,6 +3824,62 @@ onChange={(code) =>
         </div>
       </div>
 
+      <AddProductForm
+        open={showAddForm}
+        hidden={showProductPicker || showQuickProduct || productToConfigure != null || comboToConfigure != null}
+        selection={
+          formPick
+            ? {
+                key: formPick.key,
+                name: formPick.item.description,
+                detail: [
+                  ...(formPick.item.modifiers_json
+                    ? formatModifierLines(parseStoredModifiers(formPick.item.modifiers_json), { skipVariantsIn: formPick.item.description })
+                    : []),
+                  formPick.item.pack_label,
+                  formPick.item.serials?.length ? `Serie: ${formPick.item.serials.join(', ')}` : '',
+                ].filter(Boolean).join(' · '),
+                unit: formPick.item.unit,
+                allowDecimals: saleItemAllowsDecimals(formPick.item),
+                fixedQuantity: Boolean(formPick.item.serials?.length),
+                unit_price: toDocPrice(formPick.item.unit_price),
+                igv_affectation_type: formPick.item.igv_affectation_type,
+                price_includes_igv: formPick.item.price_includes_igv,
+                item_note: formPick.item.item_note,
+                configurable: Boolean(
+                  formPick.item.modifiers_json || formPick.item.combo_json || formPick.item.sale_unit_id != null ||
+                  formPick.item.serials?.length || saleUnitsCacheRef.current.get(formPick.product.id),
+                ),
+              }
+            : null
+        }
+        branchId={activeBranchId}
+        currency={form.currency}
+        taxRate={taxRate}
+        taxConfig={taxConfig}
+        canEditPrice={canEditPrice}
+        isExport={isExportOp}
+        affectationOptions={IGV_AFFECTATION_OPTIONS}
+        isGravado={isGravadoAfectacion}
+        noteMaxLength={ITEM_NOTE_MAX_LENGTH}
+        onPickProduct={(p) => void addProductToItems(p, 'form')}
+        onReconfigure={() => formPick && void addProductToItems(formPick.product, 'form')}
+        onClearSelection={() => setFormPick(null)}
+        onShowList={() => setShowProductPicker(true)}
+        onNewProduct={() => setShowQuickProduct(true)}
+        onAdd={addFromForm}
+        onClose={() => setShowAddForm(false)}
+      />
+
+      <QuickProductCreateModal
+        open={showQuickProduct}
+        onClose={() => setShowQuickProduct(false)}
+        onCreated={(p) => {
+          setShowQuickProduct(false)
+          void addProductToItems(p, 'form')
+        }}
+      />
+
       <Modal
         open={showProductPicker}
         onClose={() => setShowProductPicker(false)}
@@ -3757,7 +3890,7 @@ onChange={(code) =>
           variant="sale"
           currency={form.currency}
           exchangeRate={parsedExchangeRate}
-          onAdd={addProductToItems}
+          onAdd={(p) => void addProductToItems(p, 'form')}
           enforceStock={blockStock}
           visible={showProductPicker}
           onClose={() => setShowProductPicker(false)}
@@ -3787,7 +3920,7 @@ onChange={(code) =>
         stock={{ branchId: activeBranchId, lines: items.map(formStockLine), block: blockStock, canViewStock }}
         onClose={() => setComboToConfigure(null)}
         onConfirm={(line) => {
-          appendSaleItem(catalogLineToSaleItem(line))
+          deliverSaleItem(line.product, catalogLineToSaleItem(line))
           setComboToConfigure(null)
         }}
       />
