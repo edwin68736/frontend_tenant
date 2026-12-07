@@ -172,6 +172,30 @@ function buildFooterRows<C extends { key: unknown; excelNumber?: boolean }>(
   return [...perCurrency, consolidated]
 }
 
+/** Filas de totales por tipo de documento, tomadas del resumen del servidor (misma definición que el dashboard y que el SIRE):
+ *  facturas y boletas menos notas de crédito (bloque SUNAT) y notas de venta (no SUNAT) por separado. Van tras las filas TOTAL de
+ *  arriba, que siguen sumando las filas listadas. Los importes siempre en soles (columna "Equivalente S/"). Con "Todos" salen los
+ *  dos bloques y el total del negocio; con otro filtro solo el bloque que corresponde. */
+function summaryBlockRows(
+  cols: { key: unknown }[],
+  sum: SaleListSummary | null | undefined,
+  group: DocTypeFilter,
+): (string | number)[][] {
+  if (!sum || sum.sum_business == null) return []
+  const round = (n: number) => Math.round(n * 100) / 100
+  const row = (label: string, amount: number): (string | number)[] =>
+    cols.map((col) => (col.key === 'contact_name' ? label : col.key === 'total_pen' ? round(amount) : ''))
+  const sunat = [
+    row('Bruto SUNAT (fact.+bol.)', sum.sum_sunat_gross ?? 0),
+    row('(-) Notas de crédito', -(sum.sum_credit_notes ?? 0)),
+    row('TOTAL SUNAT (neto)', sum.sum_sunat ?? 0),
+  ]
+  const nv = row('TOTAL NOTAS DE VENTA (no SUNAT)', sum.sum_nota_venta ?? 0)
+  if (group === 'notes') return [nv]
+  if (group === 'all') return [...sunat, nv, row('TOTAL NEGOCIO', sum.sum_business ?? 0)]
+  return sunat
+}
+
 /** Fila del reporte con los campos que se calculan en el cliente (no vienen del backend). */
 type ReportSaleRow = Sale & {
   /** doc_type/series/number "efectivos" — con el mismo fallback a display_* que antes solo
@@ -443,6 +467,11 @@ export default function SalesReportPage() {
         amountTotal: 0,
         amountCancelled: 0,
         amountActive: 0,
+        sunatNet: 0,
+        sunatGross: 0,
+        creditNotes: 0,
+        notaVenta: 0,
+        business: 0,
         sumActivePEN: 0,
         rateEstimated: 0,
         rateMissing: 0,
@@ -484,6 +513,11 @@ export default function SalesReportPage() {
       sumNetPayable: s.sum_net_payable ?? 0,
       countDetraccion: s.count_detraccion ?? 0,
       sumChangeAmount: s.sum_change_amount ?? 0,
+      sunatNet: s.sum_sunat ?? 0,
+      sunatGross: s.sum_sunat_gross ?? 0,
+      creditNotes: s.sum_credit_notes ?? 0,
+      notaVenta: s.sum_nota_venta ?? 0,
+      business: s.sum_business ?? 0,
       methodCards,
     }
   }, [summary])
@@ -491,7 +525,7 @@ export default function SalesReportPage() {
   const exportPdf = async () => {
     setLoading(true)
     try {
-      const { data: rows } = await salesService.list({ ...buildFilterParams(), export_all: '1' })
+      const { data: rows, summary: exportSummary } = await salesService.list({ ...buildFilterParams(), export_all: '1' })
       const withDoc = withComputedFields(rows ?? [])
 
       // Anuladas: los montos salen en NEGATIVO (y la fila en rojo) para que se distingan de un
@@ -511,7 +545,7 @@ export default function SalesReportPage() {
 
       // Los totales suman SOLO las ventas no anuladas (ver countsInTotals), no lo que se ve en rojo.
       const totalRows = withDoc.filter(countsInTotals)
-      const footerRows = buildFooterRows(PDF_COLS, totalRows, withDoc)
+      const footerRows = [...buildFooterRows(PDF_COLS, totalRows, withDoc), ...summaryBlockRows(PDF_COLS, exportSummary, filters.doc_type_group)]
 
       const money = (n: number, cur = 'PEN') => `${saleCurrencySymbol(cur)} ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
       const multiCur = stats.byCurrency.length > 1
@@ -539,6 +573,9 @@ export default function SalesReportPage() {
 
       // Mismas cifras que las tarjetas de la pantalla (resumen del backend sobre todo el filtro).
       const summaryBoxes = [
+        ...(filters.doc_type_group !== 'notes' ? [{ label: 'Total SUNAT (neto de notas de crédito)', value: money(stats.sunatNet) }] : []),
+        ...(filters.doc_type_group === 'all' || filters.doc_type_group === 'notes' ? [{ label: 'Notas de venta (no SUNAT)', value: money(stats.notaVenta) }] : []),
+        ...(filters.doc_type_group === 'all' ? [{ label: 'Total negocio', value: money(stats.business) }] : []),
         ...perCur('Total no anuladas', (c) => c.sum_active),
         // Detracción SPOT y neto cobrable salen de la detracción (siempre en soles).
         { label: 'Neto cobrable', value: money(stats.sumNetPayable) },
@@ -571,12 +608,12 @@ export default function SalesReportPage() {
   const exportExcel = async () => {
     setLoading(true)
     try {
-      const { data: rows } = await salesService.list({ ...buildFilterParams(), export_all: '1' })
+      const { data: rows, summary: exportSummary } = await salesService.list({ ...buildFilterParams(), export_all: '1' })
       const withDoc = withComputedFields(rows ?? [])
       // La fila TOTAL suma solo las ventas no anuladas (y sin notas de crédito/débito) del archivo:
       // ver countsInTotals. Respeta los filtros aplicados y cuadra con las tarjetas de arriba.
       const totalRows = withDoc.filter(countsInTotals)
-      const footerRows = buildFooterRows(COLS, totalRows, withDoc)
+      const footerRows = [...buildFooterRows(COLS, totalRows, withDoc), ...summaryBlockRows(COLS, exportSummary, filters.doc_type_group)]
       await exportTableToExcel<ReportSaleRow>(
         'Ventas',
         COLS,
@@ -742,10 +779,33 @@ export default function SalesReportPage() {
 
       {!loading && (
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-8 gap-3">
+          {filters.doc_type_group !== 'notes' && (
+            <div className="rounded-2xl border border-fuchsia-200 bg-fuchsia-50 px-4 py-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-fuchsia-800">Total SUNAT</p>
+              <p className="text-2xl font-bold text-fuchsia-950">S/ {stats.sunatNet.toFixed(2)}</p>
+              <p className="text-[10px] text-fuchsia-700/80 mt-0.5">
+                Fact. y bol. S/ {stats.sunatGross.toFixed(2)} − notas de crédito S/ {stats.creditNotes.toFixed(2)}
+              </p>
+            </div>
+          )}
+          {(filters.doc_type_group === 'all' || filters.doc_type_group === 'notes') && (
+            <div className="rounded-2xl border border-cyan-200 bg-cyan-50 px-4 py-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-cyan-800">Notas de venta</p>
+              <p className="text-2xl font-bold text-cyan-950">S/ {stats.notaVenta.toFixed(2)}</p>
+              <p className="text-[10px] text-cyan-700/80 mt-0.5">No se envían a SUNAT</p>
+            </div>
+          )}
+          {filters.doc_type_group === 'all' && (
+            <div className="rounded-2xl border border-slate-300 bg-slate-100 px-4 py-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-800">Total negocio</p>
+              <p className="text-2xl font-bold text-slate-950">S/ {stats.business.toFixed(2)}</p>
+              <p className="text-[10px] text-slate-600 mt-0.5">SUNAT + notas de venta</p>
+            </div>
+          )}
           <div className="rounded-2xl border border-violet-100 bg-violet-50 px-4 py-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-violet-700">Total no anuladas</p>
             <MoneyLines items={stats.byCurrency.map((c) => ({ currency: c.currency, amount: c.sum_active }))} className="text-2xl font-bold text-violet-900" />
-            <p className="text-[10px] text-violet-700/80 mt-0.5">Monto factura (incl. detracción)</p>
+            <p className="text-[10px] text-violet-700/80 mt-0.5">Monto factura (incl. detracción), sin restar notas de crédito</p>
           </div>
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">Neto cobrable</p>
