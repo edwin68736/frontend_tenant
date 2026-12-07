@@ -91,6 +91,24 @@ export interface IndependentNoteInput {
   items: IndependentNoteItemInput[]
 }
 
+export interface WeeklySunatDocuments {
+  total: number
+  by_type: Record<string, number>
+  page: number
+  per_page: number
+  items: Array<{
+    doc_code: string
+    series: string
+    number: number
+    issue_date: string
+    customer: string
+    currency: string
+    total: number
+    status: string
+    voided: boolean
+  }>
+}
+
 export const billingService = {
   send: (saleId: number): Promise<BillingResult> =>
     api.post(`/api/billing/send/${saleId}`, undefined, { timeout: MANUAL_BILLING_TIMEOUT_MS }).then(r => r.data),
@@ -233,6 +251,9 @@ export const billingService = {
 
   consultInvoiceStatus: (tipo: string, serie: string, numero: string): Promise<InvoiceStatusResult> =>
     api.get('/api/billing/invoice-status', { params: { tipo, serie, numero } }).then(r => r.data),
+
+  getWeeklySunatDocuments: (page: number): Promise<WeeklySunatDocuments> =>
+    api.get('/api/billing/weekly-sunat-status/documents', { params: { page } }).then((r) => r.data),
 
   /** Felicitación semanal: show=true si todos los comprobantes de la semana fueron aceptados por SUNAT. */
   getWeeklySunatStatus: (): Promise<{ show: boolean; week: string; total: number }> =>
