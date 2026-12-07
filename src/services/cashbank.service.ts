@@ -379,6 +379,17 @@ export interface MovementReportRow {
   rate_estimated?: boolean
   /** USD sin ningún TC: no entra en los totales en soles. */
   rate_missing?: boolean
+  /** Solo movimientos manuales: tabla e id del registro (para editar/anular; no es movement_id). */
+  manual_kind?: 'cash' | 'bank'
+  manual_id?: number
+  /** Importe tal como se tecleó (en la moneda de la cuenta). */
+  manual_amount?: number
+  contact_id?: number | null
+  bank_account_id?: number
+  /** Anulado / es la anulación de otro / su caja sigue abierta. */
+  voided?: boolean
+  is_reversal?: boolean
+  session_open?: boolean
 }
 
 /** Ingresos/egresos/neto de UNA moneda (cada uno en la suya) y su equivalente en soles. */
@@ -406,6 +417,9 @@ export interface MovementReportSummary {
   /** Transferencias internas (caja ↔ cuentas): no son ingresos ni egresos; sí cuentan en el neto en caja. */
   transfers_in_pen?: number
   transfers_out_pen?: number
+  /** Parte de los totales que son movimientos anulados y sus anulaciones. */
+  cancelled_income_pen?: number
+  cancelled_expense_pen?: number
   rate_estimated_count?: number
   rate_missing_count?: number
 }
@@ -488,6 +502,10 @@ export const cashbankService = {
   addMovement: (sessionId: number, data: { type: 'income' | 'expense'; category: string; reference?: string; payment_method?: string; amount: number; notes?: string; contact_id?: number | null; destination_account_id?: number | null }): Promise<CashMovement> =>
     api.post(`/api/cashbank/sessions/${sessionId}/movements`, data).then(r => r.data.data ?? r.data),
 
+  /** Corrige un egreso manual; el servidor solo lo permite con su caja abierta. */
+  updateExpense: (movementId: number, data: { kind: 'cash' | 'bank'; category: string; reference?: string; payment_method: string; amount: number; notes?: string; contact_id?: number | null; destination_account_id?: number | null }): Promise<void> =>
+    api.put(`/api/cashbank/movements/${movementId}`, data).then(() => undefined),
+
   /** Revierte un movimiento MANUAL (ingreso/egreso sin venta/compra asociada). El original
    *  nunca se borra — se crea uno nuevo de signo opuesto, trazable vía reversal_of_id. `kind`
    *  viene tal cual del CashMovement que se está revirtiendo (listMovements) — nunca se adivina. */
@@ -524,6 +542,8 @@ export const cashbankService = {
         net_movement_pen: Number(summaryRaw.net_movement_pen ?? summaryRaw.net_movement ?? 0),
         transfers_in_pen: Number(summaryRaw.transfers_in_pen ?? 0),
         transfers_out_pen: Number(summaryRaw.transfers_out_pen ?? 0),
+        cancelled_income_pen: Number(summaryRaw.cancelled_income_pen ?? 0),
+        cancelled_expense_pen: Number(summaryRaw.cancelled_expense_pen ?? 0),
         rate_estimated_count: Number(summaryRaw.rate_estimated_count ?? 0),
         rate_missing_count: Number(summaryRaw.rate_missing_count ?? 0),
       },

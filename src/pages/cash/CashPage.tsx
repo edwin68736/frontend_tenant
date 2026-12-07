@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { TrendingUp, TrendingDown, Wallet, History, Pencil, Trash2, Unlock, Eye, MoreVertical, X, Printer } from 'lucide-react'
-import { cashbankService, type CashSession, type SessionBalanceSummary } from '@/services/cashbank.service'
+import { cashbankService, type CashSession, type PaymentMethodRecord, type SessionBalanceSummary } from '@/services/cashbank.service'
+import { filterOperationalPaymentMethods } from '@/utils/operationalPaymentMethods'
 import { openCashDrawer } from '@/services/printers.service'
 import { printCashSessionDetail } from '@/utils/cashSessionDetailPrint'
 import type { CashDetailSections } from '@/utils/cashSessionDetailLines'
@@ -55,7 +56,7 @@ function CashContent() {
   // Modal movimiento
   const [showMov, setShowMov] = useState(false)
   const [movType, setMovType] = useState<'income' | 'expense'>('income')
-  const [movForm, setMovForm] = useState({ category: '', reference: '', amount: 0, notes: '', payment_method: 'efectivo' })
+  const [movForm, setMovForm] = useState({ category: '', reference: '', amount: 0, notes: '', payment_method: 'cash' })
 
   // Modal cerrar
   const [showClose, setShowClose] = useState(false)
@@ -150,6 +151,12 @@ function CashContent() {
     catch (e: any) { toast.error(e.response?.data?.error ?? 'Error') }
     finally { setSaving(false) }
   }
+
+  // Los métodos configurados por la empresa (una lista fija ofrecía métodos sin cuenta y ocultaba los propios).
+  const [payMethods, setPayMethods] = useState<PaymentMethodRecord[]>([])
+  useEffect(() => {
+    if (showMov) cashbankService.listPaymentMethods().then(setPayMethods).catch(() => setPayMethods([]))
+  }, [showMov])
 
   const handleAddMovement = async () => {
     if (!session || !movForm.amount) { toast.error('Monto requerido'); return }
@@ -356,7 +363,7 @@ function CashContent() {
                             <button
                               type="button"
                               title="Registrar ingreso"
-                              onClick={() => { setMovType('income'); setMovForm({ category: 'ingreso_manual', reference: '', amount: 0, notes: '', payment_method: 'efectivo' }); setShowMov(true) }}
+                              onClick={() => { setMovType('income'); setMovForm({ category: 'ingreso_manual', reference: '', amount: 0, notes: '', payment_method: 'cash' }); setShowMov(true) }}
                               className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-green-50 text-green-700 hover:bg-green-100 text-xs font-medium"
                             >
                               <TrendingUp size={14} /> Ingreso
@@ -364,7 +371,7 @@ function CashContent() {
                             <button
                               type="button"
                               title="Registrar egreso"
-                              onClick={() => { setMovType('expense'); setMovForm({ category: 'egreso_manual', reference: '', amount: 0, notes: '', payment_method: 'efectivo' }); setShowMov(true) }}
+                              onClick={() => { setMovType('expense'); setMovForm({ category: 'egreso_manual', reference: '', amount: 0, notes: '', payment_method: 'cash' }); setShowMov(true) }}
                               className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-xs font-medium"
                             >
                               <TrendingDown size={14} /> Egreso
@@ -620,11 +627,9 @@ function CashContent() {
               value={movForm.payment_method}
               onChange={e => setMovForm(f => ({ ...f, payment_method: e.target.value }))}
             >
-              <option value="efectivo">Efectivo</option>
-              <option value="yape">Yape</option>
-              <option value="plin">Plin</option>
-              <option value="tarjeta">Tarjeta</option>
-              <option value="transferencia">Transferencia</option>
+              {filterOperationalPaymentMethods(payMethods, movType).map(pm => (
+                <option key={pm.code} value={pm.code}>{pm.name}</option>
+              ))}
             </select>
           </div>
           <div>

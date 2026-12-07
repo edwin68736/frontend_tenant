@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { TrendingUp, TrendingDown, Eye, Download, Plus, UserPlus } from 'lucide-react'
+import { TrendingUp, TrendingDown, Eye, Download, Plus, UserPlus, Pencil, Ban } from 'lucide-react'
 import { cashbankService, type BankAccount, type CashSession, type MovementReportRow, type PaymentMethodRecord } from '@/services/cashbank.service'
 import { PaymentDestinationSelect } from '@/components/sales/PaymentDestinationSelect'
-import { findOperationalPaymentMethod } from '@/utils/operationalPaymentMethods'
+import { filterOperationalPaymentMethods, findOperationalPaymentMethod } from '@/utils/operationalPaymentMethods'
 import { contactsService, type Contact } from '@/services/contacts.service'
 import { QuickContactCreateModal } from '@/components/contacts/QuickContactCreateModal'
 import { useBranch } from '@/contexts/BranchContext'
@@ -77,7 +77,7 @@ export function CashMovementTypeView({ type }: { type: MovementType }) {
   // más `contact_id` (solo egresos) para vincular el egreso con un proveedor.
   const [showAddModal, setShowAddModal] = useState(false)
   const [addForm, setAddForm] = useState<{ category: string; reference: string; amount: number; notes: string; payment_method: string; contact_id: number | undefined; destination_account_id: string }>(
-    { category: '', reference: '', amount: 0, notes: '', payment_method: 'efectivo', contact_id: undefined, destination_account_id: '' },
+    { category: '', reference: '', amount: 0, notes: '', payment_method: 'cash', contact_id: undefined, destination_account_id: '' },
   )
   // Métodos y cuentas para elegir qué cuenta recibe el ingreso (o de cuál sale el egreso) cuando el método va a una cuenta.
   const [payMethods, setPayMethods] = useState<PaymentMethodRecord[]>([])
@@ -88,6 +88,10 @@ export function CashMovementTypeView({ type }: { type: MovementType }) {
     cashbankService.listBankAccounts().then(setBankAccounts).catch(() => setBankAccounts([]))
   }, [showAddModal])
   const [saving, setSaving] = useState(false)
+  // Egreso que se está corrigiendo (null = alta) y egreso que se pide anular.
+  const [editing, setEditing] = useState<MovementReportRow | null>(null)
+  const [voiding, setVoiding] = useState<MovementReportRow | null>(null)
+  const methodOptions = filterOperationalPaymentMethods(payMethods, type)
 
   // Proveedores para el egreso — mismo patrón que PurchaseRegisterPage.tsx (select + botón
   // "Nuevo proveedor" con QuickContactCreateModal, mismas validaciones de RUC/DNI). Solo hace
@@ -121,7 +125,11 @@ export function CashMovementTypeView({ type }: { type: MovementType }) {
       setRows(res.data)
       setTotal(res.total)
       // Totales en SOLES (cada movimiento en USD al TC de su documento); sin los _pen (servidor antiguo) queda el valor de siempre.
-      setSummary({ sumIncome: res.summary.sum_income_pen ?? res.summary.sum_income, sumExpense: res.summary.sum_expense_pen ?? res.summary.sum_expense })
+      // Lo anulado (y su anulación) no cuenta como ingresado ni retirado.
+      setSummary({
+        sumIncome: (res.summary.sum_income_pen ?? res.summary.sum_income) - (res.summary.cancelled_income_pen ?? 0),
+        sumExpense: (res.summary.sum_expense_pen ?? res.summary.sum_expense) - (res.summary.cancelled_expense_pen ?? 0),
+      })
       setSession(sess ?? null)
     } catch {
       toast.error('Error al cargar movimientos')
@@ -193,30 +201,68 @@ export function CashMovementTypeView({ type }: { type: MovementType }) {
   const categoryOptions = type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES
 
   const openAddModal = () => {
+    setEditing(null)
     setAddForm({
       category: type === 'income' ? 'ingreso_manual' : 'egreso_manual',
       reference: '',
       amount: 0,
       notes: '',
-      payment_method: 'efectivo',
+      payment_method: 'cash',
       contact_id: undefined,
       destination_account_id: '',
     })
     setShowAddModal(true)
   }
 
+  const openEditModal = (m: MovementReportRow) => {
+    setEditing(m)
+    setAddForm({
+      category: m.category || 'egreso_manual',
+      reference: m.cash_reference ?? '',
+      amount: m.manual_amount ?? Math.abs(m.amount),
+      notes: m.notes_detail ?? '',
+      payment_method: m.payment_method === 'efectivo' ? 'cash' : m.payment_method,
+      contact_id: m.contact_id ?? undefined,
+      destination_account_id: m.bank_account_id ? String(m.bank_account_id) : '',
+    })
+    setShowAddModal(true)
+  }
+
+  const handleVoid = async () => {
+    if (!voiding?.manual_kind || !voiding.manual_id) return
+    setSaving(true)
+    try {
+      await cashbankService.reverseMovement(voiding.manual_id, voiding.manual_kind)
+      toast.success('Egreso anulado')
+    } catch (e: any) {
+      toast.error(e.response?.data?.error ?? 'No se pudo anular')
+    } finally {
+      setSaving(false)
+      setVoiding(null)
+      void load()
+    }
+  }
+
   const handleAddMovement = async () => {
-    if (!session) { toast.error('No tienes una caja abierta en esta sucursal'); return }
+    if (!editing && !session) { toast.error('No tienes una caja abierta en esta sucursal'); return }
     if (!addForm.amount) { toast.error('Monto requerido'); return }
+    if (!findOperationalPaymentMethod(methodOptions, addForm.payment_method)) { toast.error('Selecciona un método de pago'); return }
     setSaving(true)
     try {
       const { destination_account_id, ...rest } = addForm
-      await cashbankService.addMovement(session.id, {
-        type,
+      const data = {
         ...rest,
         contact_id: addForm.contact_id || undefined,
         destination_account_id: destination_account_id ? Number(destination_account_id) : undefined,
-      })
+      }
+      if (editing) {
+        await cashbankService.updateExpense(editing.manual_id!, { kind: editing.manual_kind!, ...data })
+        toast.success('Egreso actualizado')
+        setShowAddModal(false)
+        void load()
+        return
+      }
+      await cashbankService.addMovement(session!.id, { type, ...data })
       toast.success(copy.addedToast)
       setShowAddModal(false)
       // Si ya estoy en la página 1, setPage(1) no dispara el useEffect (mismo valor) — recargo a
@@ -288,12 +334,17 @@ export function CashMovementTypeView({ type }: { type: MovementType }) {
                     const busy = busyKey === key
                     const isLinkedSale = Boolean(m.sale_id)
                     const isLinkedPurchase = Boolean(m.purchase_id)
+                    // Editar/anular: solo egresos manuales vigentes de una caja abierta (el servidor lo vuelve a exigir).
+                    const canChange = type === 'expense' && canMovements && Boolean(m.manual_kind) && m.session_open && !m.voided && !m.is_reversal
                     return (
-                      <tr key={key} className="border-b border-gray-50">
+                      <tr key={key} className={`border-b border-gray-50 ${m.voided ? 'opacity-60' : ''}`}>
                         <td className="px-3 sm:px-4 py-2 text-xs whitespace-nowrap">{new Date(m.date).toLocaleString()}</td>
                         <td className="px-3 sm:px-4 py-2 text-xs text-gray-500 whitespace-nowrap">#{m.cash_session_id || '—'}</td>
                         <td className="px-3 sm:px-4 py-2 whitespace-nowrap">
                           {categoryLabel(m.category || m.type) || m.category || m.type}
+                          {m.voided && (
+                            <span className="ml-1.5 text-[10px] leading-none px-1.5 py-0.5 rounded-full bg-gray-200 text-gray-600">Anulado</span>
+                          )}
                           {isLinkedSale && (
                             <span className="ml-1.5 text-[10px] leading-none px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-600">Venta</span>
                           )}
@@ -314,7 +365,7 @@ export function CashMovementTypeView({ type }: { type: MovementType }) {
                             </span>
                           )}
                         </td>
-                        <td className={`px-3 sm:px-4 py-2 font-semibold whitespace-nowrap ${type === 'income' ? 'text-green-600' : 'text-red-500'}`}>
+                        <td className={`px-3 sm:px-4 py-2 font-semibold whitespace-nowrap ${type === 'income' ? 'text-green-600' : 'text-red-500'} ${m.voided ? 'line-through' : ''}`}>
                           {type === 'income' ? '+' : '-'} {m.currency === 'USD' ? `US$ ${Math.abs(m.amount).toFixed(2)}` : `S/ ${Math.abs(m.amount).toFixed(2)}`}
                           {m.currency === 'USD' && m.amount_pen != null ? (
                             <span className="block text-[10px] font-normal text-gray-400">≈ S/ {Math.abs(m.amount_pen).toFixed(2)}</span>
@@ -340,6 +391,24 @@ export function CashMovementTypeView({ type }: { type: MovementType }) {
                             >
                               <Download size={14} /> Descargar
                             </button>
+                            {canChange && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => openEditModal(m)}
+                                  className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-gray-600 hover:bg-gray-100 text-xs font-medium"
+                                >
+                                  <Pencil size={14} /> Editar
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setVoiding(m)}
+                                  className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-red-600 hover:bg-red-50 text-xs font-medium"
+                                >
+                                  <Ban size={14} /> Anular
+                                </button>
+                              </>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -399,8 +468,11 @@ export function CashMovementTypeView({ type }: { type: MovementType }) {
       {/* Modal "Agregar ingreso/egreso" — mismos campos que el modal de movimiento de CashPage.tsx,
           registrado siempre contra MI caja abierta (session), nunca contra una que elija a mano. */}
       <Modal open={showAddModal} onClose={() => setShowAddModal(false)} contentClassName="max-w-md w-full mx-2 sm:mx-0 max-h-[90vh] overflow-y-auto">
-        <h3 className="font-bold text-gray-800 text-base sm:text-lg">{copy.addLabel}</h3>
-        {session && (
+        <h3 className="font-bold text-gray-800 text-base sm:text-lg">{editing ? 'Editar egreso' : copy.addLabel}</h3>
+        {editing && (
+          <p className="text-xs text-gray-500">Egreso de la caja #{editing.cash_session_id}.</p>
+        )}
+        {!editing && session && (
           <p className="text-xs text-gray-500">Se registrará en tu caja abierta #{session.id}.</p>
         )}
         <div className="space-y-4">
@@ -414,6 +486,9 @@ export function CashMovementTypeView({ type }: { type: MovementType }) {
               {categoryOptions.map(opt => (
                 <option key={opt.value} value={opt.value}>{opt.label}</option>
               ))}
+              {!categoryOptions.some(opt => opt.value === addForm.category) && (
+                <option value={addForm.category}>{categoryLabel(addForm.category)}</option>
+              )}
             </select>
           </div>
           {type === 'expense' && (
@@ -427,6 +502,9 @@ export function CashMovementTypeView({ type }: { type: MovementType }) {
                   onChange={e => setAddForm(f => ({ ...f, contact_id: e.target.value ? Number(e.target.value) : undefined }))}
                 >
                   <option value="">Sin proveedor</option>
+                  {addForm.contact_id && !suppliers.some(s => s.id === addForm.contact_id) && (
+                    <option value={addForm.contact_id}>{editing?.contact_name || `Contacto ${addForm.contact_id}`}</option>
+                  )}
                   {suppliers.map(s => (
                     <option key={s.id} value={s.id}>{s.business_name}</option>
                   ))}
@@ -471,11 +549,12 @@ export function CashMovementTypeView({ type }: { type: MovementType }) {
               value={addForm.payment_method}
               onChange={e => setAddForm(f => ({ ...f, payment_method: e.target.value, destination_account_id: '' }))}
             >
-              <option value="efectivo">Efectivo</option>
-              <option value="yape">Yape</option>
-              <option value="plin">Plin</option>
-              <option value="tarjeta">Tarjeta</option>
-              <option value="transferencia">Transferencia</option>
+              {!findOperationalPaymentMethod(methodOptions, addForm.payment_method) && (
+                <option value={addForm.payment_method}>Selecciona…</option>
+              )}
+              {methodOptions.map(pm => (
+                <option key={pm.code} value={pm.code}>{pm.name}</option>
+              ))}
             </select>
             <PaymentDestinationSelect
               className="mt-2 w-full border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white"
@@ -510,6 +589,21 @@ export function CashMovementTypeView({ type }: { type: MovementType }) {
               {saving ? '...' : 'Guardar'}
             </button>
           </div>
+        </div>
+      </Modal>
+
+      <Modal open={Boolean(voiding)} onClose={() => setVoiding(null)} contentClassName="max-w-sm w-full mx-2 sm:mx-0">
+        <h3 className="font-bold text-gray-800 text-base">Anular egreso</h3>
+        <p className="text-sm text-gray-600">
+          Se anulará el egreso de {voiding ? Math.abs(voiding.manual_amount ?? voiding.amount).toFixed(2) : ''} y el dinero volverá a {voiding?.account_name || 'la caja'}.
+        </p>
+        <div className="flex flex-col-reverse sm:flex-row gap-2 pt-1">
+          <button type="button" onClick={() => setVoiding(null)} className="flex-1 py-2 border border-gray-200 rounded-xl text-sm text-gray-600 hover:bg-gray-50">
+            Cancelar
+          </button>
+          <button type="button" onClick={() => void handleVoid()} disabled={saving} className="flex-1 py-2 bg-red-500 text-white rounded-xl text-sm font-medium disabled:opacity-50">
+            {saving ? '...' : 'Anular egreso'}
+          </button>
         </div>
       </Modal>
 
