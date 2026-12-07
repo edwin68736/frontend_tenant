@@ -234,6 +234,10 @@ export const billingService = {
   consultInvoiceStatus: (tipo: string, serie: string, numero: string): Promise<InvoiceStatusResult> =>
     api.get('/api/billing/invoice-status', { params: { tipo, serie, numero } }).then(r => r.data),
 
+  /** Felicitación semanal: show=true si todos los comprobantes de la semana fueron aceptados por SUNAT. */
+  getWeeklySunatStatus: (): Promise<{ show: boolean; week: string; total: number }> =>
+    api.get('/api/billing/weekly-sunat-status').then((r) => r.data),
+
   getNotificationCounts: (): Promise<{ pending: number; error: number; rejected: number }> =>
     api.get('/api/billing/notification-counts').then(r => r.data),
 
