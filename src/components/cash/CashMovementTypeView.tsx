@@ -595,7 +595,7 @@ export function CashMovementTypeView({ type }: { type: MovementType }) {
       <Modal open={Boolean(voiding)} onClose={() => setVoiding(null)} contentClassName="max-w-sm w-full mx-2 sm:mx-0">
         <h3 className="font-bold text-gray-800 text-base">Anular egreso</h3>
         <p className="text-sm text-gray-600">
-          Se anulará el egreso de {voiding ? Math.abs(voiding.manual_amount ?? voiding.amount).toFixed(2) : ''} y el dinero volverá a {voiding?.account_name || 'la caja'}.
+          Se anulará el egreso de {voiding?.currency === 'USD' ? 'US$' : 'S/'} {voiding ? Math.abs(voiding.manual_amount ?? voiding.amount).toFixed(2) : ''} y el dinero volverá a {voiding?.account_name || 'la caja'}.
         </p>
         <div className="flex flex-col-reverse sm:flex-row gap-2 pt-1">
           <button type="button" onClick={() => setVoiding(null)} className="flex-1 py-2 border border-gray-200 rounded-xl text-sm text-gray-600 hover:bg-gray-50">
