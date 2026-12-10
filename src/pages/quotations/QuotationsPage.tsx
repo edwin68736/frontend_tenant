@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -115,6 +115,14 @@ function QuotationsContent() {
   const [rows, setRows] = useState<Quotation[]>([])
   const [loading, setLoading] = useState(true)
   const [q, setQ] = useState('')
+  // El buscador espera 400 ms de calma antes de consultar (antes cada tecla lanzaba una petición)
+  // y una respuesta atrasada nunca pisa a la más nueva.
+  const [debouncedQ, setDebouncedQ] = useState('')
+  useEffect(() => {
+    const t = window.setTimeout(() => setDebouncedQ(q), 400)
+    return () => window.clearTimeout(t)
+  }, [q])
+  const loadSeqRef = useRef(0)
   const [dateRange, setDateRange] = useState(getCurrentMonthRange)
   const [page, setPage] = useState(1)
   const [perPage, setPerPage] = useState(10)
@@ -262,24 +270,27 @@ function QuotationsContent() {
   }
 
   const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current
     setLoading(true)
     try {
       const res = await quotationsService.list({
         branch_id: activeBranchId || undefined,
-        q: q.trim() || undefined,
+        q: debouncedQ.trim() || undefined,
         from: dateRange.from,
         to: dateRange.to,
         limit: perPage,
         offset: (page - 1) * perPage,
       })
+      if (seq !== loadSeqRef.current) return
       setRows(res.data ?? [])
       setTotal(res.total ?? 0)
     } catch {
+      if (seq !== loadSeqRef.current) return
       toast.error('No se pudieron cargar las cotizaciones')
     } finally {
-      setLoading(false)
+      if (seq === loadSeqRef.current) setLoading(false)
     }
-  }, [activeBranchId, q, dateRange.from, dateRange.to, page, perPage])
+  }, [activeBranchId, debouncedQ, dateRange.from, dateRange.to, page, perPage])
 
   useEffect(() => {
     void load()
