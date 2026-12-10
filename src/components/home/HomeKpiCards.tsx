@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CalendarDays, Package, Truck, TrendingUp, TrendingDown, Minus } from 'lucide-react'
-import { dashboardService } from '@/services/dashboard.service'
+import { dashboardService, type HomeSummary } from '@/services/dashboard.service'
 import { formatMoney } from '@/utils/format'
 import { HOME_KPI_THEMES } from '@/pages/home/homeTheme'
 
@@ -92,85 +92,91 @@ function DeltaChip({ pct, title }: { pct: number; title?: string }) {
  * demasiada pantalla por encima de los accesos rápidos.
  */
 export function HomeKpiCards() {
-  const [totals, setTotals] = useState<{
-    sales_today: number
-    sales_month: number
-    purchases_today: number
-    purchases_month: number
-  } | null>(null)
-  const [monthlySales, setMonthlySales] = useState<MonthlySale[]>([])
-  // Mes en curso vs los MISMOS días del mes anterior (no contra el mes anterior completo).
-  const [prevSameDays, setPrevSameDays] = useState<number | null>(null)
-  const [compareLabel, setCompareLabel] = useState('mes anterior')
-  const [onlyMine, setOnlyMine] = useState(false)
+  const [summary, setSummary] = useState<HomeSummary | null>(null)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     let cancelled = false
     dashboardService
-      .getStats()
-      .then((stats) => {
-        if (cancelled) return
-        setTotals(stats.home ?? null)
-        setMonthlySales(stats.monthly_sales ?? [])
-        setPrevSameDays(stats.home?.sales_prev_month_same_days ?? null)
-        if (stats.home?.month_compare_label) setCompareLabel(stats.home.month_compare_label)
-        setOnlyMine(!!stats.scope?.restricted && !stats.scope?.is_admin)
+      .getHomeSummary()
+      .then((data) => {
+        if (!cancelled) setSummary(data)
       })
       .catch(() => {
-        // El home no debe romperse si el resumen falla: se quedan las tarjetas en cero.
-        if (!cancelled) setTotals(null)
+        // El home no debe romperse si el resumen falla, pero tampoco mostrar ceros como si fueran reales.
+        if (!cancelled) setFailed(true)
       })
     return () => {
       cancelled = true
     }
   }, [])
 
-  // La tendencia sale de `monthly_sales` (ventas por mes). Es la única serie histórica
-  // que devuelve el endpoint, así que solo la tarjeta de ventas del mes la muestra.
-  const salesSeries = useMemo(() => monthlySales.slice(-6).map((m) => m.amount ?? 0), [monthlySales])
+  const monthlySales: MonthlySale[] = summary?.sales_series ?? []
+  const onlyMine = !!summary?.scope?.only_mine
+  const compareLabel = summary?.month_compare_label ?? 'mes anterior'
+
+  // La tendencia sale de las ventas de los últimos 6 meses (solo la tarjeta de ventas del mes la muestra).
+  const salesSeries = useMemo(() => monthlySales.map((m) => m.amount ?? 0), [monthlySales])
 
   const salesDeltaPct = useMemo(() => {
-    const current = totals?.sales_month ?? 0
-    // Base justa: mismos días del mes anterior. Si el servidor no la manda (versión vieja), no se inventa.
-    if (prevSameDays == null || !prevSameDays) return null
-    return ((current - prevSameDays) / prevSameDays) * 100
-  }, [totals, prevSameDays])
+    const prev = summary?.sales_prev_month_same_days
+    // Base justa: mismos días del mes anterior. Si el servidor no la manda, no se inventa.
+    if (prev == null || !prev) return null
+    return (((summary?.sales_month ?? 0) - prev) / prev) * 100
+  }, [summary])
 
-  const kpis: Kpi[] = [
-    {
-      key: 'sales_today',
-      label: 'Ventas hoy',
-      icon: TrendingUp,
-      value: totals?.sales_today ?? 0,
-      hint: 'Acumulado del día',
-    },
-    {
-      key: 'sales_month',
-      label: 'Ventas mes',
-      icon: CalendarDays,
-      value: totals?.sales_month ?? 0,
-      hint: `vs. ${compareLabel}`,
-      series: salesSeries,
-      deltaPct: salesDeltaPct,
-    },
-    {
-      key: 'purchases_today',
-      label: 'Compras hoy',
-      icon: Truck,
-      value: totals?.purchases_today ?? 0,
-      hint: 'Acumulado del día',
-    },
-    {
-      key: 'purchases_month',
-      label: 'Compras mes',
-      icon: Package,
-      value: totals?.purchases_month ?? 0,
-      hint: 'Acumulado del mes',
-    },
-  ]
+  // Solo las tarjetas que el servidor autorizó para este usuario: lo demás no se calcula ni se muestra.
+  const kpis: Kpi[] = []
+  if (summary?.visible?.sales) {
+    kpis.push(
+      {
+        key: 'sales_today',
+        label: 'Ventas hoy',
+        icon: TrendingUp,
+        value: summary.sales_today ?? 0,
+        hint: 'Acumulado del día',
+      },
+      {
+        key: 'sales_month',
+        label: 'Ventas mes',
+        icon: CalendarDays,
+        value: summary.sales_month ?? 0,
+        hint: `vs. ${compareLabel}`,
+        series: salesSeries,
+        deltaPct: salesDeltaPct,
+      },
+    )
+  }
+  if (summary?.visible?.purchases) {
+    kpis.push(
+      {
+        key: 'purchases_today',
+        label: 'Compras hoy',
+        icon: Truck,
+        value: summary.purchases_today ?? 0,
+        hint: 'Acumulado del día',
+      },
+      {
+        key: 'purchases_month',
+        label: 'Compras mes',
+        icon: Package,
+        value: summary.purchases_month ?? 0,
+        hint: 'Acumulado del mes',
+      },
+    )
+  }
+
+  if (failed) {
+    return (
+      <p className="rounded-2xl border border-dashed p-4 text-sm text-gray-500" role="status">
+        No se pudo cargar el resumen. Recarga la página para intentarlo de nuevo.
+      </p>
+    )
+  }
+  if (kpis.length === 0) return null
 
   return (
-    <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
+    <div className={`grid grid-cols-2 gap-3 md:gap-4 ${kpis.length > 2 ? 'xl:grid-cols-4' : ''}`}>
       {kpis.map((kpi) => {
         const theme = HOME_KPI_THEMES[kpi.key]
         const Icon = kpi.icon

@@ -1,40 +1,23 @@
 import api from './api'
 
-export interface DashboardStats {
-  home?: {
-    sales_today: number
-    sales_month: number
-    purchases_today: number
-    purchases_month: number
-    /** Ventas de los MISMOS días del mes anterior (comparación justa del mes en curso). */
-    sales_prev_month_same_days?: number
-    month_compare_label?: string
-  }
-  /** Administrador: ve todo; otros roles: solo lo suyo. */
-  scope?: { is_admin: boolean; restricted: boolean }
-  totals: {
-    contacts: number
-    products: number
-    sales: number
-    purchases: number
-  }
-  current_month: {
-    sales_count: number
-    sales_total: number
-    purchases_total: number
-    month: number
-    year: number
-  }
-  monthly_sales: Array<{ month: number; year: number; amount: number }>
-  low_stock_products: Array<{
-    product_id: number
-    product_name: string
-    quantity: number
-    min_stock: number
-    status?: 'out' | 'low'
-  }>
-  open_cash_sessions: number
-  pending_billing: number
+/**
+ * Resumen de la página de Inicio (GET /api/home/summary). No es el Dashboard: no pide `dashboard.view`.
+ * El servidor ya acota los datos al usuario de la sesión y solo manda los bloques que su rol permite:
+ * lo que no viene (o `visible.*` en false) no se muestra.
+ */
+export interface HomeSummary {
+  visible: { sales: boolean; purchases: boolean }
+  /** `only_mine`: las cifras son solo del usuario (todo rol que no ve toda la empresa). */
+  scope: { only_mine: boolean }
+  sales_today?: number
+  sales_month?: number
+  /** Ventas de los MISMOS días del mes anterior (comparación justa del mes en curso). */
+  sales_prev_month_same_days?: number
+  month_compare_label?: string
+  /** Últimos 6 meses terminando en el actual. */
+  sales_series?: Array<{ month: number; year: number; amount: number }>
+  purchases_today?: number
+  purchases_month?: number
 }
 
 /** "Utilidades / Ganancias" del dashboard (ver ProfitDonutCard). */
@@ -211,16 +194,8 @@ const emptyAnalytics = (): DashboardAnalytics => ({
 })
 
 export const dashboardService = {
-  getStats: async (): Promise<DashboardStats> => {
-    const { data } = await api.get<DashboardStats>('/api/dashboard/stats')
-    data.low_stock_products = data.low_stock_products ?? []
-    data.monthly_sales = data.monthly_sales ?? []
-    data.home = data.home ?? {
-      sales_today: 0,
-      sales_month: 0,
-      purchases_today: 0,
-      purchases_month: 0,
-    }
+  getHomeSummary: async (): Promise<HomeSummary> => {
+    const { data } = await api.get<HomeSummary>('/api/home/summary')
     return data
   },
 
