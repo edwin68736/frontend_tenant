@@ -1,11 +1,33 @@
 import { useEffect, useState } from 'react'
 import { CheckCircle2 } from 'lucide-react'
+import sunatLogo from '@/assets/logo-sunat.png'
 import WeeklySunatDocumentList from '@/components/WeeklySunatDocumentList'
 import { Modal } from '@/components/ui/Modal'
 import { useAuth } from '@/contexts/AuthContext'
 import { useSubscriptionStatus } from '@/contexts/SubscriptionStatusContext'
 import { planReminderModalKey } from '@/pages/subscription/planNotifications'
 import { billingService } from '@/services/billing.service'
+
+function Confetti() {
+  const c = '#16a34a'
+  return (
+    <svg viewBox="0 0 320 110" className="pointer-events-none absolute inset-x-0 top-0 mx-auto h-[110px] w-full max-w-[320px]" aria-hidden>
+      <g fill="#facc15">
+        <rect x="42" y="52" width="9" height="5" transform="rotate(-25 42 52)" />
+        <rect x="88" y="18" width="8" height="5" transform="rotate(30 88 18)" />
+        <rect x="236" y="22" width="9" height="5" transform="rotate(-20 236 22)" />
+        <rect x="282" y="58" width="8" height="5" transform="rotate(25 282 58)" />
+        <rect x="262" y="88" width="7" height="4" transform="rotate(-30 262 88)" />
+        <rect x="58" y="90" width="7" height="4" transform="rotate(20 58 90)" />
+      </g>
+      <g fill="none" stroke={c} strokeWidth="3" strokeLinecap="round">
+        <path d="M70 30 q-14 12 0 26 t0 24" />
+        <path d="M252 34 q14 12 0 26 t0 20" />
+        <path d="M128 14 l6 8 M192 14 l-6 8 M116 40 h9 M204 40 h-9" />
+      </g>
+    </svg>
+  )
+}
 
 /** Cada cuánto se vuelve a preguntar con la app abierta (un POS puede quedar días sin recargar). */
 const RECHECK_MS = 30 * 60 * 1000
@@ -66,21 +88,35 @@ export default function WeeklySunatCongratsModal() {
   }
 
   return (
-    <Modal open onClose={close} contentClassName="max-w-lg" closeOnBackdropClick={false}>
-      <div className="flex flex-col items-center text-center gap-3">
-        <div className="w-14 h-14 rounded-full bg-green-50 text-green-600 flex items-center justify-center">
-          <CheckCircle2 size={32} />
+    <Modal open onClose={close} contentClassName="max-w-3xl" closeOnBackdropClick={false}>
+      <div className="relative overflow-hidden rounded-2xl -m-4 sm:-m-6 md:-m-7 p-4 sm:p-6 md:p-7">
+        <div className="pointer-events-none absolute -left-16 -top-16 h-44 w-44 rounded-full bg-green-50" aria-hidden />
+        <div className="pointer-events-none absolute -bottom-20 -right-16 h-44 w-44 rounded-full bg-green-50" aria-hidden />
+        <Confetti />
+        <div className="relative flex flex-col items-center text-center gap-3 pt-3">
+          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-50 ring-8 ring-green-50/60">
+            <CheckCircle2 size={38} className="text-green-600" strokeWidth={2.2} />
+          </div>
+          <h2 className="text-2xl font-extrabold text-gray-900 mt-1">¡Felicidades!</h2>
+          <p className="max-w-sm text-sm sm:text-base text-gray-600">
+            Todos tus comprobantes se registraron correctamente en SUNAT.
+          </p>
+          <div className="flex w-full items-center gap-3 my-1">
+            <span className="h-px flex-1 bg-green-100" />
+            <span className="rounded-full bg-green-50/70 px-4 py-1.5">
+              <img src={sunatLogo} alt="SUNAT" className="h-7 w-auto" />
+            </span>
+            <span className="h-px flex-1 bg-green-100" />
+          </div>
+          <WeeklySunatDocumentList />
+          <button
+            type="button"
+            onClick={close}
+            className="mt-2 w-full sm:w-auto sm:min-w-[11rem] px-8 py-2.5 rounded-xl bg-[rgb(var(--p600))] hover:bg-[rgb(var(--p700))] text-white text-base font-semibold shadow-md"
+          >
+            Cerrar
+          </button>
         </div>
-        <h2 className="text-lg font-bold text-gray-800">¡Felicidades!</h2>
-        <p className="text-sm text-gray-600">Todos sus comprobantes de esta semana han sido enviados correctamente a SUNAT.</p>
-        <WeeklySunatDocumentList />
-        <button
-          type="button"
-          onClick={close}
-          className="mt-1 w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[rgb(var(--p600))] hover:bg-[rgb(var(--p700))] text-white text-sm font-semibold"
-        >
-          Cerrar
-        </button>
       </div>
     </Modal>
   )
