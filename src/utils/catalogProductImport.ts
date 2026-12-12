@@ -403,7 +403,7 @@ export async function downloadCatalogProductTemplate(): Promise<void> {
     '',
     'product',
     '2026-12-31',
-    '', // sucursales: vacío = todas (o p. ej. «Principal, Norte»)
+    '', // sucursales: vacío = todas las sucursales (o p. ej. «Principal, Norte»); el stock inicial va a la sucursal destino
     '', // stock_minimo: opcional; vacío = no cambia el valor actual
   ]
   const bytes = await writeXlsx({

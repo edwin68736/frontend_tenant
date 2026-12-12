@@ -43,7 +43,7 @@ type Step = 'select' | 'validated' | 'importing' | 'done'
 type Mode = 'basic' | 'advanced'
 
 export function ProductImportModal({ open, onClose, onImported }: Props) {
-  const { activeBranchId, activeBranch, allowedBranches, canSwitchBranch } = useBranch()
+  const { activeBranchId, activeBranch, allowedBranches } = useBranch()
   const fileRef = useRef<HTMLInputElement>(null)
   const [selectedBranchId, setSelectedBranchId] = useState(activeBranchId)
   const [step, setStep] = useState<Step>('select')
@@ -72,15 +72,13 @@ export function ProductImportModal({ open, onClose, onImported }: Props) {
   const previewSeq = useRef(0)
 
   const branchOptions = useMemo(() => {
-    if (activeBranchId <= 0) return []
-    if (!canSwitchBranch) {
-      if (activeBranch) return [{ id: activeBranch.id, name: activeBranch.name }]
-      return [{ id: activeBranchId, name: 'Sucursal actual' }]
-    }
+    // Sucursales asignadas al usuario: se puede importar a cualquiera de ellas aunque no sea la activa de la sesión
+    // (el servidor valida el acceso). Sin lista asignada se ofrece solo la activa.
     if (allowedBranches.length > 0) return allowedBranches
+    if (activeBranchId <= 0) return []
     if (activeBranch) return [{ id: activeBranch.id, name: activeBranch.name }]
     return [{ id: activeBranchId, name: 'Sucursal actual' }]
-  }, [canSwitchBranch, allowedBranches, activeBranchId, activeBranch])
+  }, [allowedBranches, activeBranchId, activeBranch])
 
   const selectedBranchName =
     branchOptions.find((b) => b.id === selectedBranchId)?.name ?? '—'
@@ -387,6 +385,11 @@ export function ProductImportModal({ open, onClose, onImported }: Props) {
                   <option key={b.id} value={b.id}>{b.name}</option>
                 ))}
               </select>
+            )}
+            {branchOptions.length > 1 && (
+              <p className="text-xs text-gray-500">
+                El stock inicial y los productos nuevos se cargan en la sucursal seleccionada, aunque no sea la que tiene activa.
+              </p>
             )}
             {mode === 'basic' && validation && validation.rows.length > 0 && selectedBranchId > 0 && (
               <p className="text-sm text-gray-700">
