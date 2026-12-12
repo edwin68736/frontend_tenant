@@ -37,6 +37,7 @@ import { categoriesForProduct, categoryLabel, categoryProductConflict } from '@/
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
 import { clsx } from 'clsx'
 import ProductGalleryEditor from '@/components/products/ProductGalleryEditor'
+import { productTypeCaps } from './productTypeCapabilities'
 import {
   formatExpiryDisplay,
   getProductExpiryStatus,
@@ -260,6 +261,8 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
   // panelAttributes) — se embebe directo el editor completo (SaleUnitsModal/ProductAttributesModal
   // con `embedded`), que gestiona su propio fetch/guardado.
   const [activeTab, setActiveTab] = useState<AdvancedTab>('general')
+  // Qué partes del formulario aplican al tipo (ver productTypeCapabilities.ts).
+  const caps = productTypeCaps(pageMode, { editing: Boolean(editing), hasLegacySaleUnits: Boolean(editing?.has_sale_units) })
   const [panelSerials, setPanelSerials] = useState<{ serial: string; branch_id: number; status: string }[]>([])
   const [branches, setBranches] = useState<{ id: number; name: string }[]>([])
   const [stockRows, setStockRows] = useState<StockByBranch[]>([])
@@ -1621,7 +1624,7 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
                 <td className="px-4 py-3">
                   {/* max-w: sin tope, una descripción larga ensancha toda la tabla (el truncate no actúa). */}
                   <div className="flex items-center gap-2 max-w-[26rem]">
-                    {pageMode === 'product' ? (
+                    {caps.images ? (
                       <button
                         type="button"
                         onClick={() => openListImagePicker(p.id)}
@@ -1841,9 +1844,14 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
             y, en un alta, muestran un botón explícito para hacerlo (ver ensureProductCreated).
             Stock no aplica hasta que el producto exista. */}
         <div className="flex gap-1 border-b border-gray-100 pb-2 overflow-x-auto -mt-1">
-          {(pageMode === 'service' || !editing
-            ? (['general', 'modificadores', 'unidades', 'atributos'] as const)
-            : (['general', 'modificadores', 'unidades', 'atributos', 'stock'] as const)
+          {(
+            [
+              'general',
+              'modificadores',
+              caps.saleUnitsTab && 'unidades',
+              caps.attributesTab && 'atributos',
+              caps.stockTab && 'stock',
+            ].filter(Boolean) as AdvancedTab[]
           ).map((tab) => (
             <button
               key={tab}
@@ -1864,9 +1872,9 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
         </div>
 
         {activeTab === 'general' && <>
-        {pageMode === 'product' && (
+        {caps.images && (
           <div className="min-w-0">
-            <label className="block text-xs font-medium text-gray-600 mb-1">Imagen del producto</label>
+            <label className="block text-xs font-medium text-gray-600 mb-1">Imagen del {pageMode === 'service' ? 'servicio' : 'producto'}</label>
             <div className="flex flex-wrap items-center gap-3">
               <input
                 ref={fileInputRef}
@@ -1914,7 +1922,7 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
             </div>
           </div>
         )}
-        {pageMode === 'product' && (
+        {caps.images && (
           <ProductGalleryEditor
             productId={editing?.id ?? null}
             pending={pendingGallery}
@@ -2216,6 +2224,21 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
             {/* Canal de difusión: independiente de "Producto de restaurante" (que es del módulo
                 Restaurante/comandas). Controla si el producto aparece en la tienda pública. */}
             <label className="flex items-center gap-2.5 cursor-pointer touch-manipulation min-h-[2.75rem] sm:min-h-0 sm:col-span-2">
+              <input
+                type="checkbox"
+                checked={form.show_in_digital_catalog ?? false}
+                onChange={(e) => setF('show_in_digital_catalog', e.target.checked)}
+                className="rounded w-4 h-4 shrink-0"
+              />
+              <span className="text-sm text-gray-700">Mostrar en Catálogo Digital (tienda virtual)</span>
+            </label>
+          </div>
+        )}
+
+        {pageMode === 'service' && caps.digitalCatalog && (
+          <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-3 sm:p-4">
+            {/* Canal de difusión: el servicio aparece en la tienda pública (con su imagen y galería). */}
+            <label className="flex items-center gap-2.5 cursor-pointer touch-manipulation min-h-[2.75rem] sm:min-h-0">
               <input
                 type="checkbox"
                 checked={form.show_in_digital_catalog ?? false}
@@ -2859,7 +2882,7 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
         footerHint="El código reemplazará el valor del campo al detectarlo"
       />
 
-      {pageMode === 'product' && (
+      {caps.images && (
         <input
           ref={listImageInputRef}
           type="file"
