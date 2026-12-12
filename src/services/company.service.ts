@@ -114,6 +114,8 @@ export interface BranchRow {
   address: string
   phone: string
   fiscal_domicile_code?: string
+  /** Distrito (6 dígitos) de la dirección de la sucursal; se imprime «Departamento - Distrito» después de ella. */
+  ubigeo?: string
   is_main: boolean
   active?: boolean
   /** Logo propio de la sucursal. Vacío = usa el logo global de la empresa (logo_url arriba). */
@@ -303,6 +305,7 @@ export const companyService = {
     address: string
     phone: string
     fiscal_domicile_code?: string
+    ubigeo?: string
     is_main: boolean
   }) => api.post('/api/company/branches', data).then((r) => notifyBranchesUpdated(r.data)),
   updateBranch: (id: number, data: Partial<BranchRow>) =>

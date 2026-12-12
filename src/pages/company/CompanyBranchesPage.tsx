@@ -7,12 +7,15 @@ import { resolveCompanyLogoDisplayUrl } from '@/config/apiBaseUrl'
 import { PlanLimitBanner } from '@/components/ui/PlanLimitBanner'
 import { Modal } from '@/components/ui/Modal'
 import { branchMissingIdentity } from '@/lib/branchIdentity/resolve'
+import { UbigeoSelects } from '@/components/UbigeoSelects'
+import { ubigeoToIds } from '@/services/ubigeo.service'
 
 const empty = (): Partial<BranchRow> => ({
   name: '',
   address: '',
   phone: '',
   fiscal_domicile_code: '',
+  ubigeo: '',
   is_main: false,
 })
 
@@ -50,6 +53,7 @@ export default function CompanyBranchesPage() {
       address: b.address,
       phone: b.phone,
       fiscal_domicile_code: b.fiscal_domicile_code ?? '',
+      ubigeo: b.ubigeo ?? '',
       is_main: b.is_main,
       logo_url: b.logo_url,
       logo_data_url: b.logo_data_url,
@@ -111,6 +115,7 @@ export default function CompanyBranchesPage() {
         address: form.address ?? '',
         phone: form.phone ?? '',
         fiscal_domicile_code: form.fiscal_domicile_code ?? '',
+        ubigeo: form.ubigeo ?? '',
         is_main: form.is_main ?? false,
       }
       if (editing) await companyService.updateBranch(editing.id, payload)
@@ -280,6 +285,16 @@ export default function CompanyBranchesPage() {
               />
             </div>
           ))}
+          <div>
+            <label className="block text-xs font-medium text-gray-600 mb-1">Departamento / provincia / distrito de la dirección</label>
+            <UbigeoSelects
+              regionId={ubigeoToIds((form.ubigeo ?? '').trim()).regionId}
+              provinciaId={ubigeoToIds((form.ubigeo ?? '').trim()).provinciaId}
+              distritoId={ubigeoToIds((form.ubigeo ?? '').trim()).distritoId}
+              onChange={(_r, _p, distritoId) => setForm((f) => ({ ...f, ubigeo: distritoId }))}
+            />
+            <p className="text-xs text-gray-500 mt-1">Se imprime después de la dirección en comprobantes y cotizaciones (p. ej. «Arequipa - Cayarani»).</p>
+          </div>
           <p className="text-xs text-gray-500 -mt-1">
             Código de establecimiento anexo (domicilio fiscal) por sucursal. Se usa en facturación electrónica cuando aplica.
           </p>
