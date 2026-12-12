@@ -19,7 +19,7 @@ import {
   receiptItemDisplayUnitPrice,
 } from '@/utils/receiptBonificacion'
 import { ticketColumnLayoutMm } from '@/utils/receiptTicketLayout'
-import { getPrintIssuerAddress } from '@/utils/printIssuer'
+import { getPrintClientAddress, getPrintIssuerAddress } from '@/utils/printIssuer'
 import { trimCompanyAdditionalNotes } from '@/utils/receiptCompanyNotes'
 import { getCreditNoteReference } from '@/utils/receiptCreditNoteRef'
 import { ticketTermsText } from '@/utils/receiptTicketTerms'
@@ -441,8 +441,8 @@ export async function generateReceiptPdf(
         `Doc.: ${data.client.doc_number || (data.client.doc_type === '6' ? 'RUC' : data.client.doc_type)}`,
         FONT_SIZE_SM,
       )
-      if (data.client.address) {
-        addTicketWrapped(`Dirección: ${data.client.address}`, FONT_SIZE_SM)
+      if (getPrintClientAddress(data.client)) {
+        addTicketWrapped(`Dirección: ${getPrintClientAddress(data.client)}`, FONT_SIZE_SM)
       }
     }
     // Nota de crédito/débito: SUNAT exige el tipo de nota y el comprobante que modifica.

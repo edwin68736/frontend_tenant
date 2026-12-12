@@ -8,7 +8,7 @@ import { buildReceiptTotalLines } from '@/utils/receiptTotals'
 import { receiptItemDisplayDescription, receiptItemDisplayTotal, receiptItemDisplayUnit, receiptItemDisplayUnitPrice } from '@/utils/receiptBonificacion'
 import { trimCompanyAdditionalNotes } from '@/utils/receiptCompanyNotes'
 import { getCreditNoteReference } from '@/utils/receiptCreditNoteRef'
-import { getPrintIssuerAddress } from '@/utils/printIssuer'
+import { getPrintClientAddress, getPrintIssuerAddress } from '@/utils/printIssuer'
 import { fitReceiptLogoMm, resolveReceiptLogoForPdf } from '@/utils/receiptLogoPdf'
 import { paymentWalletVisible, renderPaymentWalletBlock } from '@/utils/receiptPaymentWallet'
 import { salePaymentMethodLabelEs } from '@/utils/paymentMethodLabels'
@@ -221,7 +221,7 @@ function drawCustomerBlock(
         label: getTipoDocIdentidadShortLabel(data.client.doc_type).toUpperCase() || 'Doc.',
         value: data.client.doc_number || '—',
       })
-      clientRows.push({ label: 'Dirección', value: data.client.address?.trim() || '—' })
+      clientRows.push({ label: 'Dirección', value: getPrintClientAddress(data.client) || '—' })
     } else {
       clientRows.push({ label: 'Cliente', value: 'CLIENTES VARIOS' })
     }

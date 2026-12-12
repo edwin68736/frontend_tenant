@@ -3,7 +3,7 @@ import QRCode from 'qrcode'
 import { clsx } from 'clsx'
 import type { PrintData } from '@/types/printData'
 import { formatMoney } from '@/utils/format'
-import { getPrintIssuerAddress } from '@/utils/printIssuer'
+import { getPrintClientAddress, getPrintIssuerAddress } from '@/utils/printIssuer'
 import { receiptDocTypeTitle } from '@/utils/fiscalPrepayment'
 import { resolveCompanyLogoDisplayUrl } from '@/config/apiBaseUrl'
 import { isElectronicSunatCode } from '@/constants/sunat'
@@ -107,7 +107,7 @@ export function ReceiptPaperPreview({
             <>
               <p>Cliente: {printData.client.business_name}</p>
               <p>Doc: {printData.client.doc_number}</p>
-              {printData.client.address && <p>Dir: {printData.client.address}</p>}
+              {getPrintClientAddress(printData.client) && <p>Dir: {getPrintClientAddress(printData.client)}</p>}
             </>
           )}
         </div>

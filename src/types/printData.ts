@@ -163,6 +163,8 @@ export interface PrintClient {
   doc_number: string
   business_name: string
   address?: string
+  /** «Departamento - Distrito» del ubigeo del cliente; se imprime después de la dirección. */
+  location?: string
   email?: string
 }
 
@@ -171,6 +173,8 @@ export interface PrintCompany {
   business_name: string
   trade_name?: string
   address?: string
+  /** «Departamento - Distrito» del domicilio fiscal (solo cuando la dirección impresa es la de la empresa). */
+  location?: string
   phone?: string
   email?: string
   website?: string

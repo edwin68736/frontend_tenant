@@ -1,6 +1,6 @@
 ﻿import type { PrintData } from '@/types/printData'
 import { getCompanyLogoForPrint } from '@/lib/companyConfig/store'
-import { getPrintIssuerAddress } from '@/utils/printIssuer'
+import { getPrintClientAddress, getPrintIssuerAddress } from '@/utils/printIssuer'
 import { isElectronicSunatCode } from '@/constants/sunat'
 import { isTauriDesktop } from '@/lib/platform/detect'
 import {
@@ -600,7 +600,7 @@ export async function buildSaleDocumentEscPos(
   if (showClient && printData.client) {
     wrapText(`Cliente: ${printData.client.business_name}`, cols).forEach((x) => detailLines.push(x))
     detailLines.push(`Doc: ${printData.client.doc_number}`)
-    if (printData.client.address) wrapText(`Dir: ${printData.client.address}`, cols).forEach((x) => detailLines.push(x))
+    if (getPrintClientAddress(printData.client)) wrapText(`Dir: ${getPrintClientAddress(printData.client)}`, cols).forEach((x) => detailLines.push(x))
   }
   if (printData.fiscal?.purchase_order_number) {
     detailLines.push(`O/C: ${printData.fiscal.purchase_order_number}`)

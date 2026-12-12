@@ -8,7 +8,7 @@ import { buildReceiptTotalLines } from '@/utils/receiptTotals'
 import { receiptItemDisplayDescription, receiptItemDisplayTotal, receiptItemDisplayUnit, receiptItemDisplayUnitPrice } from '@/utils/receiptBonificacion'
 import { trimCompanyAdditionalNotes } from '@/utils/receiptCompanyNotes'
 import { getCreditNoteReference } from '@/utils/receiptCreditNoteRef'
-import { getPrintIssuerAddress } from '@/utils/printIssuer'
+import { getPrintClientAddress, getPrintIssuerAddress } from '@/utils/printIssuer'
 import { fitReceiptLogoMm, resolveReceiptLogoForPdf } from '@/utils/receiptLogoPdf'
 import { paymentWalletVisible, renderPaymentWalletBlock } from '@/utils/receiptPaymentWallet'
 import { salePaymentMethodLabelEs } from '@/utils/paymentMethodLabels'
@@ -254,7 +254,7 @@ function drawCustomerBlock(
       // Alinear al borde derecho del contenido (mismo ancho que caja RUC y tabla).
       doc.text(`Fecha Vencimiento: ${due}`, PAGE_W - MARGIN, ctx.y, { align: 'right' })
       ctx.y += LINE_H
-      drawA4Field(ctx, 'DIRECCIÓN', data.client.address?.trim() || '—', leftX)
+      drawA4Field(ctx, 'DIRECCIÓN', getPrintClientAddress(data.client) || '—', leftX)
       ctx.y += LINE_H
     } else {
       drawA4Field(ctx, 'CLIENTE', 'CLIENTE VARIOS', leftX)
