@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { FileDown, FileSpreadsheet, Search } from 'lucide-react'
 import { toast } from 'sonner'
-import { productsService, type ProductReportRow } from '@/services/products.service'
+import { productsService, type ProductReportRow, type ProductReportTotals } from '@/services/products.service'
 import { companyService } from '@/services/company.service'
 import { exportTableToPdf } from '@/utils/exportPdf'
 import { exportTableToExcel } from '@/utils/exportExcel'
@@ -107,6 +107,8 @@ export default function ProductsReportPage() {
   const [page, setPage] = useState(1)
   const [perPage, setPerPage] = useState(25)
   const [total, setTotal] = useState(0)
+  // Totales de TODO el filtro (no de la página visible): los mismos de la fila TOTALES del Excel/PDF.
+  const [totals, setTotals] = useState<ProductReportTotals | null>(null)
 
   useEffect(() => {
     companyService.listBranches().then((b: Branch[]) => setBranches(b ?? [])).catch(() => {})
@@ -144,6 +146,32 @@ export default function ProductsReportPage() {
   useEffect(() => {
     void load()
   }, [categoryId, branchId, searchQ, stockLessThanRaw, page, perPage])
+
+  // Los totales no dependen de la paginación: se piden solo cuando cambian los filtros (no al pasar de
+  // página) y una respuesta atrasada no pisa a la más nueva.
+  const totalsSeq = useRef(0)
+  useEffect(() => {
+    const seq = ++totalsSeq.current
+    setTotals(null)
+    productsService
+      .listReport({
+        q: searchQ.trim() || undefined,
+        category_id: categoryId || undefined,
+        branch_id: branchId || undefined,
+        active_only: true,
+        page: 1,
+        per_page: 1,
+        stock_less_than: stockLessThanNum,
+        totals: true,
+      })
+      .then((r) => {
+        if (seq === totalsSeq.current) setTotals(r.totals ?? null)
+      })
+      .catch(() => {
+        if (seq === totalsSeq.current) setTotals(null)
+      })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [categoryId, branchId, searchQ, stockLessThanRaw])
 
   const exportRows = async (): Promise<ProductReportRow[]> => {
     const { data: list } = await productsService.listReport({
@@ -378,6 +406,32 @@ export default function ProductsReportPage() {
                   </tr>
                 )}
               </tbody>
+              {data.length > 0 && (
+                <tfoot className="sticky bottom-0 bg-gray-50 border-t-2 border-gray-200 font-semibold text-gray-800">
+                  <tr>
+                    <td className="px-4 py-2 whitespace-nowrap">TOTALES</td>
+                    <td className="px-4 py-2 whitespace-nowrap">{totals ? `${totals.products} producto(s)` : '…'}</td>
+                    <td />
+                    <td />
+                    <td />
+                    {canViewCost && <td />}
+                    {canViewCost && <td />}
+                    <td />
+                    <td />
+                    {canViewCost && (
+                      <td className="px-4 py-2 whitespace-nowrap">{totals ? money(totals.cost_total ?? 0) : '…'}</td>
+                    )}
+                    {canViewCost && (
+                      <td className={`px-4 py-2 whitespace-nowrap ${(totals?.profit_total ?? 0) < 0 ? 'text-red-600' : ''}`}>
+                        {totals ? money(totals.profit_total ?? 0) : '…'}
+                      </td>
+                    )}
+                    <td />
+                    <td />
+                    <td />
+                  </tr>
+                </tfoot>
+              )}
             </table>
           </div>
         </div>

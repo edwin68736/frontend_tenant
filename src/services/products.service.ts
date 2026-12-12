@@ -89,6 +89,13 @@ export interface Product {
 }
 
 /** Fila enriquecida cuando GET /api/products se llama con report=1 */
+/** Totales del reporte de productos sobre todo el filtro. Costo y ganancia vienen solo si el usuario puede ver costos. */
+export interface ProductReportTotals {
+  products: number
+  cost_total?: number
+  profit_total?: number
+}
+
 export interface ProductReportRow extends Product {
   stock_total: number
   stock_by_branch: { branch_id: number; branch_name: string; quantity: number }[]
@@ -573,9 +580,11 @@ export const productsService = {
     manage_stock_only?: boolean
     /** Inventario: suma los insumos. */
     includeSupplies?: boolean
+    /** Pide también los totales de TODO el filtro (no de la página). cost_total/profit_total solo con permiso de costos. */
+    totals?: boolean
   }) =>
     api
-      .get<{ data: ProductReportRow[]; total?: number }>('/api/products', {
+      .get<{ data: ProductReportRow[]; total?: number; totals?: ProductReportTotals }>('/api/products', {
         params: {
           q: params.q,
           category_id: params.category_id,
@@ -587,11 +596,13 @@ export const productsService = {
           manage_stock_only: params.manage_stock_only,
           supplies: params.includeSupplies ? 'include' : undefined,
           report: true,
+          totals: params.totals ? 1 : undefined,
         },
       })
       .then(r => ({
         data: r.data.data ?? [],
         total: r.data.total ?? 0,
+        totals: r.data.totals,
       })),
 
   /** Costo actual para el botón «Costo» del POS (permiso pos.view_cost, independiente de Productos). */
