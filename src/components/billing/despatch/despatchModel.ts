@@ -161,6 +161,9 @@ export interface DespatchDraft {
   /** Importación: RUC y código de anexo del establecimiento de partida (depósito temporal). */
   partidaRuc: string
   partidaCodLocal: string
+  /** Exportación: RUC y anexo del recinto/puerto de llegada. */
+  llegadaRuc: string
+  llegadaCodLocal: string
   /** RUC del administrador portuario que emite la cita (documento 92). */
   aduanaEmisor: string
   aduanaNumero: string
@@ -215,6 +218,8 @@ export function emptyDraft(kind: GreKind, branchId: number): DespatchDraft {
     aduanaNumero: '',
     partidaRuc: '',
     partidaCodLocal: '0000',
+    llegadaRuc: '',
+    llegadaCodLocal: '0000',
     aduanaEmisor: '',
     totalDam: false,
     destinoBranchId: null,
@@ -334,6 +339,10 @@ export function validateDraft(d: DespatchDraft, ctx: ValidationContext): Section
       add('motivo', `En ${d.motivo === 'importacion' ? 'importación' : 'exportación'} el régimen de la DAM/DS debe ser ${reg} (por ejemplo 118-2026-${reg}-123456).`)
     }
     if (d.aduanaTipo === '92' && !/^\d{11}$/.test(d.aduanaEmisor.trim())) add('motivo', 'Indica el RUC (11 dígitos) del administrador portuario que emitió la cita.')
+    if (d.motivo === 'exportacion' && d.llegadaRuc.trim()) {
+      if (!/^\d{11}$/.test(d.llegadaRuc.trim())) add('motivo', 'El RUC del recinto o puerto de llegada debe tener 11 dígitos.')
+      else if (!/^\d{4}$/.test(d.llegadaCodLocal.trim())) add('motivo', 'El código de establecimiento anexo de llegada debe tener 4 dígitos (0000 si es el principal).')
+    }
     if (d.motivo === 'importacion') {
       if (d.partidaRuc.trim() && !/^\d{11}$/.test(d.partidaRuc.trim())) add('motivo', 'El RUC del depósito o recinto de partida debe tener 11 dígitos.')
       if (d.partidaRuc.trim() && !/^\d{4}$/.test(d.partidaCodLocal.trim())) add('motivo', 'El código de establecimiento anexo debe tener 4 dígitos (0000 si es el principal).')
@@ -468,6 +477,7 @@ export function buildPayload(
     fec_entrega_transportista: fecha,
     partida_ubigueo: d.partida.ubigeo,
     partida_direccion: d.partida.address.trim(),
+    ...(d.kind === '09' && d.motivo === 'exportacion' && d.llegadaRuc.trim() ? { llegada_ruc: d.llegadaRuc.trim(), llegada_cod_local: d.llegadaCodLocal.trim() || '0000' } : {}),
     ...(d.kind === '09' && d.motivo === 'importacion' && d.partidaRuc.trim() ? { partida_ruc: d.partidaRuc.trim(), partida_cod_local: d.partidaCodLocal.trim() || '0000' } : {}),
     llegada_ubigueo: d.llegada.ubigeo,
     llegada_direccion: d.llegada.address.trim(),

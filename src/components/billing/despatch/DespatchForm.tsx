@@ -634,6 +634,31 @@ export function DespatchForm({
               />
             </div>
           )}
+          {draft.motivo === 'exportacion' && (
+            <>
+              <div className="col-span-2 lg:col-span-5">
+                <label className={lbl}>RUC del recinto o puerto de llegada</label>
+                <input
+                  className={inputCls}
+                  inputMode="numeric"
+                  maxLength={11}
+                  value={draft.llegadaRuc}
+                  onChange={(e) => patch({ llegadaRuc: e.target.value.replace(/\D/g, '') }, 'motivo')}
+                  placeholder="RUC del terminal, depósito o recinto"
+                />
+              </div>
+              <div className="col-span-2 lg:col-span-3">
+                <label className={lbl}>Cód. establecimiento anexo</label>
+                <input
+                  className={inputCls}
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={draft.llegadaCodLocal}
+                  onChange={(e) => patch({ llegadaCodLocal: e.target.value.replace(/\D/g, '') }, 'motivo')}
+                />
+              </div>
+            </>
+          )}
           {draft.motivo === 'importacion' && (
             <>
               <div className="col-span-2 lg:col-span-5">

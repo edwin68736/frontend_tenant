@@ -527,6 +527,8 @@ export interface CreateDespatchInput {
     partida_direccion?: string
     partida_ruc?: string
     partida_cod_local?: string
+    llegada_ruc?: string
+    llegada_cod_local?: string
     llegada_ubigueo?: string
     llegada_direccion?: string
     peso_total: number
