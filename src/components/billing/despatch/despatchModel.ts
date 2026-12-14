@@ -339,6 +339,9 @@ export function validateDraft(d: DespatchDraft, ctx: ValidationContext): Section
         add('party', 'No puedes enviarte a tu propia empresa con este motivo; usa «Traslado entre establecimientos» u «Otros».')
       } else if (MOTIVOS_PROVEEDOR.includes(d.motivo) && ruc && cleanDoc(d.party.num_doc) === ruc) {
         add('party', 'El proveedor no puede ser tu propia empresa.')
+      } else if (d.motivo === 'transformacion' && d.party.tipo_doc !== '6') {
+        // SUNAT beta rechazó la guía con 3417 cuando quien transforma se identificaba con DNI.
+        add('party', 'Quien transforma los bienes debe tener RUC (SUNAT no acepta DNI en este motivo).')
       }
     }
     if (d.motivo === 'venta_terceros') {

@@ -124,6 +124,12 @@ describe('motivos del catálogo 20 en la guía remitente', () => {
     }
   })
 
+  it('transformación exige RUC en quien transforma (SUNAT 3417 con DNI)', () => {
+    const dni = { ...party('71234567'), tipo_doc: '1' }
+    expect(errs(base('transformacion', { party: dni })).party?.join(' ')).toContain('RUC')
+    expect(errs(base('transformacion', { party: party('20555555555') })).party ?? []).toEqual([])
+  })
+
   it('consignación, venta sujeta a confirmación y transformación viajan con su código', () => {
     for (const [m, cod] of [['consignacion', '05'], ['confirmacion', '14'], ['transformacion', '17']] as const) {
       const d = base(m, { party: party('20555555555') })
