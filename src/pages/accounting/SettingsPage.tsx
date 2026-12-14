@@ -129,8 +129,8 @@ export default function SettingsPage() {
       <Card>
         <h2 className="font-semibold text-gray-800 mb-1">Credenciales SIRE (SUNAT)</h2>
         <p className="text-xs text-gray-500 mb-3">
-          Se guardan cifradas y nunca se vuelven a mostrar. Deja un secreto vacío para conservar el guardado. El usuario SOL va completo
-          (RUC + usuario, p. ej. 20123456789MODDATOS).
+          Se guardan cifradas y nunca se vuelven a mostrar. Deja un secreto vacío para conservar el guardado. El usuario SOL se escribe
+          SIN el RUC (máx. 8 caracteres, p. ej. MODDATOS): el RUC de la empresa se antepone solo. La clave SOL admite hasta 12 caracteres.
         </p>
         {sire && !sire.encryption_ok && (
           <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800 mb-3">
@@ -151,8 +151,14 @@ export default function SettingsPage() {
               onChange={(e) => setSireForm((f) => ({ ...f, client_secret: e.target.value }))}
             />
           </Field>
-          <Field label="Usuario SOL">
-            <input className={inputCls} value={sireForm.sol_username} onChange={(e) => setSireForm((f) => ({ ...f, sol_username: e.target.value }))} />
+          <Field label="Usuario SOL (sin el RUC)">
+            <input
+              className={inputCls}
+              value={sireForm.sol_username}
+              maxLength={8}
+              autoCapitalize="characters"
+              onChange={(e) => setSireForm((f) => ({ ...f, sol_username: e.target.value.replace(/\s/g, '').toUpperCase() }))}
+            />
           </Field>
           <Field label={`Clave SOL ${sire?.has_sol_password ? '(guardada)' : ''}`}>
             <input
