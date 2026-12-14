@@ -87,8 +87,9 @@ describe('motivos del catálogo 20 en la guía remitente', () => {
   })
 
   it('importación, exportación y zona primaria exigen el documento aduanero con formato válido', () => {
+    expect(errs(base('zona_primaria', { party: party('20555555555') })).motivo ?? []).toEqual([])
     for (const m of ['importacion', 'exportacion', 'zona_primaria'] as const) {
-      expect(errs(base(m, { party: party('20555555555') })).motivo?.join(' ')).toContain('Indica el número')
+      if (m !== 'zona_primaria') expect(errs(base(m, { party: party('20555555555') })).motivo?.join(' ')).toContain('Indica el número')
       expect(errs(base(m, { party: party('20555555555'), aduanaNumero: 'T001-5' })).motivo?.join(' ')).toContain('formato')
       const reg = m === 'exportacion' ? '40' : '10'
       expect(errs(base(m, { party: party('20555555555'), aduanaNumero: `118-2026-${reg}-123456` })).motivo ?? []).toEqual([])

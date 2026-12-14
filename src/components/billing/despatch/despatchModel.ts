@@ -331,14 +331,16 @@ export function validateDraft(d: DespatchDraft, ctx: ValidationContext): Section
   if (d.kind === '09' && MOTIVOS_ADUANA.includes(d.motivo)) {
     const tipos = aduanaTiposDe(d.motivo)
     const reg = REGIMEN_ADUANERO[d.motivo]
-    if (!d.aduanaNumero.trim()) add('motivo', `Indica el número de la ${d.motivo === 'zona_primaria' ? 'DAM, DS o cita portuaria' : 'DAM'}.`)
+    if (!d.aduanaNumero.trim() && d.motivo === 'zona_primaria') {
+      // documento opcional en zona primaria
+    } else if (!d.aduanaNumero.trim()) add('motivo', `Indica el número de la ${d.motivo === 'zona_primaria' ? 'DAM, DS o cita portuaria' : 'DAM'}.`)
     else if (!tipos.some((t) => t.value === d.aduanaTipo)) add('motivo', 'Ese tipo de documento no aplica a este motivo.')
     else if (!isValidAduanaNumero(d.aduanaTipo, d.aduanaNumero)) {
       add('motivo', d.aduanaTipo === '91' || d.aduanaTipo === '92' ? 'El número del documento no es válido.' : 'El número de la DAM/DS debe tener el formato 118-2026-10-123456 (correlativo de hasta 6 dígitos, sin ceros a la izquierda).')
     } else if (reg && (d.aduanaTipo === '50' || d.aduanaTipo === '52') && d.aduanaNumero.trim().split('-')[2] !== reg) {
       add('motivo', `En ${d.motivo === 'importacion' ? 'importación' : 'exportación'} el régimen de la DAM/DS debe ser ${reg} (por ejemplo 118-2026-${reg}-123456).`)
     }
-    if (d.aduanaTipo === '92' && !/^\d{11}$/.test(d.aduanaEmisor.trim())) add('motivo', 'Indica el RUC (11 dígitos) del administrador portuario que emitió la cita.')
+    if (d.aduanaNumero.trim() && d.aduanaTipo === '92' && !/^\d{11}$/.test(d.aduanaEmisor.trim())) add('motivo', 'Indica el RUC (11 dígitos) del administrador portuario que emitió la cita.')
     if (d.motivo === 'exportacion' && d.llegadaRuc.trim()) {
       if (!/^\d{11}$/.test(d.llegadaRuc.trim())) add('motivo', 'El RUC del recinto o puerto de llegada debe tener 11 dígitos.')
       else if (!/^\d{4}$/.test(d.llegadaCodLocal.trim())) add('motivo', 'El código de establecimiento anexo de llegada debe tener 4 dígitos (0000 si es el principal).')
