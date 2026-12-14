@@ -54,11 +54,23 @@ export const MOTIVOS_LLEGADA_LIBRE: Motivo[] = ['exportacion', 'zona_primaria', 
 /** Motivos en que la propia empresa puede figurar como destinatario aunque se elija a mano. */
 export const MOTIVOS_PERMITEN_EMPRESA: Motivo[] = ['otros', 'zona_primaria']
 
-export const ADUANA_DOC_TYPES: { value: '50' | '52' | '80'; label: string; placeholder: string }[] = [
+// 91 (manifiesto de carga) no se ofrece: SUNAT exige además documento de transporte, detalle y contenedor.
+export type AduanaTipo = '50' | '52' | '91' | '92'
+
+export const ADUANA_DOC_TYPES: { value: AduanaTipo; label: string; placeholder: string }[] = [
   { value: '50', label: 'DAM (Declaración Aduanera de Mercancías)', placeholder: '118-2026-10-123456' },
   { value: '52', label: 'DS (Declaración Simplificada)', placeholder: '118-2026-10-123456' },
-  { value: '80', label: 'Manifiesto de carga', placeholder: '118-2026-123456' },
+  { value: '92', label: 'Cita u orden de entrega del terminal portuario', placeholder: 'CITA-2026-0001' },
 ]
+
+/** Régimen de la DAM/DS por motivo: 10 importación para consumo, 40 exportación definitiva. */
+export const REGIMEN_ADUANERO: Partial<Record<Motivo, string>> = { importacion: '10', exportacion: '40' }
+
+/** Tipos de documento aduanero que admite cada motivo (zona primaria admite también 91 y 92). */
+export const aduanaTiposDe = (motivo: Motivo) => ADUANA_DOC_TYPES.filter((t) => t.value !== '91' && (motivo === 'zona_primaria' || t.value === '50' || t.value === '52'))
+
+export const aduanaPlaceholder = (tipo: AduanaTipo, motivo: Motivo) =>
+  tipo === '50' || tipo === '52' ? `118-2026-${REGIMEN_ADUANERO[motivo] ?? '10'}-123456` : ADUANA_DOC_TYPES.find((t) => t.value === tipo)?.placeholder
 
 export interface PartyData {
   tipo_doc: string
@@ -145,7 +157,12 @@ export interface DespatchDraft {
   /** Venta con entrega a terceros: quien compró (el destinatario es quien recibe). */
   comprador: PartyData
   /** Importación, exportación y zona primaria: DAM / DS / manifiesto de carga. */
-  aduanaTipo: '50' | '52' | '80'
+  aduanaTipo: AduanaTipo
+  /** Importación: RUC y código de anexo del establecimiento de partida (depósito temporal). */
+  partidaRuc: string
+  partidaCodLocal: string
+  /** RUC del administrador portuario que emite la cita (documento 92). */
+  aduanaEmisor: string
   aduanaNumero: string
   /** La DAM/DS se traslada completa. */
   totalDam: boolean
@@ -196,6 +213,9 @@ export function emptyDraft(kind: GreKind, branchId: number): DespatchDraft {
     comprador: emptyParty(),
     aduanaTipo: '50',
     aduanaNumero: '',
+    partidaRuc: '',
+    partidaCodLocal: '0000',
+    aduanaEmisor: '',
     totalDam: false,
     destinoBranchId: null,
     partida: emptyPlace(),
@@ -283,9 +303,9 @@ export function partyRoleLabel(d: DespatchDraft): string {
   }
 }
 
-/** DAM/DS: 3-4-2-6 dígitos. El manifiesto de carga es más libre. */
+/** DAM/DS: aduana-año-régimen-correlativo (hasta 6 dígitos, sin ceros a la izquierda; error 3441). */
 export const isValidAduanaNumero = (tipo: string, n: string) =>
-  tipo === '80' ? /^[0-9A-Z][0-9A-Z-]{4,29}$/i.test(n.trim()) : /^\d{3}-\d{4}-\d{2}-\d{6}$/.test(n.trim())
+  tipo === '91' || tipo === '92' ? /^[0-9A-Z][0-9A-Z-]{3,29}$/i.test(n.trim()) : /^\d{3}-\d{4}-\d{2}-[1-9]\d{0,5}$/.test(n.trim())
 
 /**
  * Valida cada sección con mensajes en lenguaje de negocio. Devuelve solo las secciones con
@@ -304,11 +324,19 @@ export function validateDraft(d: DespatchDraft, ctx: ValidationContext): Section
     add('motivo', 'Cuéntanos brevemente el motivo del traslado.')
   }
   if (d.kind === '09' && MOTIVOS_ADUANA.includes(d.motivo)) {
-    const tipos = ADUANA_DOC_TYPES.filter((t) => d.motivo === 'zona_primaria' || t.value !== '80')
-    if (!d.aduanaNumero.trim()) add('motivo', `Indica el número de la ${d.motivo === 'zona_primaria' ? 'DAM, DS o manifiesto de carga' : 'DAM o DS'}.`)
+    const tipos = aduanaTiposDe(d.motivo)
+    const reg = REGIMEN_ADUANERO[d.motivo]
+    if (!d.aduanaNumero.trim()) add('motivo', `Indica el número de la ${d.motivo === 'zona_primaria' ? 'DAM, DS, manifiesto o cita portuaria' : 'DAM o DS'}.`)
     else if (!tipos.some((t) => t.value === d.aduanaTipo)) add('motivo', 'Ese tipo de documento no aplica a este motivo.')
     else if (!isValidAduanaNumero(d.aduanaTipo, d.aduanaNumero)) {
-      add('motivo', d.aduanaTipo === '80' ? 'El número del manifiesto de carga no es válido.' : 'El número de la DAM/DS debe tener el formato 118-2026-10-123456.')
+      add('motivo', d.aduanaTipo === '91' || d.aduanaTipo === '92' ? 'El número del documento no es válido.' : 'El número de la DAM/DS debe tener el formato 118-2026-10-123456 (correlativo de hasta 6 dígitos, sin ceros a la izquierda).')
+    } else if (reg && (d.aduanaTipo === '50' || d.aduanaTipo === '52') && d.aduanaNumero.trim().split('-')[2] !== reg) {
+      add('motivo', `En ${d.motivo === 'importacion' ? 'importación' : 'exportación'} el régimen de la DAM/DS debe ser ${reg} (por ejemplo 118-2026-${reg}-123456).`)
+    }
+    if (d.aduanaTipo === '92' && !/^\d{11}$/.test(d.aduanaEmisor.trim())) add('motivo', 'Indica el RUC (11 dígitos) del administrador portuario que emitió la cita.')
+    if (d.motivo === 'importacion') {
+      if (d.partidaRuc.trim() && !/^\d{11}$/.test(d.partidaRuc.trim())) add('motivo', 'El RUC del depósito o recinto de partida debe tener 11 dígitos.')
+      if (d.partidaRuc.trim() && !/^\d{4}$/.test(d.partidaCodLocal.trim())) add('motivo', 'El código de establecimiento anexo debe tener 4 dígitos (0000 si es el principal).')
     }
   }
 
@@ -440,6 +468,7 @@ export function buildPayload(
     fec_entrega_transportista: fecha,
     partida_ubigueo: d.partida.ubigeo,
     partida_direccion: d.partida.address.trim(),
+    ...(d.kind === '09' && d.motivo === 'importacion' && d.partidaRuc.trim() ? { partida_ruc: d.partidaRuc.trim(), partida_cod_local: d.partidaCodLocal.trim() || '0000' } : {}),
     llegada_ubigueo: d.llegada.ubigeo,
     llegada_direccion: d.llegada.address.trim(),
     peso_total: Number(d.peso),
@@ -518,7 +547,7 @@ export function buildPayload(
     docs.push({ tipo: x.tipo, nro, emisor: emisor || undefined })
   }
   if (d.kind === '09' && MOTIVOS_ADUANA.includes(d.motivo) && d.aduanaNumero.trim()) {
-    docs.unshift({ tipo: d.aduanaTipo, nro: d.aduanaNumero.trim().toUpperCase() })
+    docs.unshift({ tipo: d.aduanaTipo, nro: d.aduanaNumero.trim().toUpperCase(), ...(d.aduanaTipo === '92' ? { emisor: d.aduanaEmisor.trim() } : {}) })
   }
   if (docs.length) payload.docs_relacionados = docs
   return payload

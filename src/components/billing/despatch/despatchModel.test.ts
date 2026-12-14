@@ -90,21 +90,42 @@ describe('motivos del catálogo 20 en la guía remitente', () => {
     for (const m of ['importacion', 'exportacion', 'zona_primaria'] as const) {
       expect(errs(base(m, { party: party('20555555555') })).motivo?.join(' ')).toContain('Indica el número')
       expect(errs(base(m, { party: party('20555555555'), aduanaNumero: 'T001-5' })).motivo?.join(' ')).toContain('formato')
-      expect(errs(base(m, { party: party('20555555555'), aduanaNumero: '118-2026-10-123456' })).motivo ?? []).toEqual([])
+      const reg = m === 'exportacion' ? '40' : '10'
+      expect(errs(base(m, { party: party('20555555555'), aduanaNumero: `118-2026-${reg}-123456` })).motivo ?? []).toEqual([])
     }
   })
 
-  it('el manifiesto de carga solo vale en zona primaria', () => {
-    const d = base('exportacion', { party: party('20555555555'), aduanaTipo: '80', aduanaNumero: '118-2026-123456' })
+  it('la DAM/DS no admite ceros a la izquierda y lleva el régimen del motivo (10 importación, 40 exportación)', () => {
+    const exp = (n: string) => errs(base('exportacion', { party: party('20555555555'), aduanaNumero: n })).motivo?.join(' ') ?? ''
+    expect(exp('118-2026-40-012345')).toContain('formato')
+    expect(exp('118-2026-10-123456')).toContain('régimen')
+    expect(exp('118-2026-40-1')).toBe('')
+    expect(errs(base('importacion', { aduanaNumero: '118-2026-40-123456' })).motivo?.join(' ')).toContain('régimen')
+  })
+
+  it('importación envía RUC y anexo del depósito de partida', () => {
+    const d = base('importacion', { aduanaNumero: '118-2026-10-123457', partidaRuc: '20555555555', partidaCodLocal: '0000' })
+    expect(errs(d).motivo ?? []).toEqual([])
+    const p = build(d)
+    expect(p.envio.partida_ruc).toBe('20555555555')
+    expect(p.envio.partida_cod_local).toBe('0000')
+    expect(errs({ ...d, partidaRuc: '123' }).motivo?.join(' ')).toContain('11 dígitos')
+  })
+
+  it('el manifiesto (91) y la cita portuaria (92) solo valen en zona primaria', () => {
+    const d = base('exportacion', { party: party('20555555555'), aduanaTipo: '92', aduanaEmisor: '20509076175', aduanaNumero: 'CITA-2026-0001' })
     expect(errs(d).motivo?.join(' ')).toContain('no aplica')
     expect(errs({ ...d, motivo: 'zona_primaria' }).motivo ?? []).toEqual([])
+    expect(errs({ ...d, motivo: 'zona_primaria', aduanaEmisor: '' }).motivo?.join(' ')).toContain('administrador portuario')
+    expect(errs({ ...d, motivo: 'zona_primaria' }).motivo ?? []).toEqual([])
+    expect(build({ ...d, motivo: 'zona_primaria' }).docs_relacionados).toEqual([{ tipo: '92', nro: 'CITA-2026-0001', emisor: '20509076175' }])
   })
 
   it('exportación envía DAM, indicador de traslado total y cliente del exterior', () => {
     const d = base('exportacion', {
       party: { tipo_doc: '0', num_doc: 'US-998877', rzn_social: 'Acme Inc', address: '', ubigeo: '' },
       aduanaTipo: '52',
-      aduanaNumero: '118-2026-10-654321',
+      aduanaNumero: '118-2026-40-654321',
       totalDam: true,
       m1l: true,
     })
@@ -113,7 +134,7 @@ describe('motivos del catálogo 20 en la guía remitente', () => {
     expect(p.envio.cod_traslado).toBe('09')
     expect(p.envio.ind_traslado_total_dam).toBe(true)
     expect(p.destinatario.tipo_doc).toBe('0')
-    expect(p.docs_relacionados).toEqual([{ tipo: '52', nro: '118-2026-10-654321', emisor: undefined }])
+    expect(p.docs_relacionados).toEqual([{ tipo: '52', nro: '118-2026-40-654321', emisor: undefined }])
   })
 
   it('zona primaria admite la propia empresa como destinatario; venta y consignación no', () => {

@@ -13,7 +13,8 @@ import { getTodayPeru } from '@/utils/datesPeru'
 import { SearchableSelect } from '@/components/SearchableSelect'
 import { consultaService } from '@/services/consulta.service'
 import {
-  ADUANA_DOC_TYPES,
+  aduanaTiposDe,
+  aduanaPlaceholder,
   MOTIVOS,
   MOTIVOS_ADUANA,
   MOTIVOS_DESTINATARIO_EMPRESA,
@@ -246,7 +247,7 @@ export function DespatchForm({
       // Cada motivo tiene su propia "otra parte": no arrastrar la del motivo anterior.
       party: m === d.motivo ? d.party : emptyParty(),
       comprador: m === d.motivo ? d.comprador : emptyParty(),
-      aduanaTipo: m === 'zona_primaria' ? d.aduanaTipo : d.aduanaTipo === '80' ? '50' : d.aduanaTipo,
+      aduanaTipo: m === 'zona_primaria' || d.aduanaTipo === '50' || d.aduanaTipo === '52' ? d.aduanaTipo : '50',
       totalDam: m === d.motivo ? d.totalDam : m === 'exportacion',
       destinoBranchId: null,
       partidaTouched: false,
@@ -601,7 +602,7 @@ export function DespatchForm({
           <div className="col-span-2 lg:col-span-5">
             <label className={lbl}>Documento aduanero *</label>
             <select className={inputCls} value={draft.aduanaTipo} onChange={(e) => patch({ aduanaTipo: e.target.value as DespatchDraft['aduanaTipo'] }, 'motivo')}>
-              {ADUANA_DOC_TYPES.filter((t) => draft.motivo === 'zona_primaria' || t.value !== '80').map((t) => (
+              {aduanaTiposDe(draft.motivo).map((t) => (
                 <option key={t.value} value={t.value}>
                   {t.label}
                 </option>
@@ -614,13 +615,50 @@ export function DespatchForm({
               className={inputCls}
               value={draft.aduanaNumero}
               onChange={(e) => patch({ aduanaNumero: e.target.value.toUpperCase() }, 'motivo')}
-              placeholder={ADUANA_DOC_TYPES.find((t) => t.value === draft.aduanaTipo)?.placeholder}
+              placeholder={aduanaPlaceholder(draft.aduanaTipo, draft.motivo)}
             />
           </div>
           <label className="col-span-2 lg:col-span-4 flex items-center gap-2 text-xs text-gray-700 pt-5 cursor-pointer">
             <input type="checkbox" checked={draft.totalDam} onChange={(e) => patch({ totalDam: e.target.checked }, 'motivo')} />
             Se traslada el total de la DAM/DS
           </label>
+          {draft.aduanaTipo === '92' && (
+            <div className="col-span-2 lg:col-span-5">
+              <label className={lbl}>RUC del administrador portuario *</label>
+              <input
+                className={inputCls}
+                inputMode="numeric"
+                maxLength={11}
+                value={draft.aduanaEmisor}
+                onChange={(e) => patch({ aduanaEmisor: e.target.value.replace(/\D/g, '') }, 'motivo')}
+              />
+            </div>
+          )}
+          {draft.motivo === 'importacion' && (
+            <>
+              <div className="col-span-2 lg:col-span-5">
+                <label className={lbl}>RUC del depósito o recinto de partida</label>
+                <input
+                  className={inputCls}
+                  inputMode="numeric"
+                  maxLength={11}
+                  value={draft.partidaRuc}
+                  onChange={(e) => patch({ partidaRuc: e.target.value.replace(/\D/g, '') }, 'motivo')}
+                  placeholder="RUC del depósito temporal de la DAM"
+                />
+              </div>
+              <div className="col-span-2 lg:col-span-3">
+                <label className={lbl}>Cód. establecimiento anexo</label>
+                <input
+                  className={inputCls}
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={draft.partidaCodLocal}
+                  onChange={(e) => patch({ partidaCodLocal: e.target.value.replace(/\D/g, '') }, 'motivo')}
+                />
+              </div>
+            </>
+          )}
         </div>
       )}
       {showErr('motivo') &&

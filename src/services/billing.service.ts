@@ -525,6 +525,8 @@ export interface CreateDespatchInput {
     fec_entrega_transportista?: string
     partida_ubigueo?: string
     partida_direccion?: string
+    partida_ruc?: string
+    partida_cod_local?: string
     llegada_ubigueo?: string
     llegada_direccion?: string
     peso_total: number
