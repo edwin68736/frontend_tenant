@@ -124,7 +124,7 @@ describe('motivos del catálogo 20 en la guía remitente', () => {
   it('exportación envía DAM, indicador de traslado total y cliente del exterior', () => {
     const d = base('exportacion', {
       party: { tipo_doc: '0', num_doc: 'US-998877', rzn_social: 'Acme Inc', address: '', ubigeo: '' },
-      aduanaTipo: '52',
+      aduanaTipo: '50',
       aduanaNumero: '118-2026-40-654321',
       totalDam: true,
       m1l: true,
@@ -134,7 +134,7 @@ describe('motivos del catálogo 20 en la guía remitente', () => {
     expect(p.envio.cod_traslado).toBe('09')
     expect(p.envio.ind_traslado_total_dam).toBe(true)
     expect(p.destinatario.tipo_doc).toBe('0')
-    expect(p.docs_relacionados).toEqual([{ tipo: '52', nro: '118-2026-40-654321', emisor: undefined }])
+    expect(p.docs_relacionados).toEqual([{ tipo: '50', nro: '118-2026-40-654321', emisor: undefined }])
   })
 
   it('zona primaria admite la propia empresa como destinatario; venta y consignación no', () => {

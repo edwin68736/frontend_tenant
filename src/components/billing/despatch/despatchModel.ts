@@ -67,7 +67,7 @@ export const ADUANA_DOC_TYPES: { value: AduanaTipo; label: string; placeholder: 
 export const REGIMEN_ADUANERO: Partial<Record<Motivo, string>> = { importacion: '10', exportacion: '40' }
 
 /** Tipos de documento aduanero que admite cada motivo (zona primaria admite también 91 y 92). */
-export const aduanaTiposDe = (motivo: Motivo) => ADUANA_DOC_TYPES.filter((t) => t.value !== '91' && (motivo === 'zona_primaria' || t.value === '50' || t.value === '52'))
+export const aduanaTiposDe = (motivo: Motivo) => ADUANA_DOC_TYPES.filter((t) => t.value !== '91' && (motivo === 'zona_primaria' || t.value === '50'))
 
 export const aduanaPlaceholder = (tipo: AduanaTipo, motivo: Motivo) =>
   tipo === '50' || tipo === '52' ? `118-2026-${REGIMEN_ADUANERO[motivo] ?? '10'}-123456` : ADUANA_DOC_TYPES.find((t) => t.value === tipo)?.placeholder
@@ -331,7 +331,7 @@ export function validateDraft(d: DespatchDraft, ctx: ValidationContext): Section
   if (d.kind === '09' && MOTIVOS_ADUANA.includes(d.motivo)) {
     const tipos = aduanaTiposDe(d.motivo)
     const reg = REGIMEN_ADUANERO[d.motivo]
-    if (!d.aduanaNumero.trim()) add('motivo', `Indica el número de la ${d.motivo === 'zona_primaria' ? 'DAM, DS, manifiesto o cita portuaria' : 'DAM o DS'}.`)
+    if (!d.aduanaNumero.trim()) add('motivo', `Indica el número de la ${d.motivo === 'zona_primaria' ? 'DAM, DS o cita portuaria' : 'DAM'}.`)
     else if (!tipos.some((t) => t.value === d.aduanaTipo)) add('motivo', 'Ese tipo de documento no aplica a este motivo.')
     else if (!isValidAduanaNumero(d.aduanaTipo, d.aduanaNumero)) {
       add('motivo', d.aduanaTipo === '91' || d.aduanaTipo === '92' ? 'El número del documento no es válido.' : 'El número de la DAM/DS debe tener el formato 118-2026-10-123456 (correlativo de hasta 6 dígitos, sin ceros a la izquierda).')
