@@ -514,6 +514,7 @@ export interface CreateDespatchInput {
   remitente?: { tipo_doc: string; num_doc: string; rzn_social: string; address: string; ubigeo?: string }
   /** Compra (02): el proveedor; el destinatario es la propia empresa. */
   tercero?: { tipo_doc: string; num_doc: string; rzn_social: string; address?: string; ubigeo?: string }
+  comprador?: { tipo_doc: string; num_doc: string; rzn_social: string; address?: string; ubigeo?: string }
   observacion?: string
   docs_relacionados?: Array<{ tipo: string; nro: string; emisor?: string }>
   envio: {
@@ -544,6 +545,7 @@ export interface CreateDespatchInput {
     ind_retorno_envases?: boolean
     ind_retorno_vehiculo_vacio?: boolean
     ind_transbordo?: boolean
+    ind_traslado_total_dam?: boolean
     paga_flete_remitente?: boolean
     chofer_secundario?: { tipo_doc?: string; doc: string; licencia: string; nombres?: string; apellidos?: string }
     vehiculo_secundario?: { placa: string; hab_cert?: string }

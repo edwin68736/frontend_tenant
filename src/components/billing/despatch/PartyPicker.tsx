@@ -33,6 +33,7 @@ export function PartyPicker({
   placeholder = 'Escribe un RUC, DNI o nombre',
   requireAddress,
   addressLabel = 'Dirección',
+  allowForeign,
 }: {
   value: PartyData
   onChange: (p: PartyData) => void
@@ -41,7 +42,11 @@ export function PartyPicker({
   placeholder?: string
   requireAddress?: boolean
   addressLabel?: string
+  /** Exportación: permite ingresar a mano a un cliente del exterior (sin RUC ni DNI peruanos). */
+  allowForeign?: boolean
 }) {
+  const [foreign, setForeign] = useState(false)
+  const [fDraft, setFDraft] = useState({ tipo: '0', num: '', name: '' })
   const [q, setQ] = useState('')
   const [results, setResults] = useState<Contact[]>([])
   const [loading, setLoading] = useState(false)
@@ -138,6 +143,41 @@ export function PartyPicker({
     }
   }
 
+  if (!selected && foreign) {
+    const ok = fDraft.num.trim().length >= 3 && fDraft.name.trim().length >= 2
+    return (
+      <div className="space-y-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <select className={inputCls} aria-label="Tipo de documento" value={fDraft.tipo} onChange={(e) => setFDraft({ ...fDraft, tipo: e.target.value })}>
+            <option value="0">Doc. trib. no domiciliado sin RUC</option>
+            <option value="7">Pasaporte</option>
+            <option value="4">Carnet de extranjería</option>
+            <option value="A">Cédula diplomática</option>
+            <option value="6">RUC</option>
+          </select>
+          <input className={inputCls} aria-label="Número de documento" placeholder="Número de documento" value={fDraft.num} onChange={(e) => setFDraft({ ...fDraft, num: e.target.value.toUpperCase() })} />
+          <input className={inputCls} aria-label="Nombre o razón social" placeholder="Nombre o razón social" value={fDraft.name} onChange={(e) => setFDraft({ ...fDraft, name: e.target.value })} />
+        </div>
+        <div className="flex gap-3 text-xs">
+          <button
+            type="button"
+            disabled={!ok}
+            className="font-medium text-[rgb(var(--p700))] hover:underline disabled:opacity-50"
+            onClick={() => {
+              onChange({ tipo_doc: fDraft.tipo, num_doc: fDraft.num.trim(), rzn_social: fDraft.name.trim(), address: '', ubigeo: '' })
+              setForeign(false)
+            }}
+          >
+            Usar este cliente
+          </button>
+          <button type="button" className="text-gray-500 hover:underline" onClick={() => setForeign(false)}>
+            Volver a buscar
+          </button>
+        </div>
+      </div>
+    )
+  }
+
   if (!selected) {
     return (
       <div className="space-y-2">
@@ -184,6 +224,11 @@ export function PartyPicker({
           >
             {consulting ? <Loader2 size={13} className="animate-spin" /> : <SearchCheck size={13} />}
             {digits.length === 11 ? 'Buscar este RUC en SUNAT' : 'Buscar este DNI en RENIEC'}
+          </button>
+        )}
+        {allowForeign && (
+          <button type="button" onClick={() => setForeign(true)} className="text-xs font-medium text-[rgb(var(--p700))] hover:underline">
+            Cliente del exterior: ingresar a mano
           </button>
         )}
         {q.trim().length >= 2 && !loading && results.length === 0 && !canConsult && (

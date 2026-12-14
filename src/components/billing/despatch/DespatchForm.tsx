@@ -13,7 +13,14 @@ import { getTodayPeru } from '@/utils/datesPeru'
 import { SearchableSelect } from '@/components/SearchableSelect'
 import { consultaService } from '@/services/consulta.service'
 import {
+  ADUANA_DOC_TYPES,
   MOTIVOS,
+  MOTIVOS_ADUANA,
+  MOTIVOS_DESTINATARIO_EMPRESA,
+  MOTIVOS_LLEGADA_LIBRE,
+  MOTIVOS_PARTIDA_LIBRE,
+  MOTIVOS_PROVEEDOR,
+  MOTIVOS_SIN_PARTE,
   emptyRelatedDoc,
   isValidRuc,
   splitDocNumber,
@@ -185,9 +192,17 @@ export function DespatchForm({
       if (d.kind === '31') {
         if (!d.partidaTouched) partida = { address: d.party.address, ubigeo: d.party.ubigeo, branchId: null }
         if (!d.llegadaTouched) llegada = { address: d.receiver.address, ubigeo: d.receiver.ubigeo, branchId: null }
-      } else if (d.motivo === 'compra') {
+      } else if (MOTIVOS_PROVEEDOR.includes(d.motivo)) {
         if (!d.partidaTouched) partida = { address: d.party.address, ubigeo: d.party.ubigeo, branchId: null }
         if (!d.llegadaTouched) llegada = mine
+      } else if (MOTIVOS_PARTIDA_LIBRE.includes(d.motivo)) {
+        // Importación: sale del recinto aduanero (se escribe) y llega a mi local.
+        if (!d.partidaTouched) partida = emptyPlace()
+        if (!d.llegadaTouched) llegada = mine
+      } else if (MOTIVOS_LLEGADA_LIBRE.includes(d.motivo)) {
+        // Exportación, zona primaria e itinerante: sale de mi local y el destino se escribe.
+        if (!d.partidaTouched) partida = mine
+        if (!d.llegadaTouched) llegada = emptyPlace()
       } else if (d.motivo === 'traslado') {
         if (!d.partidaTouched) partida = mine
         if (!d.llegadaTouched) llegada = d.destinoBranchId ? placeOfBranch(d.destinoBranchId) : emptyPlace()
@@ -230,6 +245,9 @@ export function DespatchForm({
       motivo: m,
       // Cada motivo tiene su propia "otra parte": no arrastrar la del motivo anterior.
       party: m === d.motivo ? d.party : emptyParty(),
+      comprador: m === d.motivo ? d.comprador : emptyParty(),
+      aduanaTipo: m === 'zona_primaria' ? d.aduanaTipo : d.aduanaTipo === '80' ? '50' : d.aduanaTipo,
+      totalDam: m === d.motivo ? d.totalDam : m === 'exportacion',
       destinoBranchId: null,
       partidaTouched: false,
       llegadaTouched: false,
@@ -401,7 +419,7 @@ export function DespatchForm({
           <button type="button" onClick={() => chooseKind('09')} className="text-left rounded-2xl border border-gray-200 bg-white p-5 hover:border-[rgb(var(--p400))] hover:shadow-sm transition">
             <PackageOpen size={26} className="text-[rgb(var(--p600))]" />
             <p className="mt-3 font-semibold text-gray-900">Yo envío mis mercaderías</p>
-            <p className="text-sm text-gray-500 mt-1">Ventas, traslados entre mis locales, compras, devoluciones. Guía de remisión remitente.</p>
+            <p className="text-sm text-gray-500 mt-1">Ventas, traslados, compras, devoluciones, importación, exportación y más. Guía de remisión remitente.</p>
           </button>
           <button type="button" onClick={() => chooseKind('31')} className="text-left rounded-2xl border border-gray-200 bg-white p-5 hover:border-[rgb(var(--p400))] hover:shadow-sm transition">
             <Truck size={26} className="text-[rgb(var(--p600))]" />
@@ -417,12 +435,20 @@ export function DespatchForm({
   const sourceLocked = draft.sourceSaleId != null
   const publico = is09 && draft.transporte === 'empresa'
   const partyType: 'customer' | 'supplier' | '' =
-    draft.motivo === 'compra' || (draft.motivo === 'devolucion' && draft.devolucionHacia === 'proveedor') ? 'supplier' : draft.motivo === 'otros' ? '' : 'customer'
+    MOTIVOS_PROVEEDOR.includes(draft.motivo) || (draft.motivo === 'devolucion' && draft.devolucionHacia === 'proveedor') ? 'supplier' : draft.motivo === 'otros' ? '' : 'customer'
   const lbl = 'block text-xs font-medium text-gray-600 mb-1'
   const fromBranchName = branchById(draft.branchId)?.name ?? ''
   const branchOptions = branchRows.filter((b) => b.active !== false)
-  const partidaTitle = is09 ? (draft.motivo === 'compra' ? 'Punto de partida (proveedor)' : 'Punto de partida') : 'Punto de partida (remitente)'
-  const llegadaTitle = is09 ? (draft.motivo === 'compra' ? 'Punto de llegada (mi local)' : 'Punto de llegada') : 'Punto de llegada (destinatario)'
+  const proveedor = MOTIVOS_PROVEEDOR.includes(draft.motivo)
+  const partidaLibre = MOTIVOS_PARTIDA_LIBRE.includes(draft.motivo)
+  const llegadaLibre = MOTIVOS_LLEGADA_LIBRE.includes(draft.motivo)
+  const llegadaTitleLibre: Record<string, string> = {
+    exportacion: 'Punto de llegada (puerto, aeropuerto o recinto aduanero)',
+    zona_primaria: 'Punto de llegada (zona primaria)',
+    itinerante: 'Punto de llegada',
+  }
+  const partidaTitle = is09 ? (proveedor ? 'Punto de partida (proveedor)' : partidaLibre ? 'Punto de partida (recinto aduanero)' : 'Punto de partida') : 'Punto de partida (remitente)'
+  const llegadaTitle = is09 ? (proveedor || partidaLibre ? 'Punto de llegada (mi local)' : (llegadaTitleLibre[draft.motivo] ?? 'Punto de llegada')) : 'Punto de llegada (destinatario)'
 
   const summary = [
     is09 ? (MOTIVOS.find((m) => m.id === draft.motivo)?.title ?? '') : 'Transporte de carga',
@@ -556,7 +582,7 @@ export function DespatchForm({
             <label className={lbl}>Motivo de traslado *</label>
             <select className={inputCls} value={draft.motivo} onChange={(e) => chooseMotivo(e.target.value as DespatchDraft['motivo'])}>
               {MOTIVOS.map((m) => (
-                <option key={m.id} value={m.id} disabled={sourceLocked && (m.id === 'traslado' || m.id === 'compra')}>
+                <option key={m.id} value={m.id} disabled={sourceLocked && MOTIVOS_DESTINATARIO_EMPRESA.includes(m.id)}>
                   {m.title}
                 </option>
               ))}
@@ -570,6 +596,33 @@ export function DespatchForm({
           </div>
         )}
       </div>
+      {is09 && MOTIVOS_ADUANA.includes(draft.motivo) && (
+        <div className="grid grid-cols-2 lg:grid-cols-12 gap-3" data-sec="aduana">
+          <div className="col-span-2 lg:col-span-5">
+            <label className={lbl}>Documento aduanero *</label>
+            <select className={inputCls} value={draft.aduanaTipo} onChange={(e) => patch({ aduanaTipo: e.target.value as DespatchDraft['aduanaTipo'] }, 'motivo')}>
+              {ADUANA_DOC_TYPES.filter((t) => draft.motivo === 'zona_primaria' || t.value !== '80').map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="col-span-2 lg:col-span-3">
+            <label className={lbl}>Número *</label>
+            <input
+              className={inputCls}
+              value={draft.aduanaNumero}
+              onChange={(e) => patch({ aduanaNumero: e.target.value.toUpperCase() }, 'motivo')}
+              placeholder={ADUANA_DOC_TYPES.find((t) => t.value === draft.aduanaTipo)?.placeholder}
+            />
+          </div>
+          <label className="col-span-2 lg:col-span-4 flex items-center gap-2 text-xs text-gray-700 pt-5 cursor-pointer">
+            <input type="checkbox" checked={draft.totalDam} onChange={(e) => patch({ totalDam: e.target.checked }, 'motivo')} />
+            Se traslada el total de la DAM/DS
+          </label>
+        </div>
+      )}
       {showErr('motivo') &&
         errors.motivo?.map((e, i) => (
           <p key={i} className="text-xs text-red-600">
@@ -593,6 +646,14 @@ export function DespatchForm({
                 />
                 <p className="text-[11px] text-gray-400 mt-1">El destinatario es tu propia empresa.</p>
               </div>
+            ) : MOTIVOS_SIN_PARTE.includes(draft.motivo) ? (
+              <div className="col-span-2 lg:col-span-8">
+                <p className="text-sm text-gray-700">
+                  {draft.motivo === 'importacion'
+                    ? 'El destinatario es tu propia empresa (importador). Indica abajo el recinto aduanero de donde sale la mercadería.'
+                    : 'El destinatario es tu propia empresa. Indica abajo el punto de llegada.'}
+                </p>
+              </div>
             ) : (
               <div className="col-span-2 lg:col-span-8">
                 <div className="flex items-center justify-between mb-1">
@@ -614,8 +675,22 @@ export function DespatchForm({
                   onChange={(p) => patch({ party: p, partidaTouched: false, llegadaTouched: false }, 'party')}
                   contactType={partyType}
                   companyRuc={company.ruc}
-                  requireAddress={draft.motivo === 'compra'}
+                  requireAddress={proveedor}
+                  allowForeign={draft.motivo === 'exportacion'}
                   addressLabel="Dirección"
+                  placeholder="Buscar por RUC, DNI o nombre"
+                />
+              </div>
+            )}
+            {draft.motivo === 'venta_terceros' && (
+              <div className="col-span-2 lg:col-span-8">
+                <label className="text-xs font-medium text-gray-600 mb-1 block">Comprador (quien compró) *</label>
+                <PartyPicker
+                  key="comprador"
+                  value={draft.comprador}
+                  onChange={(p) => patch({ comprador: p }, 'party')}
+                  contactType="customer"
+                  companyRuc={company.ruc}
                   placeholder="Buscar por RUC, DNI o nombre"
                 />
               </div>
@@ -663,12 +738,12 @@ export function DespatchForm({
         <div data-sec="route" className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           <PlaceCard
             title={partidaTitle}
-            caption={is09 ? (draft.motivo === 'compra' ? draft.party.rzn_social : fromBranchName) : draft.party.rzn_social}
+            caption={is09 ? (proveedor ? draft.party.rzn_social : partidaLibre ? '' : fromBranchName) : draft.party.rzn_social}
             place={draft.partida}
-            branches={is09 && draft.motivo !== 'compra' ? branchRows.filter((b) => b.id === draft.branchId) : undefined}
+            branches={is09 && !proveedor && !partidaLibre ? branchRows.filter((b) => b.id === draft.branchId) : undefined}
             onChange={(p) => {
               const next: Partial<DespatchDraft> = { partida: p, partidaTouched: true }
-              if (is09 && draft.motivo !== 'compra' && p.branchId) next.branchId = p.branchId
+              if (is09 && !proveedor && !partidaLibre && p.branchId) next.branchId = p.branchId
               patch(next, 'route')
             }}
           />
@@ -676,16 +751,18 @@ export function DespatchForm({
             title={llegadaTitle}
             caption={
               is09
-                ? draft.motivo === 'compra'
+                ? proveedor || partidaLibre
                   ? fromBranchName
                   : draft.motivo === 'traslado'
                     ? (branchById(draft.destinoBranchId)?.name ?? '')
-                    : draft.party.rzn_social
+                    : llegadaLibre
+                      ? ''
+                      : draft.party.rzn_social
                 : draft.receiver.rzn_social
             }
             place={draft.llegada}
             branches={
-              is09 && draft.motivo === 'compra'
+              is09 && (proveedor || partidaLibre)
                 ? branchRows.filter((b) => b.id === draft.branchId)
                 : is09 && draft.motivo === 'traslado'
                   ? branchRows
@@ -694,7 +771,7 @@ export function DespatchForm({
             lockedBranchId={is09 && draft.motivo === 'traslado' ? draft.branchId : undefined}
             onChange={(p) => {
               const next: Partial<DespatchDraft> = { llegada: p, llegadaTouched: true }
-              if (is09 && draft.motivo === 'compra' && p.branchId) next.branchId = p.branchId
+              if (is09 && (proveedor || partidaLibre) && p.branchId) next.branchId = p.branchId
               if (is09 && draft.motivo === 'traslado' && p.branchId) next.destinoBranchId = p.branchId
               patch(next, 'route')
             }}

@@ -7,14 +7,57 @@ import { getTodayPeru } from '@/utils/datesPeru'
 export type GreKind = '09' | '31'
 
 /** Motivos en lenguaje de negocio. El código del catálogo 20 nunca se muestra al usuario. */
-export type Motivo = 'venta' | 'traslado' | 'compra' | 'devolucion' | 'otros'
+export type Motivo =
+  | 'venta'
+  | 'compra'
+  | 'venta_terceros'
+  | 'traslado'
+  | 'consignacion'
+  | 'devolucion'
+  | 'recojo'
+  | 'importacion'
+  | 'exportacion'
+  | 'otros'
+  | 'confirmacion'
+  | 'transformacion'
+  | 'itinerante'
+  | 'zona_primaria'
 
 export const MOTIVOS: { id: Motivo; code: string; title: string; hint: string }[] = [
   { id: 'venta', code: '01', title: 'Venta', hint: 'Entrego mercadería a un cliente' },
-  { id: 'traslado', code: '04', title: 'Traslado entre establecimientos de la misma empresa', hint: 'Muevo mercadería a otra sucursal' },
   { id: 'compra', code: '02', title: 'Compra', hint: 'Recojo lo que me vende un proveedor' },
+  { id: 'venta_terceros', code: '03', title: 'Venta con entrega a terceros', hint: 'Vendo a un comprador y entrego a otra persona' },
+  { id: 'traslado', code: '04', title: 'Traslado entre establecimientos de la misma empresa', hint: 'Muevo mercadería a otra sucursal' },
+  { id: 'consignacion', code: '05', title: 'Consignación', hint: 'Dejo mercadería en consignación a un tercero' },
   { id: 'devolucion', code: '06', title: 'Devolución', hint: 'Devuelvo mercadería a un cliente o proveedor' },
+  { id: 'recojo', code: '07', title: 'Recojo de bienes transformados', hint: 'Recojo mis bienes ya transformados por un tercero' },
+  { id: 'importacion', code: '08', title: 'Importación', hint: 'Traslado mercadería importada a mi local' },
+  { id: 'exportacion', code: '09', title: 'Exportación', hint: 'Envío mercadería a un cliente del exterior' },
   { id: 'otros', code: '13', title: 'Otros', hint: 'Cualquier otro traslado (lo describo)' },
+  { id: 'confirmacion', code: '14', title: 'Venta sujeta a confirmación del comprador', hint: 'La venta se confirma cuando el comprador recibe' },
+  { id: 'transformacion', code: '17', title: 'Traslado de bienes para transformación', hint: 'Envío mis bienes a un tercero para transformarlos' },
+  { id: 'itinerante', code: '18', title: 'Traslado emisor itinerante CP', hint: 'Vendedor ambulante con comprobante de pago' },
+  { id: 'zona_primaria', code: '19', title: 'Traslado a zona primaria', hint: 'Llevo mercadería a puerto, aeropuerto o almacén aduanero' },
+]
+
+/** El destinatario es la propia empresa (se fija solo, no se elige a nadie). */
+export const MOTIVOS_DESTINATARIO_EMPRESA: Motivo[] = ['traslado', 'compra', 'recojo', 'importacion', 'itinerante']
+/** La «otra parte» es el proveedor del que se recoge la mercadería (viaja como tercero). */
+export const MOTIVOS_PROVEEDOR: Motivo[] = ['compra', 'recojo']
+/** No hay nadie que elegir en «Destinatario»: traslado entre sucursales, importación e itinerante. */
+export const MOTIVOS_SIN_PARTE: Motivo[] = ['traslado', 'importacion', 'itinerante']
+/** Exigen DAM / DS (zona primaria admite también manifiesto de carga). */
+export const MOTIVOS_ADUANA: Motivo[] = ['importacion', 'exportacion', 'zona_primaria']
+/** El punto de partida / llegada no es el de la sucursal ni el de la parte: se escribe a mano. */
+export const MOTIVOS_PARTIDA_LIBRE: Motivo[] = ['importacion']
+export const MOTIVOS_LLEGADA_LIBRE: Motivo[] = ['exportacion', 'zona_primaria', 'itinerante']
+/** Motivos en que la propia empresa puede figurar como destinatario aunque se elija a mano. */
+export const MOTIVOS_PERMITEN_EMPRESA: Motivo[] = ['otros', 'zona_primaria']
+
+export const ADUANA_DOC_TYPES: { value: '50' | '52' | '80'; label: string; placeholder: string }[] = [
+  { value: '50', label: 'DAM (Declaración Aduanera de Mercancías)', placeholder: '118-2026-10-123456' },
+  { value: '52', label: 'DS (Declaración Simplificada)', placeholder: '118-2026-10-123456' },
+  { value: '80', label: 'Manifiesto de carga', placeholder: '118-2026-123456' },
 ]
 
 export interface PartyData {
@@ -99,6 +142,13 @@ export interface DespatchDraft {
   party: PartyData
   /** 31: destinatario. */
   receiver: PartyData
+  /** Venta con entrega a terceros: quien compró (el destinatario es quien recibe). */
+  comprador: PartyData
+  /** Importación, exportación y zona primaria: DAM / DS / manifiesto de carga. */
+  aduanaTipo: '50' | '52' | '80'
+  aduanaNumero: string
+  /** La DAM/DS se traslada completa. */
+  totalDam: boolean
   /** Traslado entre locales: sucursal de destino. */
   destinoBranchId: number | null
   partida: Place
@@ -143,6 +193,10 @@ export function emptyDraft(kind: GreKind, branchId: number): DespatchDraft {
     devolucionHacia: 'cliente',
     party: emptyParty(),
     receiver: emptyParty(),
+    comprador: emptyParty(),
+    aduanaTipo: '50',
+    aduanaNumero: '',
+    totalDam: false,
     destinoBranchId: null,
     partida: emptyPlace(),
     llegada: emptyPlace(),
@@ -199,8 +253,8 @@ export function splitDriverName(full: string): { nombres: string; apellidos: str
 
 export const norm = (s: string) => s.trim().toUpperCase().replace(/\s+/g, ' ')
 
-/** El destinatario es la propia empresa (traslado entre locales y compra). */
-export const partyIsCompany = (d: DespatchDraft) => d.kind === '09' && (d.motivo === 'traslado' || d.motivo === 'compra')
+/** El destinatario es la propia empresa (traslado entre locales, compra, recojo, importación e itinerante). */
+export const partyIsCompany = (d: DespatchDraft) => d.kind === '09' && MOTIVOS_DESTINATARIO_EMPRESA.includes(d.motivo)
 
 /** Qué rol cumple la "otra parte" y cómo se llama en pantalla. */
 export function partyRoleLabel(d: DespatchDraft): string {
@@ -208,14 +262,30 @@ export function partyRoleLabel(d: DespatchDraft): string {
   switch (d.motivo) {
     case 'compra':
       return 'Proveedor'
+    case 'recojo':
+      return 'Proveedor que transformó los bienes'
     case 'devolucion':
       return d.devolucionHacia === 'proveedor' ? 'Proveedor al que devuelves' : 'Cliente al que devuelves'
+    case 'venta_terceros':
+      return 'Destinatario (quien recibe)'
+    case 'consignacion':
+      return 'Consignatario'
+    case 'transformacion':
+      return 'Quien transforma los bienes'
+    case 'exportacion':
+      return 'Cliente del exterior'
+    case 'zona_primaria':
+      return 'Destinatario (operador o consignatario)'
     case 'otros':
       return 'Destinatario'
     default:
       return 'Cliente'
   }
 }
+
+/** DAM/DS: 3-4-2-6 dígitos. El manifiesto de carga es más libre. */
+export const isValidAduanaNumero = (tipo: string, n: string) =>
+  tipo === '80' ? /^[0-9A-Z][0-9A-Z-]{4,29}$/i.test(n.trim()) : /^\d{3}-\d{4}-\d{2}-\d{6}$/.test(n.trim())
 
 /**
  * Valida cada sección con mensajes en lenguaje de negocio. Devuelve solo las secciones con
@@ -232,6 +302,14 @@ export function validateDraft(d: DespatchDraft, ctx: ValidationContext): Section
   if (d.kind === '09' && d.needsSource && !d.sourceSaleId) add('motivo', 'Selecciona la factura o boleta de origen.')
   if (d.kind === '09' && d.motivo === 'otros' && !d.otrosDescripcion.trim()) {
     add('motivo', 'Cuéntanos brevemente el motivo del traslado.')
+  }
+  if (d.kind === '09' && MOTIVOS_ADUANA.includes(d.motivo)) {
+    const tipos = ADUANA_DOC_TYPES.filter((t) => d.motivo === 'zona_primaria' || t.value !== '80')
+    if (!d.aduanaNumero.trim()) add('motivo', `Indica el número de la ${d.motivo === 'zona_primaria' ? 'DAM, DS o manifiesto de carga' : 'DAM o DS'}.`)
+    else if (!tipos.some((t) => t.value === d.aduanaTipo)) add('motivo', 'Ese tipo de documento no aplica a este motivo.')
+    else if (!isValidAduanaNumero(d.aduanaTipo, d.aduanaNumero)) {
+      add('motivo', d.aduanaTipo === '80' ? 'El número del manifiesto de carga no es válido.' : 'El número de la DAM/DS debe tener el formato 118-2026-10-123456.')
+    }
   }
 
   // Documentos relacionados: formato (no existencia). Si una fila se empieza, debe completarse.
@@ -252,11 +330,21 @@ export function validateDraft(d: DespatchDraft, ctx: ValidationContext): Section
     if (d.motivo === 'traslado') {
       if (!d.destinoBranchId) add('party', 'Elige a qué sucursal envías la mercadería.')
       else if (d.destinoBranchId === d.branchId) add('party', 'La sucursal de destino debe ser distinta de la que envía.')
+    } else if (MOTIVOS_SIN_PARTE.includes(d.motivo)) {
+      // importación e itinerante: el destinatario es la propia empresa, no hay a quién elegir.
     } else {
       if (!d.party.num_doc.trim() || !d.party.rzn_social.trim()) {
         add('party', `Busca al ${partyRoleLabel(d).toLowerCase()} por RUC o DNI.`)
-      } else if (d.motivo !== 'otros' && ruc && cleanDoc(d.party.num_doc) === ruc) {
+      } else if (!MOTIVOS_PERMITEN_EMPRESA.includes(d.motivo) && !MOTIVOS_PROVEEDOR.includes(d.motivo) && ruc && cleanDoc(d.party.num_doc) === ruc) {
         add('party', 'No puedes enviarte a tu propia empresa con este motivo; usa «Traslado entre establecimientos» u «Otros».')
+      } else if (MOTIVOS_PROVEEDOR.includes(d.motivo) && ruc && cleanDoc(d.party.num_doc) === ruc) {
+        add('party', 'El proveedor no puede ser tu propia empresa.')
+      }
+    }
+    if (d.motivo === 'venta_terceros') {
+      if (!d.comprador.num_doc.trim() || !d.comprador.rzn_social.trim()) add('party', 'Busca al comprador por RUC o DNI.')
+      else if (cleanDoc(d.comprador.num_doc) === cleanDoc(d.party.num_doc)) {
+        add('party', 'El comprador debe ser distinto de quien recibe la mercadería; si son la misma persona usa «Venta».')
       }
     }
   } else {
@@ -268,7 +356,7 @@ export function validateDraft(d: DespatchDraft, ctx: ValidationContext): Section
 
   // Ruta
   if (!d.partida.address.trim() || !d.partida.ubigeo.trim()) {
-    add('route', d.kind === '31' || d.motivo === 'compra' ? 'Indica dónde se recoge la mercadería (dirección y distrito).' : 'Indica desde dónde sale la mercadería (dirección y distrito).')
+    add('route', d.kind === '31' || MOTIVOS_PROVEEDOR.includes(d.motivo) ? 'Indica dónde se recoge la mercadería (dirección y distrito).' : 'Indica desde dónde sale la mercadería (dirección y distrito).')
   }
   if (!d.llegada.address.trim() || !d.llegada.ubigeo.trim()) {
     add('route', 'Indica a dónde llega la mercadería (dirección y distrito).')
@@ -356,6 +444,7 @@ export function buildPayload(
     num_bultos: bultos,
   }
   if (d.kind === '09' && d.motivo === 'traslado') envio.des_traslado = 'Traslado entre establecimientos'
+  if (d.kind === '09' && MOTIVOS_ADUANA.includes(d.motivo) && d.totalDam) envio.ind_traslado_total_dam = true
 
   if (privado && !sinVehiculo && driver && vehicle) {
     const { nombres, apellidos } = splitDriverName(driver.full_name)
@@ -411,7 +500,8 @@ export function buildPayload(
     observacion: d.observacion.trim() || undefined,
   }
   if (d.kind === '31') payload.remitente = toParty(d.party)
-  if (d.kind === '09' && d.motivo === 'compra') payload.tercero = toParty(d.party)
+  if (d.kind === '09' && MOTIVOS_PROVEEDOR.includes(d.motivo)) payload.tercero = toParty(d.party)
+  if (d.kind === '09' && d.motivo === 'venta_terceros') payload.comprador = toParty(d.comprador)
 
   const seen = new Set<string>()
   const docs: NonNullable<CreateDespatchInput['docs_relacionados']> = []
@@ -423,6 +513,9 @@ export function buildPayload(
     if (seen.has(key)) continue
     seen.add(key)
     docs.push({ tipo: x.tipo, nro, emisor: emisor || undefined })
+  }
+  if (d.kind === '09' && MOTIVOS_ADUANA.includes(d.motivo) && d.aduanaNumero.trim()) {
+    docs.unshift({ tipo: d.aduanaTipo, nro: d.aduanaNumero.trim().toUpperCase() })
   }
   if (docs.length) payload.docs_relacionados = docs
   return payload
