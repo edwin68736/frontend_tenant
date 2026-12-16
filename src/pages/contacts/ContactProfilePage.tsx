@@ -236,6 +236,7 @@ function SummaryTab({ profile, activity, onGoDebts }: { profile: ContactProfile;
           </Kpi>
         </div>
       )}
+      {d && <CreditCard profile={profile} />}
       {d && (d.rate_missing_count > 0 || d.rate_estimated_count > 0) && (
         <p className="text-xs text-amber-700">Algunos documentos en USD no guardaron tipo de cambio: el equivalente en soles es referencial.</p>
       )}
@@ -264,6 +265,38 @@ function SummaryTab({ profile, activity, onGoDebts }: { profile: ContactProfile;
           <Wallet size={14} /> Ver detalle de la deuda
         </button>
       )}
+    </div>
+  )
+}
+
+function CreditCard({ profile }: { profile: ContactProfile }) {
+  const c = profile.contact
+  const limit = c.credit_limit ?? 0
+  const days = c.credit_days ?? 0
+  const block = !!c.credit_block_overdue
+  if (limit <= 0 && days <= 0 && !block) return null
+  const used = profile.debt?.total_due_pen ?? 0
+  const avail = Math.max(0, limit - used)
+  const pct = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0
+  return (
+    <div className="bg-white rounded-xl border border-gray-200 p-4 text-sm">
+      <h3 className="font-semibold text-gray-800 mb-2 text-sm">Crédito</h3>
+      {limit > 0 && (
+        <>
+          <div className="flex justify-between text-gray-600">
+            <span>Usado {formatSaleMoney(used, 'PEN')} de {formatSaleMoney(limit, 'PEN')}</span>
+            <span className={used > limit ? 'text-red-600 font-semibold' : ''}>Disponible {formatSaleMoney(avail, 'PEN')}</span>
+          </div>
+          <div className="mt-1 h-2 rounded-full bg-gray-100 overflow-hidden">
+            <div className={`h-full ${pct >= 100 ? 'bg-red-500' : pct >= 80 ? 'bg-amber-500' : 'bg-green-500'}`} style={{ width: `${pct}%` }} />
+          </div>
+          {profile.branch_id !== 0 && <p className="mt-1 text-xs text-gray-400">«Usado» es solo de esta sucursal; el límite se controla con la deuda de todas.</p>}
+        </>
+      )}
+      <p className="mt-2 text-xs text-gray-500">
+        {days > 0 ? `Plazo habitual: ${days} días. ` : ''}
+        {block ? 'No se le vende a crédito mientras tenga deuda vencida.' : ''}
+      </p>
     </div>
   )
 }

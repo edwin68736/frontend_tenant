@@ -55,6 +55,9 @@ export interface Contact {
   es_buen_contribuyente?: boolean
   /** «Cliente por defecto (Varios)»: no tiene perfil de compras/deuda. */
   is_default_walkin?: boolean
+  credit_limit?: number
+  credit_days?: number
+  credit_block_overdue?: boolean
   active: boolean
 }
 
@@ -84,6 +87,10 @@ export interface CreateContactInput {
   es_agente_de_percepcion?: boolean
   es_agente_de_percepcion_combustible?: boolean
   es_buen_contribuyente?: boolean
+  /** Política de crédito (solo clientes). Omitidos = no se cambian. credit_limit en SOLES, 0 = sin límite. */
+  credit_limit?: number
+  credit_days?: number
+  credit_block_overdue?: boolean
 }
 
 export type ContactBulkImportResult = {

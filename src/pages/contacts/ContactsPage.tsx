@@ -65,6 +65,9 @@ const empty = (type: ContactListType): CreateContactInput => ({
   es_agente_de_percepcion: false,
   es_agente_de_percepcion_combustible: false,
   es_buen_contribuyente: false,
+  credit_limit: 0,
+  credit_days: 0,
+  credit_block_overdue: false,
 })
 
 export default function ContactsPage() {
@@ -278,6 +281,9 @@ export function ContactsContent({ contactType, pageTitle, pageSubtitle }: Contac
       es_agente_de_percepcion: c.es_agente_de_percepcion ?? false,
       es_agente_de_percepcion_combustible: c.es_agente_de_percepcion_combustible ?? false,
       es_buen_contribuyente: c.es_buen_contribuyente ?? false,
+      credit_limit: c.credit_limit ?? 0,
+      credit_days: c.credit_days ?? 0,
+      credit_block_overdue: c.credit_block_overdue ?? false,
     })
     setUbigeo({ regionId: ids.regionId, provinciaId: ids.provinciaId, distritoId: ids.distritoId })
     setShowForm(true)
@@ -341,6 +347,12 @@ export function ContactsContent({ contactType, pageTitle, pageSubtitle }: Contac
         delete payload.es_agente_de_percepcion
         delete payload.es_agente_de_percepcion_combustible
         delete payload.es_buen_contribuyente
+      }
+      // La política de crédito es del cliente: un proveedor no la envía (el servidor la deja como estaba).
+      if (form.type === 'supplier') {
+        delete payload.credit_limit
+        delete payload.credit_days
+        delete payload.credit_block_overdue
       }
       if (showExtraTab) {
         payload.contact_persons = buildContactPersonsPayload()
@@ -775,6 +787,47 @@ export function ContactsContent({ contactType, pageTitle, pageSubtitle }: Contac
                 <span className="text-sm text-gray-700">Agente de retención</span>
               </label>
             )}
+          </div>
+        )}
+
+
+        {(modalTab === 'general' || !showExtraTab) && form.type !== 'supplier' && (
+          <div className="mt-3 rounded-xl border border-gray-200 p-3 space-y-2">
+            <p className="text-sm font-semibold text-gray-700">Crédito del cliente</p>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="text-xs text-gray-500">
+                Límite de crédito (S/) — 0 = sin límite
+                <input
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={form.credit_limit ?? 0}
+                  onChange={(e) => setForm((f) => ({ ...f, credit_limit: Math.max(0, Number(e.target.value) || 0) }))}
+                  className="mt-1 w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-800"
+                />
+              </label>
+              <label className="text-xs text-gray-500">
+                Plazo habitual (días)
+                <input
+                  type="number"
+                  min={0}
+                  max={365}
+                  step="1"
+                  value={form.credit_days ?? 0}
+                  onChange={(e) => setForm((f) => ({ ...f, credit_days: Math.min(365, Math.max(0, Math.floor(Number(e.target.value) || 0))) }))}
+                  className="mt-1 w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-800"
+                />
+              </label>
+            </div>
+            <label className="flex items-center gap-2 text-sm text-gray-700">
+              <input
+                type="checkbox"
+                checked={!!form.credit_block_overdue}
+                onChange={(e) => setForm((f) => ({ ...f, credit_block_overdue: e.target.checked }))}
+              />
+              No vender a crédito si tiene deuda vencida
+            </label>
+            <p className="text-xs text-gray-400">Aplica a ventas nuevas a crédito; la deuda que ya tiene no cambia. La deuda se cuenta en todas las sucursales.</p>
           </div>
         )}
 
