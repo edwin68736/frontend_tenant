@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import WriteOnly from '@/components/branch/WriteOnly'
+import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Plus, Pencil, Trash2, Search, ToggleLeft, ToggleRight, Eye, Users, FileSpreadsheet } from 'lucide-react'
+import { Plus, Pencil, Trash2, Search, ToggleLeft, ToggleRight, Eye, Users, FileSpreadsheet, UserRound } from 'lucide-react'
 import {
   contactsService,
   type Contact,
@@ -80,6 +81,7 @@ export default function ContactsPage() {
 
 export function ContactsContent({ contactType, pageTitle, pageSubtitle }: ContactsListConfig) {
   const { hasPermission } = useAuth()
+  const navigate = useNavigate()
   // Clientes y proveedores tienen permisos propios (customers.* / suppliers.*) sobre la misma tabla.
   const permModule = contactType === 'supplier' ? 'suppliers' : 'customers'
   const canCreate = hasPermission(`${permModule}.create`)
@@ -555,6 +557,16 @@ export function ContactsContent({ contactType, pageTitle, pageSubtitle }: Contac
                     >
                       <Eye size={14} />
                     </button>
+                    {contactType !== 'supplier' && !c.is_default_walkin && (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/contacts/${c.id}`)}
+                        className="p-1.5 rounded-lg bg-indigo-100 text-indigo-700 hover:bg-indigo-200"
+                        title="Ver perfil (compras y deudas)"
+                      >
+                        <UserRound size={14} />
+                      </button>
+                    )}
                     {canMutate(c, 'edit') && (
                       <button
                         type="button"

@@ -53,6 +53,8 @@ export interface Contact {
   es_agente_de_percepcion?: boolean
   es_agente_de_percepcion_combustible?: boolean
   es_buen_contribuyente?: boolean
+  /** «Cliente por defecto (Varios)»: no tiene perfil de compras/deuda. */
+  is_default_walkin?: boolean
   active: boolean
 }
 
@@ -90,7 +92,61 @@ export type ContactBulkImportResult = {
   failed: { row: number; name: string; error: string }[]
 }
 
+export interface ProfileCurrencyPurchases {
+  currency: string
+  count: number
+  total: number
+  avg_ticket: number
+  credit_notes: number
+  net: number
+}
+
+export interface ProfilePurchaseRef {
+  sale_id: number
+  number: string
+  doc_type: string
+  date: string
+  total: number
+  currency: string
+}
+
+export interface ContactProfileDebtCurrency {
+  currency: string
+  direct_due: number
+  overdue: number
+  count_open: number
+  count_overdue: number
+}
+
+/** Respuesta de GET /api/contacts/:id/profile. `purchases` / `debt` solo vienen si el usuario tiene el permiso de esa sección. */
+export interface ContactProfile {
+  contact: Contact
+  access: { sales: boolean; receivables: boolean; collect: boolean }
+  /** Sucursal con la que se calcularon compras y deuda (0 = todas). */
+  branch_id: number
+  is_walkin: boolean
+  purchases?: {
+    by_currency: ProfileCurrencyPurchases[]
+    first?: ProfilePurchaseRef
+    last?: ProfilePurchaseRef
+  }
+  debt?: {
+    by_currency: ContactProfileDebtCurrency[]
+    total_due_pen: number
+    spot_pending: number
+    next_due_date?: string
+    max_days_overdue: number
+    rate_missing_count: number
+    rate_estimated_count: number
+  }
+}
+
 export const contactsService = {
+  profile: (id: number, branchId?: number) =>
+    api
+      .get<{ data: ContactProfile }>(`/api/contacts/${id}/profile`, { params: branchId !== undefined ? { branch_id: branchId } : undefined })
+      .then((r) => r.data.data),
+
   /** Alta masiva desde Excel. Si el documento ya existe, actualiza en vez de duplicar. */
   bulkImport: (items: unknown[]) =>
     api

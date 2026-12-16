@@ -22,6 +22,7 @@ const CategoriesPage = lazy(() => import('@/pages/products/CategoriesPage'))
 const BrandsPage = lazy(() => import('@/pages/products/BrandsPage'))
 const UnitsPage = lazy(() => import('@/pages/products/UnitsPage'))
 const ContactsPage = lazy(() => import('@/pages/contacts/ContactsPage'))
+const ContactProfilePage = lazy(() => import('@/pages/contacts/ContactProfilePage'))
 const SalesPage = lazy(() => import('@/pages/sales/SalesPage'))
 const SalesRegisterLegacyRedirect = lazy(() => import('@/pages/sales/SalesRegisterLegacyRedirect'))
 const NotaVentaRegisterPage = lazy(() => import('@/pages/sales/NotaVentaRegisterPage'))
@@ -207,6 +208,7 @@ function AppRoutes() {
         <Route path="products/categories" element={<Lazy><Protected perm="products.view"><CategoriesPage /></Protected></Lazy>} />
         <Route path="products/brands" element={<Lazy><Protected perm="products.view"><BrandsPage /></Protected></Lazy>} />
         <Route path="products/units" element={<Lazy><Protected perm="products.view"><UnitsPage /></Protected></Lazy>} />
+        <Route path="contacts/:id" element={<Lazy><Protected perm="customers.view"><ContactProfilePage /></Protected></Lazy>} />
         <Route path="contacts" element={<Lazy><Protected perm="customers.view"><ContactsPage /></Protected></Lazy>} />
         <Route path="inventory" element={<Lazy><Protected perm="inventory.view"><InventoryPage /></Protected></Lazy>} />
         <Route path="inventory/services" element={<Navigate to="/products/services" replace />} />
