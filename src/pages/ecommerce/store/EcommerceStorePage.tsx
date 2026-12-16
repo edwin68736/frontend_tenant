@@ -68,6 +68,7 @@ export default function EcommerceStorePage() {
   const [cartOpen, setCartOpen] = useState(false)
   const [cart, setCart] = useState<StoreCartLine[]>([])
   const [detailProduct, setDetailProduct] = useState<ProductReportRow | null>(null)
+  const [noticeDismissed, setNoticeDismissed] = useState(false)
 
   useEffect(() => {
     setCart(readCart())
@@ -86,6 +87,23 @@ export default function EcommerceStorePage() {
   }, [])
 
   const theme = useMemo(() => buildStoreTheme(settings), [settings])
+
+  // Aviso del tenant: se muestra mientras esté activo. Al cerrarlo se recuerda en la sesión,
+  // por mensaje (si el tenant cambia el texto, vuelve a salir).
+  const noticeText = settings?.notice?.trim() || ''
+  const noticeKey = noticeText ? `vs-notice-dismissed:${noticeText}` : ''
+  useEffect(() => {
+    if (!noticeKey) return
+    try {
+      setNoticeDismissed(sessionStorage.getItem(noticeKey) === '1')
+    } catch {
+      setNoticeDismissed(false)
+    }
+  }, [noticeKey])
+  const closeNotice = () => {
+    setNoticeDismissed(true)
+    try { if (noticeKey) sessionStorage.setItem(noticeKey, '1') } catch { /* modo privado */ }
+  }
 
   // Las tipografías de la plantilla se descargan de verdad (antes solo estaba Inter y el resto caía a la del sistema).
   useEffect(() => {
@@ -621,6 +639,31 @@ export default function EcommerceStorePage() {
           onAdd={handleAdd}
           showStock={settings?.show_stock !== false}
         />
+      )}
+
+      {noticeText && !noticeDismissed && !notAvailable && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Aviso de la tienda"
+          onClick={closeNotice}
+          style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(15,23,42,.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ background: '#fff', color: '#0f172a', borderRadius: 16, maxWidth: 380, width: '100%', padding: '22px 20px 18px', boxShadow: '0 20px 50px rgba(0,0,0,.3)', textAlign: 'center' }}
+          >
+            <p style={{ fontWeight: 700, fontSize: 16, margin: '0 0 8px' }}>Aviso</p>
+            <p style={{ fontSize: 14, lineHeight: 1.5, margin: '0 0 16px', whiteSpace: 'pre-line' }}>{noticeText}</p>
+            <button
+              type="button"
+              onClick={closeNotice}
+              style={{ background: 'var(--vs-g, #16a34a)', color: '#fff', border: 0, borderRadius: 10, padding: '9px 22px', fontWeight: 600, fontSize: 14, cursor: 'pointer' }}
+            >
+              Entendido
+            </button>
+          </div>
+        </div>
       )}
 
       <StoreCartDrawer

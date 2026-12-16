@@ -21,6 +21,9 @@ export interface EcommerceSettings {
   show_stock: boolean
   /** 'split' = texto + botón junto a la imagen; 'image' = solo la imagen completa a todo el ancho. */
   hero_style: HeroStyle
+  /** Aviso que la tienda muestra en un modal al entrar mientras esté activo. */
+  notice_enabled: boolean
+  notice_message: string
   /** JSON crudo de los medios de pago (usar parsePaymentMethods). */
   payment_methods_json?: string
 }
@@ -71,6 +74,8 @@ export interface UpdateEcommerceSettingsInput {
   category_style?: string
   show_stock?: boolean
   hero_style?: HeroStyle
+  notice_enabled?: boolean
+  notice_message?: string
   payment_methods?: PaymentMethod[]
 }
 
@@ -214,6 +219,8 @@ export interface PublicStoreSettings {
   /** Si es false, no mostrar disponibilidad/"Agotado" — tratar todos los productos como disponibles. */
   show_stock: boolean
   hero_style?: HeroStyle
+  /** Mensaje del aviso; vacío/ausente = no mostrar modal (aviso desactivado). */
+  notice?: string
   /** Datos de contacto de la empresa para el pie (cada uno puede venir vacío). */
   contact?: { address: string; phone: string; email: string }
   /** Solo los habilitados. */

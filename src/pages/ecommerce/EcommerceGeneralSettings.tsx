@@ -24,6 +24,8 @@ export default function EcommerceGeneralSettings() {
   const [enabled, setEnabled] = useState(false)
   const [showStock, setShowStock] = useState(true)
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([])
+  const [noticeEnabled, setNoticeEnabled] = useState(false)
+  const [noticeMessage, setNoticeMessage] = useState('')
   const logoInputRef = useRef<HTMLInputElement>(null)
   const [uploadingLogo, setUploadingLogo] = useState(false)
 
@@ -41,6 +43,8 @@ export default function EcommerceGeneralSettings() {
         setEnabled(data.enabled)
         setShowStock(data.show_stock)
         setPaymentMethods(parsePaymentMethods(data.payment_methods_json))
+        setNoticeEnabled(Boolean(data.notice_enabled))
+        setNoticeMessage(data.notice_message || '')
       })
       .catch(() => toast.error('Error cargando ajustes de la tienda'))
       .finally(() => setLoading(false))
@@ -49,6 +53,10 @@ export default function EcommerceGeneralSettings() {
   useEffect(load, [])
 
   const handleSave = async () => {
+    if (noticeEnabled && !noticeMessage.trim()) {
+      toast.error('Escribe el mensaje del aviso o desactívalo')
+      return
+    }
     setSaving(true)
     try {
       const { data, resolved_whatsapp_number } = await ecommerceService.updateSettings({
@@ -59,6 +67,8 @@ export default function EcommerceGeneralSettings() {
         whatsapp_number: whatsappOverride,
         show_stock: showStock,
         payment_methods: paymentMethods,
+        notice_enabled: noticeEnabled,
+        notice_message: noticeMessage,
       })
       setSettings(data)
       setResolvedWhatsApp(resolved_whatsapp_number)
@@ -207,6 +217,39 @@ export default function EcommerceGeneralSettings() {
       </div>
 
       <PaymentMethodsEditor value={paymentMethods} onChange={setPaymentMethods} />
+
+      <div className="bg-gray-50 rounded-xl p-4 space-y-3">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-semibold text-gray-800">Aviso o notificación en la tienda</p>
+            <p className="text-xs text-gray-500">
+              Mientras esté activo, tus clientes verán este mensaje en una ventana al entrar a la tienda
+              (por ejemplo: horario de atención o que no se atienden pedidos fuera de horario).
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={noticeEnabled}
+            aria-label="Mostrar aviso en la tienda"
+            onClick={() => setNoticeEnabled((v) => !v)}
+            className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${noticeEnabled ? 'bg-[rgb(var(--p600))]' : 'bg-gray-300'}`}
+          >
+            <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${noticeEnabled ? 'translate-x-5' : ''}`} />
+          </button>
+        </div>
+        <div>
+          <textarea
+            className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm resize-none bg-white"
+            rows={3}
+            maxLength={300}
+            value={noticeMessage}
+            onChange={e => setNoticeMessage(e.target.value)}
+            placeholder="Ej: Atendemos pedidos de lunes a sábado de 9:00 a 18:00. Los pedidos fuera de horario no se atienden."
+          />
+          <p className="text-[11px] text-gray-400 mt-1 text-right">{noticeMessage.length}/300</p>
+        </div>
+      </div>
 
       <div className="pt-2">
         <button
