@@ -39,11 +39,20 @@ export type ReceiptTotalLine = {
   bold?: boolean
 }
 
+/** Pagos que no son dinero recibido: la porción de detracción (BN) y el saldo a crédito. */
+function isNonDirectPayment(method: string | undefined): boolean {
+  const c = String(method ?? '').trim().toLowerCase()
+  return c === 'detraccion_bn' || c === 'credito' || c === 'credit'
+}
+
 /** Monto cobrable neto (detracción / retención) o total del comprobante. */
 export function receiptPayableAmount(data: PrintData): number {
   const total = roundDisplay(Number(data.total) || 0)
   const fiscal = data.fiscal
   if (fiscal?.has_detraccion && (fiscal.detraccion_net_payable ?? 0) > 0) {
+    // Autodetracción: se cobró el total completo y no hay fila de detracción BN en los pagos.
+    const hasBnRow = (data.payments ?? []).some(p => isNonDirectPayment(p.method) && p.method.toLowerCase() === 'detraccion_bn')
+    if (!hasBnRow && receiptDirectPaidAmount(data) >= total - 0.009) return total
     return roundDisplay(fiscal.detraccion_net_payable!)
   }
   if (fiscal?.retention_applied && (fiscal.net_collectible ?? 0) > 0) {
@@ -54,7 +63,9 @@ export function receiptPayableAmount(data: PrintData): number {
 
 /** Suma de pagos directos (excluye detracción BN). */
 export function receiptDirectPaidAmount(data: PrintData): number {
-  return sumMoney(...(data.payments ?? []).map(p => Number(p.amount) || 0))
+  return sumMoney(
+    ...(data.payments ?? []).filter(p => !isNonDirectPayment(p.method)).map(p => Number(p.amount) || 0),
+  )
 }
 
 /** Vuelto desde print_data o calculado desde pagos vs monto cobrable. */
