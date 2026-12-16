@@ -108,6 +108,11 @@ export interface ProductReportRow extends Product {
     quantity: number
   }[]
   min_presentation_price?: number
+  /** Solo en la tienda pública: precio de lista cuando el producto tiene descuento (sale_price ya es el final). */
+  original_price?: number
+  original_min_presentation_price?: number
+  discount_mode?: 'percent' | 'amount'
+  discount_value?: number
   serials: string[]
   serial_count: number
 }

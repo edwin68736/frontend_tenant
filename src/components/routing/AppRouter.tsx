@@ -74,6 +74,7 @@ const ModulesPage = lazy(() => import('@/pages/modules/ModulesPage'))
 const MembershipsPage = lazy(() => import('@/pages/memberships/MembershipsPage'))
 const PedidosWebPage = lazy(() => import('@/pages/ecommerce/PedidosWebPage'))
 const EcommerceSettingsPage = lazy(() => import('@/pages/ecommerce/EcommerceSettingsPage'))
+const EcommerceProductsPage = lazy(() => import('@/pages/ecommerce/EcommerceProductsPage'))
 const ReportsLayout = lazy(() => import('@/pages/reports/ReportsLayout'))
 const SalesReportPage = lazy(() => import('@/pages/reports/SalesReportPage'))
 const ProductsReportPage = lazy(() => import('@/pages/reports/ProductsReportPage'))
@@ -256,6 +257,7 @@ function AppRoutes() {
         <Route path="modules" element={<Lazy><Protected perm="modules.manage"><ModulesPage /></Protected></Lazy>} />
         <Route path="memberships" element={<Lazy><Protected perm="memberships.view"><MembershipsPage /></Protected></Lazy>} />
         <Route path="sales/pedidos-web" element={<Lazy><Protected perm="ecommerce.orders"><PedidosWebPage /></Protected></Lazy>} />
+        <Route path="store-products" element={<Lazy><Protected perm="ecommerce.manage"><EcommerceProductsPage /></Protected></Lazy>} />
         <Route path="store-settings" element={<Navigate to="/store-settings/general" replace />} />
         <Route path="store-settings/:section" element={<Lazy><Protected perm="ecommerce.manage"><EcommerceSettingsPage /></Protected></Lazy>} />
         {/* reports.*: permiso propio por reporte (no el .view del módulo dueño de los datos) —

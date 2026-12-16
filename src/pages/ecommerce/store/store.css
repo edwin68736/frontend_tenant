@@ -158,6 +158,7 @@
 .vs-stock.no::before { background: #aab6b6; }
 .vs-prr { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: 8px; }
 .vs-price { font: 800 16px/1 var(--vs-fh); letter-spacing: -0.02em; white-space: nowrap; }
+.vs-price .vs-old { display: block; font: 600 12px var(--vs-fb); color: var(--vs-muted); text-decoration: line-through; letter-spacing: 0; margin-bottom: 3px; }
 .vs-price small { display: block; font: 600 11px var(--vs-fb); color: var(--vs-muted); letter-spacing: 0; margin-bottom: 3px; }
 .vs-add { height: 40px; min-width: 40px; padding: 0 10px; border-radius: 12px; border: 0; background: var(--vs-g); color: var(--vs-g-ink); font: 800 13.5px var(--vs-fb); display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; }
 .vs-add.sq { width: 40px; padding: 0; }

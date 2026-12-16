@@ -515,10 +515,14 @@ export default function EcommerceStorePage() {
                           {p.has_variants && p.min_presentation_price !== undefined && !(Number(p.sale_price) > 0) ? (
                             <>
                               <small>Desde</small>
+                              {p.original_min_presentation_price ? <s className="vs-old">{formatSoles(p.original_min_presentation_price)}</s> : null}
                               {formatSoles(p.min_presentation_price)}
                             </>
                           ) : (
-                            formatSoles(p.sale_price)
+                            <>
+                              {p.original_price ? <s className="vs-old">{formatSoles(p.original_price)}</s> : null}
+                              {formatSoles(p.sale_price)}
+                            </>
                           )}
                         </span>
                         {renderBuy(p, outOfStock, stockQty, managed)}

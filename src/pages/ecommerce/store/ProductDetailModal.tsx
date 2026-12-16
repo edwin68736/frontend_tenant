@@ -188,6 +188,9 @@ export default function ProductDetailModal({
               <span className="vs-fd" style={{ fontSize: 'clamp(28px, 5vw, 40px)', fontWeight: 800, lineHeight: 1, letterSpacing: '-.03em' }}>
                 {priceLabel}
               </span>
+              {product.original_price && !needsOptions && (
+                <s style={{ color: 'var(--vs-muted)', fontSize: 16, paddingBottom: 4 }}>{formatSoles(product.original_price)}</s>
+              )}
               {product.unit && !hasUnits && (
                 <span style={{ color: 'var(--vs-muted)', fontSize: 14, paddingBottom: 3 }}>por {product.unit.toLowerCase()}</span>
               )}

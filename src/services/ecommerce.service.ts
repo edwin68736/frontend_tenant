@@ -160,6 +160,15 @@ export const ecommerceService = {
   },
 
   // ── Admin: sliders ───────────────────────────────────────────────
+  listAdminProducts: (params: { q?: string; page?: number; per_page?: number }) =>
+    api.get<{ data: EcommerceAdminProduct[]; total: number }>('/api/ecommerce/products', { params }).then(r => r.data),
+
+  setProductDiscounts: (ids: number[], mode: DiscountMode, value: number) =>
+    api.post<{ data: { applied: number; skipped: string[] } }>('/api/ecommerce/products/discount', { ids, mode, value }).then(r => r.data.data),
+
+  clearProductDiscounts: (ids: number[]) =>
+    api.post<{ cleared: number }>('/api/ecommerce/products/discount/clear', { ids }).then(r => r.data),
+
   listSliders: () => api.get<{ data: EcommerceSlider[] }>('/api/ecommerce/sliders').then(r => r.data.data ?? []),
 
   createSlider: (file: File, text?: SliderTextInput) => {
@@ -202,6 +211,24 @@ export const ecommerceService = {
 }
 
 // ── Público (tienda virtual, sin login) ────────────────────────────
+
+export type DiscountMode = 'percent' | 'amount'
+
+/** Fila de la vista «Productos» de Tienda virtual. */
+export interface EcommerceAdminProduct {
+  id: number
+  code: string
+  name: string
+  image_url: string
+  category_name: string
+  sale_price: number
+  min_presentation_price?: number
+  /** Presentaciones o unidades de venta: el descuento en monto fijo no se permite. */
+  has_options: boolean
+  discount_mode?: DiscountMode
+  discount_value?: number
+  final_price: number
+}
 
 export interface PublicStoreSettings {
   store_name: string

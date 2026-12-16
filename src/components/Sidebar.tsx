@@ -136,6 +136,15 @@ const NAV_GROUPS: NavGroup[] = [
         exact: true,
       },
       {
+        id: 'tienda-productos',
+        to: '/store-products',
+        label: 'Productos',
+        icon: <Tag size={14} />,
+        module: 'ecommerce',
+        permission: 'ecommerce.manage',
+        exact: true,
+      },
+      {
         id: 'tienda-ajustes-general',
         to: '/store-settings/general',
         label: 'Ajustes generales',
