@@ -178,6 +178,8 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
   const canCreateProducts = catalog.canCreateGlobal
   const canEditProducts = catalog.canEditGlobal
   const canEditBranchData = catalog.canEditBranchData
+  // El precio por sucursal se fija por permiso, sin depender de la sucursal activa ni del modo "Todas".
+  const canEditBranchPrices = hasPermission('products.edit') || hasPermission('products.create')
   const canSelectRows = canDeleteProducts || canEditProducts || canEditBranchData
   const canAdjustStock = canWriteNow && hasPermission('inventory.adjust')
   // Sin products.view_cost el servidor omite el costo y no deja pisarlo al guardar: no se muestra el campo.
@@ -1749,7 +1751,7 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
                 <td className="px-4 py-3"><span className={`text-xs px-2 py-0.5 rounded-full font-medium ${p.active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>{p.active ? 'Activo' : 'Inactivo'}</span></td>
                 <td className="px-4 py-3">
                   <div className="flex gap-1 justify-end">
-                    {canEditBranchData && pageMode === 'product' && (
+                    {canEditBranchPrices && pageMode === 'product' && (
                       <button
                         type="button"
                         onClick={() => {

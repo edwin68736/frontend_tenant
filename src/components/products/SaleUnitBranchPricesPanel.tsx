@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useCatalogAccess } from '@/hooks/useCatalogAccess'
+import { useAuth } from '@/contexts/AuthContext'
 import { toast } from 'sonner'
 import { Modal } from '@/components/ui/Modal'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -74,10 +74,11 @@ export function SaleUnitBranchPricesPanel({
   onClose,
   onChanged,
 }: Props) {
-  const access = useCatalogAccess()
-  const canCreate = access.canCreateBranchData
-  const canEdit = access.canEditBranchData
-  const canDelete = access.canDeleteBranchData
+  // Igual que el precio por sucursal del producto: depende solo del permiso, no de la sucursal activa de la sesión.
+  const { hasPermission } = useAuth()
+  const canCreate = hasPermission('products.create')
+  const canEdit = hasPermission('products.edit')
+  const canDelete = hasPermission('products.delete')
 
   const [branches, setBranches] = useState<BranchRow[]>([])
   const [branchPrices, setBranchPrices] = useState<SaleUnitBranchPrice[]>([])
