@@ -136,12 +136,28 @@ export interface ContactProfile {
     spot_pending: number
     next_due_date?: string
     max_days_overdue: number
+    aging: { currency: string; not_due: number; d1_30: number; d31_60: number; d61_90: number; d90_plus: number }[]
     rate_missing_count: number
     rate_estimated_count: number
   }
 }
 
+/** Respuesta de GET /api/contacts/:id/activity. Cada bloque falta si el usuario no tiene el permiso de su módulo. */
+export interface ContactActivity {
+  branch_id: number
+  payments?: { date: string; sale_id: number; sale_number: string; method: string; amount: number; currency: string; reference: string }[]
+  prepayments?: { sale_id: number; number: string; balance: number; original: number; currency: string }[]
+  top_products?: { product_id?: number; description: string; unit: string; quantity: number; purchases: number; last_date: string }[]
+  quotations?: { id: number; number: string; issue_date: string; valid_until?: string; total: number; currency: string; status: string }[]
+  despatches?: { id: number; number: string; issue_date: string; status: string; sale_id?: number }[]
+}
+
 export const contactsService = {
+  activity: (id: number, branchId?: number) =>
+    api
+      .get<{ data: ContactActivity }>(`/api/contacts/${id}/activity`, { params: branchId !== undefined ? { branch_id: branchId } : undefined })
+      .then((r) => r.data.data),
+
   profile: (id: number, branchId?: number) =>
     api
       .get<{ data: ContactProfile }>(`/api/contacts/${id}/profile`, { params: branchId !== undefined ? { branch_id: branchId } : undefined })

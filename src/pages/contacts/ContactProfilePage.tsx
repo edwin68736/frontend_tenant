@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { ArrowLeft, Mail, MapPin, Phone, Wallet } from 'lucide-react'
 import RequireModule from '@/components/ui/RequireModule'
 import { useAuth } from '@/contexts/AuthContext'
-import { contactsService, type ContactProfile } from '@/services/contacts.service'
+import { contactsService, type ContactActivity, type ContactProfile } from '@/services/contacts.service'
 import { salesService, type Sale } from '@/services/sales.service'
 import { receivablesService, type ReceivableRow } from '@/services/receivables.service'
 import { cashbankService, type PaymentMethodRecord } from '@/services/cashbank.service'
@@ -13,7 +13,7 @@ import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
 import { formatDisplayDatePeru } from '@/utils/datesPeru'
 import { formatSaleMoney } from '@/utils/formatMoney'
 
-type Tab = 'resumen' | 'compras' | 'deudas' | 'datos'
+type Tab = 'resumen' | 'compras' | 'deudas' | 'cobros' | 'documentos' | 'datos'
 
 export default function ContactProfilePage() {
   return (
@@ -54,12 +54,16 @@ function ContactProfileContent() {
   const [profile, setProfile] = useState<ContactProfile | null>(null)
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<Tab>('resumen')
+  const [activity, setActivity] = useState<ContactActivity | null>(null)
 
   const load = useCallback(async () => {
     if (!contactId) return
     setLoading(true)
     try {
-      setProfile(await contactsService.profile(contactId))
+      const p = await contactsService.profile(contactId)
+      setProfile(p)
+      // La actividad (pagos, cotizaciones, guías, productos) no bloquea la ficha: si falla, esas pestañas quedan vacías.
+      if (!p.is_walkin) contactsService.activity(contactId, p.branch_id).then(setActivity).catch(() => setActivity(null))
     } catch (e: unknown) {
       const msg = (e as { response?: { data?: { error?: string } } })?.response?.data?.error
       toast.error(msg || 'No se pudo cargar el perfil del cliente')
@@ -102,6 +106,8 @@ function ContactProfileContent() {
     { key: 'resumen', label: 'Resumen', show: !profile.is_walkin },
     { key: 'compras', label: 'Compras', show: profile.access.sales && !profile.is_walkin },
     { key: 'deudas', label: 'Deudas', show: profile.access.receivables && !profile.is_walkin },
+    { key: 'cobros', label: 'Cobros', show: !!activity?.payments && !profile.is_walkin },
+    { key: 'documentos', label: 'Cotizaciones y guías', show: (!!activity?.quotations || !!activity?.despatches) && !profile.is_walkin },
     { key: 'datos', label: 'Datos', show: true },
   ]
   const visibleTabs = tabs.filter((t) => t.show)
@@ -160,10 +166,13 @@ function ContactProfileContent() {
         ))}
       </div>
 
-      {activeTab === 'resumen' && <SummaryTab profile={profile} onGoDebts={() => setTab('deudas')} />}
+      {activeTab === 'resumen' && <SummaryTab profile={profile} activity={activity} onGoDebts={() => setTab('deudas')} />}
+      {activeTab === 'cobros' && <PaymentsTab activity={activity} />}
+      {activeTab === 'documentos' && <DocumentsTab activity={activity} />}
       {activeTab === 'compras' && <PurchasesTab contactId={contactId} branchId={profile.branch_id} />}
       {activeTab === 'deudas' && (
         <DebtsTab
+          aging={profile.debt?.aging ?? []}
           contactId={contactId}
           branchId={profile.branch_id}
           canCollect={profile.access.collect && writeOk && hasPermission('receivables.collect')}
@@ -175,7 +184,7 @@ function ContactProfileContent() {
   )
 }
 
-function SummaryTab({ profile, onGoDebts }: { profile: ContactProfile; onGoDebts: () => void }) {
+function SummaryTab({ profile, activity, onGoDebts }: { profile: ContactProfile; activity: ContactActivity | null; onGoDebts: () => void }) {
   const p = profile.purchases
   const d = profile.debt
   if (!p && !d) {
@@ -229,6 +238,26 @@ function SummaryTab({ profile, onGoDebts }: { profile: ContactProfile; onGoDebts
       )}
       {d && (d.rate_missing_count > 0 || d.rate_estimated_count > 0) && (
         <p className="text-xs text-amber-700">Algunos documentos en USD no guardaron tipo de cambio: el equivalente en soles es referencial.</p>
+      )}
+      {activity?.top_products && activity.top_products.length > 0 && (
+        <div className="bg-white rounded-xl border border-gray-200 p-4">
+          <h3 className="font-semibold text-gray-800 mb-2 text-sm">Productos más comprados</h3>
+          <table className="w-full text-sm">
+            <thead className="text-xs text-gray-500">
+              <tr><th className="text-left py-1">Producto</th><th className="text-right py-1">Veces</th><th className="text-right py-1">Cantidad</th><th className="text-right py-1">Última</th></tr>
+            </thead>
+            <tbody>
+              {activity.top_products.map((t, i) => (
+                <tr key={`${t.product_id ?? 0}-${i}`} className="border-t border-gray-100">
+                  <td className="py-1.5">{t.description}</td>
+                  <td className="py-1.5 text-right">{t.purchases}</td>
+                  <td className="py-1.5 text-right">{t.quantity} {t.unit}</td>
+                  <td className="py-1.5 text-right">{t.last_date.startsWith('0001') ? '—' : formatDisplayDatePeru(t.last_date)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {d && d.by_currency.length > 0 && (
         <button type="button" onClick={onGoDebts} className="text-sm text-blue-600 hover:underline inline-flex items-center gap-1">
@@ -316,7 +345,7 @@ function PurchasesTab({ contactId, branchId }: { contactId: number; branchId: nu
   )
 }
 
-function DebtsTab({ contactId, branchId, canCollect, onChanged }: { contactId: number; branchId: number; canCollect: boolean; onChanged: () => void }) {
+function DebtsTab({ aging, contactId, branchId, canCollect, onChanged }: { aging: NonNullable<ContactProfile['debt']>['aging']; contactId: number; branchId: number; canCollect: boolean; onChanged: () => void }) {
   const [rows, setRows] = useState<ReceivableRow[]>([])
   const [loading, setLoading] = useState(true)
   const [collectRow, setCollectRow] = useState<ReceivableRow | null>(null)
@@ -344,6 +373,32 @@ function DebtsTab({ contactId, branchId, canCollect, onChanged }: { contactId: n
   const sorted = useMemo(() => [...rows].sort((a, b) => Number(b.is_overdue) - Number(a.is_overdue)), [rows])
 
   return (
+    <div className="space-y-3">
+    {aging.length > 0 && (
+      <div className="bg-white rounded-xl border border-gray-200 p-4">
+        <h3 className="font-semibold text-gray-800 mb-2 text-sm">Antigüedad de la deuda</h3>
+        <table className="w-full text-sm">
+          <thead className="text-xs text-gray-500">
+            <tr>
+              <th className="text-left py-1">Moneda</th><th className="text-right py-1">Por vencer</th><th className="text-right py-1">1–30 días</th>
+              <th className="text-right py-1">31–60</th><th className="text-right py-1">61–90</th><th className="text-right py-1">+90</th>
+            </tr>
+          </thead>
+          <tbody>
+            {aging.map((a) => (
+              <tr key={a.currency} className="border-t border-gray-100">
+                <td className="py-1.5">{a.currency}</td>
+                <td className="py-1.5 text-right">{formatSaleMoney(a.not_due, a.currency)}</td>
+                <td className="py-1.5 text-right">{formatSaleMoney(a.d1_30, a.currency)}</td>
+                <td className="py-1.5 text-right">{formatSaleMoney(a.d31_60, a.currency)}</td>
+                <td className="py-1.5 text-right">{formatSaleMoney(a.d61_90, a.currency)}</td>
+                <td className={`py-1.5 text-right ${a.d90_plus > 0 ? 'text-red-600 font-semibold' : ''}`}>{formatSaleMoney(a.d90_plus, a.currency)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
     <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto">
       <table className="w-full text-sm">
         <thead className="bg-gray-50 text-xs text-gray-500 uppercase">
@@ -396,6 +451,87 @@ function DebtsTab({ contactId, branchId, canCollect, onChanged }: { contactId: n
             onChanged()
           }}
         />
+      )}
+    </div>
+    </div>
+  )
+}
+
+const QUOTE_STATUS: Record<string, string> = { draft: 'Pendiente', converted: 'Convertida' }
+const DESPATCH_STATUS: Record<string, string> = { pending: 'Pendiente', accepted: 'Aceptada', rejected: 'Rechazada', error: 'Con error' }
+
+function PaymentsTab({ activity }: { activity: ContactActivity | null }) {
+  const pays = activity?.payments ?? []
+  const pre = activity?.prepayments ?? []
+  return (
+    <div className="space-y-3">
+      {pre.length > 0 && (
+        <div className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
+          <p className="font-semibold mb-1">Anticipos disponibles</p>
+          {pre.map((v) => (
+            <div key={v.sale_id}>{v.number}: saldo {formatSaleMoney(v.balance, v.currency)} de {formatSaleMoney(v.original, v.currency)}</div>
+          ))}
+        </div>
+      )}
+      <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="bg-gray-50 text-xs text-gray-500 uppercase">
+            <tr><th className="px-4 py-2 text-left">Fecha</th><th className="px-4 py-2 text-left">Comprobante</th><th className="px-4 py-2 text-left">Método</th><th className="px-4 py-2 text-left">Referencia</th><th className="px-4 py-2 text-right">Monto</th></tr>
+          </thead>
+          <tbody>
+            {pays.length === 0 && <tr><td colSpan={5} className="px-4 py-6 text-center text-gray-400">Sin pagos registrados</td></tr>}
+            {pays.map((p, i) => (
+              <tr key={`${p.sale_id}-${i}`} className="border-t border-gray-100">
+                <td className="px-4 py-2">{formatDisplayDatePeru(p.date)}</td>
+                <td className="px-4 py-2">{p.sale_number}</td>
+                <td className="px-4 py-2 capitalize">{p.method}</td>
+                <td className="px-4 py-2 text-gray-500">{p.reference || '—'}</td>
+                <td className="px-4 py-2 text-right">{formatSaleMoney(p.amount, p.currency)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="border-t border-gray-100 px-4 py-2 text-xs text-gray-500">Últimos 50 pagos (no incluye la parte a crédito ni la detracción).</p>
+      </div>
+    </div>
+  )
+}
+
+function DocumentsTab({ activity }: { activity: ContactActivity | null }) {
+  const quotes = activity?.quotations
+  const desp = activity?.despatches
+  return (
+    <div className="grid lg:grid-cols-2 gap-4">
+      {quotes && (
+        <div className="bg-white rounded-xl border border-gray-200 p-4">
+          <h3 className="font-semibold text-gray-800 mb-2 text-sm">Cotizaciones</h3>
+          {quotes.length === 0 && <p className="text-sm text-gray-500">Sin cotizaciones</p>}
+          <ul className="divide-y divide-gray-100 text-sm">
+            {quotes.map((q) => (
+              <li key={q.id} className="py-2 flex items-center justify-between gap-2">
+                <span>{q.number} <span className="text-xs text-gray-400">{formatDisplayDatePeru(q.issue_date)}</span></span>
+                <span className="flex items-center gap-2">
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">{QUOTE_STATUS[q.status] ?? q.status}</span>
+                  {formatSaleMoney(q.total, q.currency)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {desp && (
+        <div className="bg-white rounded-xl border border-gray-200 p-4">
+          <h3 className="font-semibold text-gray-800 mb-2 text-sm">Guías de remisión</h3>
+          {desp.length === 0 && <p className="text-sm text-gray-500">Sin guías vinculadas a sus ventas</p>}
+          <ul className="divide-y divide-gray-100 text-sm">
+            {desp.map((d) => (
+              <li key={d.id} className="py-2 flex items-center justify-between gap-2">
+                <span>{d.number} <span className="text-xs text-gray-400">{formatDisplayDatePeru(d.issue_date)}</span></span>
+                <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">{DESPATCH_STATUS[d.status] ?? d.status}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   )
