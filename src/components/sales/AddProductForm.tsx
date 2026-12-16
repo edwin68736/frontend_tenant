@@ -425,6 +425,54 @@ export function AddProductForm({
         </div>
       )}
 
+      {/* Sin producto elegido se ven los mismos campos, bloqueados: el modal ya no parece un paso extra
+          y no cambia de tamaño al elegir. */}
+      {!(selection && values) && (
+        <fieldset disabled aria-hidden className="space-y-3 opacity-60 select-none">
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className={LABEL}>Cantidad</label>
+              <input className={FIELD} placeholder="1" />
+            </div>
+            <div>
+              <label className={LABEL}>Precio unit. ({saleCurrencySymbol(currency)})</label>
+              <input className={FIELD} placeholder="0.00" />
+            </div>
+            <div>
+              <label className={LABEL}>Total</label>
+              <p className="rounded-xl bg-gray-50 border border-gray-100 px-3 py-2 text-sm font-semibold text-gray-900 tabular-nums">
+                {formatSaleMoney(0, currency)}
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div className="sm:col-span-2">
+              <label className={LABEL}>Afectación IGV</label>
+              <select className={FIELD} value={isExport ? '40' : '10'} onChange={() => {}}>
+                {affectationOptions.map((o) => (
+                  <option key={o.code} value={o.code}>{o.label}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className={LABEL}>Descuento</label>
+              <div className="flex overflow-hidden rounded-xl border border-gray-200">
+                <span className="w-10 shrink-0 border-r border-gray-200 bg-gray-500 text-xs font-bold text-white flex items-center justify-center">
+                  {saleCurrencySymbol(currency)}
+                </span>
+                <input className="min-w-0 flex-1 px-3 py-2 text-sm focus:outline-none" placeholder="0" />
+              </div>
+            </div>
+            <div className="sm:col-span-2">
+              <label className={LABEL}>Nota de la línea</label>
+              <input className={FIELD} placeholder="Opcional" />
+            </div>
+          </div>
+        </fieldset>
+      )}
+
       <div className="flex gap-2 sm:justify-end pt-1">
         <button type="button" onClick={onClose} className="flex-1 sm:flex-none sm:min-w-[9rem] py-2.5 px-4 border border-gray-200 rounded-xl text-sm text-gray-600 hover:bg-gray-50">
           Cerrar <span className="text-gray-400">[ESC]</span>
