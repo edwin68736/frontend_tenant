@@ -14,6 +14,49 @@ function discountLabel(p: EcommerceAdminProduct): string {
   return p.discount_mode === 'percent' ? `-${p.discount_value}%` : `-${formatMoney(p.discount_value)}`
 }
 
+/** Campo del número de orden en la tienda: guarda al salir del campo o con Enter. */
+function StoreOrderInput({ product, onSaved }: { product: EcommerceAdminProduct; onSaved: (id: number, order: number | null) => void }) {
+  const initial = product.store_order == null ? '' : String(product.store_order)
+  const [val, setVal] = useState(initial)
+  const [saving, setSaving] = useState(false)
+  useEffect(() => setVal(initial), [initial])
+
+  const commit = async () => {
+    const raw = val.trim()
+    if (raw === initial) return
+    const n = raw === '' ? null : Number(raw)
+    if (n !== null && (!Number.isInteger(n) || n < 1 || n > 99999)) {
+      toast.error('El orden debe ser un número entero entre 1 y 99999')
+      setVal(initial)
+      return
+    }
+    setSaving(true)
+    try {
+      await ecommerceService.setProductOrder(product.id, n)
+      onSaved(product.id, n)
+    } catch (e: any) {
+      toast.error(e?.response?.data?.error ?? 'No se pudo guardar el orden')
+      setVal(initial)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <input
+      inputMode="numeric"
+      aria-label={`Orden en la tienda de ${product.name}`}
+      className={`w-16 border border-gray-200 rounded-lg px-2 py-1 text-sm text-center tabular-nums ${saving ? 'opacity-50' : ''}`}
+      placeholder="—"
+      value={val}
+      disabled={saving}
+      onChange={(e) => setVal(e.target.value.replace(/[^0-9]/g, ''))}
+      onBlur={() => void commit()}
+      onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+    />
+  )
+}
+
 function basePrice(p: EcommerceAdminProduct): number {
   return p.sale_price > 0 ? p.sale_price : (p.min_presentation_price ?? 0)
 }
@@ -128,7 +171,7 @@ export default function EcommerceProductsPage() {
         <div>
           <h2 className="text-lg font-bold text-gray-800">Tienda virtual · productos</h2>
           <p className="text-sm text-gray-500">
-            Productos activos en la tienda virtual. Los descuentos que apliques aquí solo se ven en la tienda; no cambian el precio del producto.
+            Productos activos en la tienda virtual. El descuento y el orden que pongas aquí solo se ven en la tienda; no cambian el producto.
           </p>
         </div>
 
@@ -164,6 +207,7 @@ export default function EcommerceProductsPage() {
                 <th className="px-4 py-3 w-10">
                   <input type="checkbox" checked={pageAllSelected} onChange={toggleAll} aria-label="Seleccionar todos" className="h-4 w-4 accent-[rgb(var(--p600))]" />
                 </th>
+                <th className="px-2 py-3 text-center" title="Posición en la tienda virtual. Los productos con número salen primero, de menor a mayor.">Orden</th>
                 <th className="px-2 py-3">Producto</th>
                 <th className="px-2 py-3">Categoría</th>
                 <th className="px-2 py-3 text-right">Precio normal</th>
@@ -173,10 +217,10 @@ export default function EcommerceProductsPage() {
             </thead>
             <tbody>
               {loading && (
-                <tr><td colSpan={6} className="px-4 py-8 text-center text-gray-400">Cargando…</td></tr>
+                <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-400">Cargando…</td></tr>
               )}
               {!loading && rows.length === 0 && (
-                <tr><td colSpan={6} className="px-4 py-8 text-center text-gray-400">No hay productos activos en la tienda virtual{q ? ' con esa búsqueda' : ''}.</td></tr>
+                <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-400">No hay productos activos en la tienda virtual{q ? ' con esa búsqueda' : ''}.</td></tr>
               )}
               {!loading && rows.map((r) => {
                 const disc = discountLabel(r)
@@ -185,6 +229,9 @@ export default function EcommerceProductsPage() {
                   <tr key={r.id} className="border-b border-gray-50 hover:bg-gray-50/60">
                     <td className="px-4 py-2.5">
                       <input type="checkbox" checked={selected.has(r.id)} onChange={() => toggleOne(r)} aria-label={`Seleccionar ${r.name}`} className="h-4 w-4 accent-[rgb(var(--p600))]" />
+                    </td>
+                    <td className="px-2 py-2.5 text-center">
+                      <StoreOrderInput product={r} onSaved={(id, order) => setRows((prev) => prev.map((x) => (x.id === id ? { ...x, store_order: order } : x)))} />
                     </td>
                     <td className="px-2 py-2.5">
                       <div className="flex items-center gap-3 min-w-0">

@@ -163,6 +163,9 @@ export const ecommerceService = {
   listAdminProducts: (params: { q?: string; page?: number; per_page?: number }) =>
     api.get<{ data: EcommerceAdminProduct[]; total: number }>('/api/ecommerce/products', { params }).then(r => r.data),
 
+  setProductOrder: (id: number, order: number | null) =>
+    api.put(`/api/ecommerce/products/${id}/order`, { order }).then(r => r.data),
+
   setProductDiscounts: (ids: number[], mode: DiscountMode, value: number) =>
     api.post<{ data: { applied: number; skipped: string[] } }>('/api/ecommerce/products/discount', { ids, mode, value }).then(r => r.data.data),
 
@@ -228,6 +231,8 @@ export interface EcommerceAdminProduct {
   discount_mode?: DiscountMode
   discount_value?: number
   final_price: number
+  /** Posición en la tienda; null = sin número (sale después de los numerados). */
+  store_order: number | null
 }
 
 export interface PublicStoreSettings {
