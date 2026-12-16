@@ -43,6 +43,9 @@ import kotlin.concurrent.thread
 class TukichefPrinterPlugin : Plugin() {
 
     private val sppUuid: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
+    private val BT_CHUNK_SIZE = 512
+    private val BT_CHUNK_DELAY_MS = 20L
+    private val BT_BEFORE_CUT_DELAY_MS = 400L
     private var bluetoothSocket: BluetoothSocket? = null
     private var connectedName: String? = null
     private var connectedAddress: String? = null
@@ -376,8 +379,44 @@ class TukichefPrinterPlugin : Plugin() {
         if (!socket.isConnected) {
             throw Exception("Conexión Bluetooth perdida")
         }
-        socket.outputStream.write(bytes)
-        socket.outputStream.flush()
+        // Las impresoras Bluetooth integradas tienen un búfer de entrada chico y sin control de flujo: un ticket con
+        // logo/QR (varios KB de raster) enviado de golpe hace que el corte se interprete antes de terminar de imprimir
+        // (corta primero, imprime después y el corte final se pierde). Se envía en bloques con una pausa corta y el
+        // corte final aparte, cuando el resto ya salió.
+        val (body, cut) = splitTrailingCut(bytes)
+        val out = socket.outputStream
+        var offset = 0
+        while (offset < body.size) {
+            val end = minOf(offset + BT_CHUNK_SIZE, body.size)
+            out.write(body, offset, end - offset)
+            out.flush()
+            offset = end
+            if (offset < body.size) Thread.sleep(BT_CHUNK_DELAY_MS)
+        }
+        if (cut.isNotEmpty()) {
+            Thread.sleep(BT_BEFORE_CUT_DELAY_MS)
+            out.write(cut)
+            out.flush()
+        }
+    }
+
+    /**
+     * Separa el comando de corte final (GS V m [n]: 1D 56 41 n, 1D 56 42 n, 1D 56 00/01…) del resto. Si el trabajo no
+     * termina en corte, devuelve todo como cuerpo y un corte vacío.
+     */
+    private fun splitTrailingCut(bytes: ByteArray): Pair<ByteArray, ByteArray> {
+        val n = bytes.size
+        // Función A/B con parámetro: 4 bytes (1D 56 41|42 n).
+        if (n >= 4 && bytes[n - 4] == 0x1D.toByte() && bytes[n - 3] == 0x56.toByte() &&
+            (bytes[n - 2] == 0x41.toByte() || bytes[n - 2] == 0x42.toByte())
+        ) {
+            return Pair(bytes.copyOfRange(0, n - 4), bytes.copyOfRange(n - 4, n))
+        }
+        // Corte simple: 3 bytes (1D 56 00|01|30|31).
+        if (n >= 3 && bytes[n - 3] == 0x1D.toByte() && bytes[n - 2] == 0x56.toByte()) {
+            return Pair(bytes.copyOfRange(0, n - 3), bytes.copyOfRange(n - 3, n))
+        }
+        return Pair(bytes, ByteArray(0))
     }
 
     override fun handleOnDestroy() {
