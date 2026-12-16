@@ -75,7 +75,9 @@ export function previewDetraccion(input: DetraccionPreviewInput): DetraccionPrev
     return fail(`${isTransporte ? 'El importe de la operación (o el valor referencial)' : 'El importe gravado'} no supera S/ ${threshold.toFixed(2)}`)
   }
   const rate = input.goodRatePercent
-  const amount = roundSunat(base * rate / 100)
+  // Entero más próximo (0.50 o más sube). Espejo de detraccion.RoundDetractionAmount del backend;
+  // solo afecta a este monto, el total de la venta no se toca.
+  const amount = Math.floor(roundSunat(base * rate / 100) + 0.5)
   const net = roundSunat(Math.max(0, input.saleTotal - amount))
   return {
     applicable: true,
