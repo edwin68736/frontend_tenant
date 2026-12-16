@@ -121,6 +121,8 @@ export function ReceiptPrintModal({
   const paidTotal = useMemo(() => {
     if (!printData) return displayTotal
     if (printData.payments?.length) return receiptDirectPaidAmount(printData)
+    // Venta a crédito sin pagos directos: aún no se cobró nada (no mostrar el total como pagado).
+    if (printData.credit_installments?.length || /cr[eé]dito/i.test(printData.payment_condition ?? '')) return 0
     return displayTotal
   }, [printData, displayTotal])
 
