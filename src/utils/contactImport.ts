@@ -1,6 +1,6 @@
 import { downloadXlsxBytes } from '@/utils/downloadXlsx'
 import { readXlsx, validateWithSchema, writeXlsx, type CellValue, type SchemaDefinition } from 'hucre'
-import { contactsService } from '@/services/contacts.service'
+import { contactsService, type Contact } from '@/services/contacts.service'
 
 export const CONTACT_IMPORT_COLUMNS = [
   'tipo',
@@ -94,6 +94,37 @@ export async function downloadContactTemplate(): Promise<void> {
   ]
   const bytes = await writeXlsx({ sheets: [{ name: 'Clientes', rows: [headerRow, ...ejemplos] }] })
   await downloadXlsxBytes(bytes, 'plantilla-clientes.xlsx')
+}
+
+const EXPORT_TYPE_LABEL: Record<string, string> = { customer: 'cliente', supplier: 'proveedor', both: 'ambos' }
+// Mismos nombres que acepta la importación, para que el archivo exportado se pueda volver a importar.
+const EXPORT_DOC_LABEL: Record<string, string> = { '6': 'RUC', '1': 'DNI', '4': 'CE', '7': 'PASAPORTE', '0': 'SIN RUC' }
+
+/**
+ * Exporta la lista de clientes/proveedores a Excel con las MISMAS columnas de la importación: el archivo
+ * se puede corregir y reimportar (actualiza por número de documento). El cliente por defecto (Varios) no se
+ * exporta: la importación nunca lo toca.
+ */
+export async function exportContactsToExcel(contacts: Contact[], filename: string): Promise<number> {
+  const list = contacts.filter((c) => !c.is_default_walkin)
+  const rows: CellValue[][] = list.map((c) => [
+    EXPORT_TYPE_LABEL[c.type] ?? 'cliente',
+    EXPORT_DOC_LABEL[String(c.doc_type ?? '').trim()] ?? '',
+    // Texto, no número: evita notación científica y conserva ceros a la izquierda.
+    String(c.doc_number ?? ''),
+    c.business_name ?? '',
+    c.trade_name ?? '',
+    c.address ?? '',
+    String(c.ubigeo ?? ''),
+    c.country ?? '',
+    c.phone ?? '',
+    c.email ?? '',
+    c.contact_persons?.[0]?.name ?? '',
+    '',
+  ])
+  const bytes = await writeXlsx({ sheets: [{ name: 'Clientes', rows: [[...CONTACT_IMPORT_COLUMNS], ...rows] }] })
+  await downloadXlsxBytes(bytes, filename)
+  return list.length
 }
 
 export async function validateContactExcel(file: File): Promise<ContactImportValidation> {

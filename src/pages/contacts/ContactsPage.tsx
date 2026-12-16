@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import WriteOnly from '@/components/branch/WriteOnly'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Plus, Pencil, Trash2, Search, ToggleLeft, ToggleRight, Eye, Users, FileSpreadsheet, UserRound } from 'lucide-react'
+import { Plus, Pencil, Trash2, Search, ToggleLeft, ToggleRight, Eye, Users, FileSpreadsheet, UserRound, Download, Loader2 } from 'lucide-react'
 import {
   contactsService,
   type Contact,
@@ -16,6 +16,7 @@ import {
 } from '@/components/contacts/ContactFormExtras'
 import { ContactDetailModal, ContactPersonsModal } from '@/components/contacts/ContactViewModals'
 import { ContactImportModal } from '@/components/contacts/ContactImportModal'
+import { exportContactsToExcel } from '@/utils/contactImport'
 import type { ContactPerson } from '@/services/contacts.service'
 import { consultaService } from '@/services/consulta.service'
 import { companyService } from '@/services/company.service'
@@ -112,6 +113,7 @@ export function ContactsContent({ contactType, pageTitle, pageSubtitle }: Contac
   const [tenantRuc, setTenantRuc] = useState<string>('')
   const [modalTab, setModalTab] = useState<'general' | 'extra'>('general')
   const [importOpen, setImportOpen] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const [contactPersons, setContactPersons] = useState<ContactPersonDraft[]>([])
   /** Direcciones adicionales; la principal son los campos normales del formulario (address, ubigeo, país). */
   const [extraAddresses, setExtraAddresses] = useState<AddressDraft[]>([])
@@ -202,6 +204,20 @@ export function ContactsContent({ contactType, pageTitle, pageSubtitle }: Contac
       }
     }
     return true
+  }
+
+  // Exporta lo que se ve en la lista (respeta buscador y «Solo inactivos»); el endpoint ya devuelve todo, sin paginar.
+  const handleExport = async () => {
+    setExporting(true)
+    try {
+      const prefix = contactType === 'supplier' ? 'proveedores' : 'clientes'
+      const n = await exportContactsToExcel(contacts, `${prefix}${showInactiveOnly ? '-inactivos' : ''}.xlsx`)
+      toast.success(`${n} ${contactType === 'supplier' ? 'proveedor(es)' : 'cliente(s)'} exportado(s)`)
+    } catch {
+      toast.error('Error al exportar a Excel')
+    } finally {
+      setExporting(false)
+    }
   }
 
   const load = () => {
@@ -472,6 +488,14 @@ export function ContactsContent({ contactType, pageTitle, pageSubtitle }: Contac
           <p className="text-sm text-gray-500">{pageSubtitle}</p>
         </div>
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void handleExport()}
+            disabled={exporting || loading || contacts.length === 0}
+            className="flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+          >
+            {exporting ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} Exportar Excel
+          </button>
           {canCreate && (
             <button
               type="button"
