@@ -225,7 +225,7 @@ export function AddProductForm({
         </button>
       </div>
 
-      <div>
+      <div className="relative">
         <label className={LABEL}>Producto / Servicio</label>
         <div className="flex gap-2">
           <div className="relative flex-1 min-w-0">
@@ -272,7 +272,7 @@ export function AddProductForm({
         </div>
 
         {!selection && term && results.term === term && (
-          <ul className="mt-1 max-h-56 overflow-y-auto border border-gray-200 rounded-xl divide-y divide-gray-50">
+          <ul className="absolute left-0 right-0 top-full z-30 mt-1 max-h-56 overflow-y-auto border border-gray-200 rounded-xl divide-y divide-gray-50 bg-white shadow-lg">
             {results.items.length === 0 && <li className="px-3 py-2 text-sm text-gray-400">No se encontraron productos.</li>}
             {results.items.map((p, i) => (
               <li key={p.id}>
