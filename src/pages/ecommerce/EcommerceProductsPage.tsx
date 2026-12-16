@@ -19,10 +19,18 @@ function StoreOrderInput({ product, onSaved }: { product: EcommerceAdminProduct;
   const initial = product.store_order == null ? '' : String(product.store_order)
   const [val, setVal] = useState(initial)
   const [saving, setSaving] = useState(false)
+  const [cleared, setCleared] = useState(false) // true si el usuario borró el campo a propósito
   useEffect(() => setVal(initial), [initial])
 
   const commit = async () => {
     const raw = val.trim()
+    // Al enfocar el campo se vacía para escribir de nuevo: si lo dejan vacío sin tocarlo,
+    // se restaura el valor anterior (no se borra el número por accidente).
+    if (raw === '' && !cleared) {
+      setVal(initial)
+      return
+    }
+    setCleared(false)
     if (raw === initial) return
     const n = raw === '' ? null : Number(raw)
     if (n !== null && (!Number.isInteger(n) || n < 1 || n > 99999)) {
@@ -50,9 +58,15 @@ function StoreOrderInput({ product, onSaved }: { product: EcommerceAdminProduct;
       placeholder="—"
       value={val}
       disabled={saving}
-      onChange={(e) => setVal(e.target.value.replace(/[^0-9]/g, ''))}
+      onFocus={(e) => { setVal(''); setCleared(false); e.target.select() }}
+      onChange={(e) => { setVal(e.target.value.replace(/[^0-9]/g, '')); setCleared(true) }}
       onBlur={() => void commit()}
-      onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+        // Escape: cancela y deja el valor anterior. Suprimir/Retroceso con el campo vacío: quitar el número.
+        if (e.key === 'Escape') { setVal(initial); setCleared(false); (e.target as HTMLInputElement).blur() }
+        if (e.key === 'Backspace' || e.key === 'Delete') setCleared(true)
+      }}
     />
   )
 }
@@ -207,12 +221,12 @@ export default function EcommerceProductsPage() {
                 <th className="px-4 py-3 w-10">
                   <input type="checkbox" checked={pageAllSelected} onChange={toggleAll} aria-label="Seleccionar todos" className="h-4 w-4 accent-[rgb(var(--p600))]" />
                 </th>
-                <th className="px-2 py-3 text-center" title="Posición en la tienda virtual. Los productos con número salen primero, de menor a mayor.">Orden</th>
                 <th className="px-2 py-3">Producto</th>
                 <th className="px-2 py-3">Categoría</th>
                 <th className="px-2 py-3 text-right">Precio normal</th>
                 <th className="px-2 py-3 text-center">Descuento</th>
-                <th className="px-4 py-3 text-right">Precio en tienda</th>
+                <th className="px-2 py-3 text-right">Precio en tienda</th>
+                <th className="px-4 py-3 text-center" title="Posición en la tienda virtual. Los productos con número salen primero, de menor a mayor.">Orden</th>
               </tr>
             </thead>
             <tbody>
@@ -229,9 +243,6 @@ export default function EcommerceProductsPage() {
                   <tr key={r.id} className="border-b border-gray-50 hover:bg-gray-50/60">
                     <td className="px-4 py-2.5">
                       <input type="checkbox" checked={selected.has(r.id)} onChange={() => toggleOne(r)} aria-label={`Seleccionar ${r.name}`} className="h-4 w-4 accent-[rgb(var(--p600))]" />
-                    </td>
-                    <td className="px-2 py-2.5 text-center">
-                      <StoreOrderInput product={r} onSaved={(id, order) => setRows((prev) => prev.map((x) => (x.id === id ? { ...x, store_order: order } : x)))} />
                     </td>
                     <td className="px-2 py-2.5">
                       <div className="flex items-center gap-3 min-w-0">
@@ -251,7 +262,10 @@ export default function EcommerceProductsPage() {
                     <td className="px-2 py-2.5 text-center">
                       {disc ? <span className="inline-block rounded-full bg-red-50 border border-red-200 text-red-700 text-xs font-semibold px-2 py-0.5">{disc}</span> : <span className="text-gray-300">—</span>}
                     </td>
-                    <td className="px-4 py-2.5 text-right tabular-nums font-semibold text-gray-900">{fromLabel}{formatMoney(r.final_price)}</td>
+                    <td className="px-2 py-2.5 text-right tabular-nums font-semibold text-gray-900">{fromLabel}{formatMoney(r.final_price)}</td>
+                    <td className="px-4 py-2.5 text-center">
+                      <StoreOrderInput product={r} onSaved={(id, order) => setRows((prev) => prev.map((x) => (x.id === id ? { ...x, store_order: order } : x)))} />
+                    </td>
                   </tr>
                 )
               })}
