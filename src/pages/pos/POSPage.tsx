@@ -118,6 +118,10 @@ function docTypeToSunatCode(docType: string): string {
 /** Tamaño de página del catálogo en POS: se cargan de 24 en 24 con scroll infinito. */
 const POS_PRODUCTS_PER_PAGE = 24
 
+const POS_CASCADE_MAX = 36 // tarjetas máximas que animan (lo visible)
+const POS_CASCADE_STEP_MS = 45 // retraso por paso diagonal
+const POS_CASCADE_CAP_MS = 450 // duración máxima de la ola
+
 export default function POSPage() {
   // El POS forma parte del módulo de ventas
   return <RequireModule moduleKey="sales"><POSContent /></RequireModule>
@@ -215,6 +219,13 @@ function POSContent() {
   const categoriesScrollRef = useRef<HTMLDivElement>(null)
   const productsScrollRef = useRef<HTMLDivElement>(null)
   const loadMoreSentinelRef = useRef<HTMLDivElement>(null)
+  // Cascada diagonal de tarjetas: se repite en carga inicial / cambio de categoría o sucursal (no al escribir
+  // en el buscador). `cascadeCount` = cuántas tarjetas (las de la primera página) animan; las que llegan
+  // luego por scroll infinito aparecen sin animación.
+  const [cascadeRun, setCascadeRun] = useState(0)
+  const cascadeCount = useRef(0)
+  const [gridEl, setGridEl] = useState<HTMLDivElement | null>(null)
+  const [gridCols, setGridCols] = useState(6)
   const cartBtnRef = useRef<HTMLButtonElement>(null)
   const desktopCartRef = useRef<HTMLDivElement>(null)
   const configureFlySourceRef = useRef<HTMLElement | undefined>(undefined)
@@ -328,6 +339,12 @@ function POSContent() {
         setProducts(data ?? [])
         setProductsTotal(total ?? 0)
         setProductPage(1)
+        if (q.trim() === '') {
+          cascadeCount.current = Math.min((data ?? []).length, POS_CASCADE_MAX)
+          setCascadeRun((n) => n + 1)
+        } else {
+          cascadeCount.current = 0
+        }
         void stock.load((data ?? []).map((p) => p.id))
       })
       .catch(() => {})
@@ -338,6 +355,19 @@ function POSContent() {
       cancelled = true
     }
   }, [q, selectedCat, activeBranchId])
+
+  // Nº de columnas REALES de la grilla (auto-fill + container query: solo el navegador lo sabe).
+  useEffect(() => {
+    if (!gridEl) return
+    const measure = () => {
+      const n = getComputedStyle(gridEl).gridTemplateColumns.split(' ').filter(Boolean).length
+      setGridCols(Math.max(1, n))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(gridEl)
+    return () => ro.disconnect()
+  }, [gridEl])
 
   // Con la primera pantalla ya visible (caja abierta + primera página de productos) se cargan, en segundo plano,
   // los datos que solo hacen falta al cobrar.
@@ -1277,6 +1307,8 @@ function POSContent() {
               // ese cálculo daría columnas más chicas que lo legible — ahí manda el mínimo fijo
               // y auto-fill reduce la cantidad de columnas en su lugar.
               <div
+                key={cascadeRun}
+                ref={setGridEl}
                 className={clsx(
                   'w-full',
                   productViewMode === 'list' ? 'flex flex-col gap-1.5' : 'grid gap-2.5 justify-items-stretch',
@@ -1287,7 +1319,7 @@ function POSContent() {
                     : { gridTemplateColumns: 'repeat(auto-fill, minmax(max(100px, calc((100cqw - 70px) / 6)), 1fr))' }
                 }
               >
-                {products.filter(p => p.active).map(p => {
+                {products.filter(p => p.active).map((p, idx) => {
                   const imgUrl = getProductImageUrl(p.image_url)
                   // Agotado: se muestra deshabilitado (no se oculta) para que el cajero sepa por qué.
                   const soldOut = isSoldOut(stock.map.get(p.id))
@@ -1312,14 +1344,22 @@ function POSContent() {
                   const shell =
                     'group border border-stone-200 bg-stone-50/50 text-left transition-all duration-200 hover:border-primary-400 hover:shadow-md hover:shadow-primary-100/50 hover:bg-white focus:outline-none focus:ring-2 focus:ring-primary-400/50'
 
+                  // Cascada diagonal: retraso = (fila + columna) * paso, con tope. Solo las primeras tarjetas.
+                  const cols = productViewMode === 'list' ? 1 : gridCols
+                  const cascading = idx < cascadeCount.current
+                  const cascadeStyle = cascading
+                    ? ({ '--d': `${Math.min(POS_CASCADE_CAP_MS, (Math.floor(idx / cols) + (idx % cols)) * POS_CASCADE_STEP_MS)}ms` } as React.CSSProperties)
+                    : undefined
+
                   if (productViewMode === 'list') {
                     return (
                       <button
                         key={p.id}
+                        style={cascadeStyle}
                         type="button"
                         onClick={onPick}
                         disabled={soldOut}
-                        className={clsx(shell, 'flex items-center gap-3 rounded-xl p-2 active:scale-[0.99]', soldOut && 'cursor-not-allowed opacity-60')}
+                        className={clsx(shell, 'flex items-center gap-3 rounded-xl p-2 active:scale-[0.99]', soldOut && 'cursor-not-allowed opacity-60', cascading && 'pos-cascade-item')}
                       >
                         <div
                           data-product-visual
@@ -1366,7 +1406,7 @@ function POSContent() {
                   }
 
                   return (
-                    <div key={p.id} className={clsx(shell, 'rounded-xl overflow-hidden flex flex-col')}>
+                    <div key={p.id} style={cascadeStyle} className={clsx(shell, 'rounded-xl overflow-hidden flex flex-col', cascading && 'pos-cascade-item')}>
                       <button
                         type="button"
                         onClick={onPick}

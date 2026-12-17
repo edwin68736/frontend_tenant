@@ -355,3 +355,16 @@ html.platform-capacitor [data-sonner-toaster] {
     padding-bottom: max(1rem, var(--safe-bottom));
   }
 }
+
+/* POS: entrada en cascada diagonal de las tarjetas de producto (retraso por fila+columna vía --d). */
+@keyframes pos-card-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to   { opacity: 1; transform: none; }
+}
+.pos-cascade-item {
+  animation: pos-card-in 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: var(--d, 0ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pos-cascade-item { animation: none; }
+}
