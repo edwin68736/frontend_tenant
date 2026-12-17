@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { FileText, Save } from 'lucide-react'
 import { toast } from 'sonner'
 import { companyService } from '@/services/company.service'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 export function SaleNoteBrandingSettings() {
   const [tradeName, setTradeName] = useState('')
@@ -40,7 +39,9 @@ export function SaleNoteBrandingSettings() {
 
   if (loading) {
     return (
-      <SkeletonRows />
+      <div className="flex justify-center py-8">
+        <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+      </div>
     )
   }
 

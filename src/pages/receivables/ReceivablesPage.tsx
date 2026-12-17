@@ -16,7 +16,6 @@ import { formatSaleMoney } from '@/utils/formatMoney'
 import { exportReceivablesExcel, exportReceivablesPdf } from '@/utils/receivablesExport'
 import { CollectPaymentModal } from '@/components/receivables/CollectPaymentModal'
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 export default function ReceivablesPage() {
   return (
@@ -216,7 +215,7 @@ function ReceivablesContent() {
 
       <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
         {loading ? (
-          <SkeletonRows rows={7} />
+          <div className="p-8 text-center text-gray-400">Cargando…</div>
         ) : rows.length === 0 ? (
           <div className="p-8 text-center text-gray-400">No hay cuentas por cobrar con los filtros actuales</div>
         ) : (
@@ -235,7 +234,7 @@ function ReceivablesContent() {
                   <th className="px-4 py-3">Acciones</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <tbody className="cascade-rows divide-y divide-gray-50">
                 {rows.map(row => (
                   <tr key={row.sale_id} className={row.is_overdue ? 'bg-red-50/40' : ''}>
                     <td className="px-4 py-3 font-mono text-xs">{row.sale_number}</td>
@@ -381,7 +380,7 @@ function ReceivablesContent() {
                     <th className="text-right py-2">Saldo (S/)</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="cascade-rows">
                   {statement.lines.map((line, i) => (
                     <tr key={i} className="border-t border-gray-50">
                       <td className="py-2 text-xs">{formatDisplayDatePeru(line.date)}</td>

@@ -6,7 +6,6 @@ import {
   type ContactPerson,
 } from '@/services/contacts.service'
 import { formatTipoDocIdentidadDisplay } from '@/constants/sunat'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 type PersonsModalProps = {
   open: boolean
@@ -32,7 +31,9 @@ export function ContactPersonsModal({
         <p className="text-sm text-gray-500 mb-4">{contact.business_name}</p>
       )}
       {loading ? (
-        <SkeletonRows />
+        <div className="flex justify-center py-10">
+          <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+        </div>
       ) : persons.length === 0 ? (
         <p className="text-sm text-gray-400 text-center py-8">No hay contactos adicionales registrados.</p>
       ) : (
@@ -95,7 +96,9 @@ export function ContactDetailModal({ open, onClose, contact, loading, entityLabe
       )}
 
       {loading ? (
-        <SkeletonRows />
+        <div className="flex justify-center py-16">
+          <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+        </div>
       ) : contact ? (
         <div className="space-y-5">
           <div className="flex flex-col sm:flex-row gap-4">

@@ -72,7 +72,7 @@ export default function LedgerPage() {
                   <th className={`${th} text-right`}>Saldo final</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="cascade-rows">
                 {(led.rows ?? []).map((r) => (
                   <tr key={r.code} className={`border-t border-gray-100 ${r.level <= 2 ? 'bg-gray-50/60 font-semibold' : ''}`}>
                     <td className="px-2 py-1.5" style={{ paddingLeft: `${8 + (r.level - 1) * 16}px` }}>

@@ -16,7 +16,6 @@ import {
   type ErpSettingsLocationState,
   type ErpSettingsMainTab,
 } from '@/utils/erpSettingsAccess'
-import { SkeletonForm } from '@/components/ui/skeleton/Skeleton'
 
 // Contabilidad es un módulo opcional del plan: su configuración se carga solo al abrir esa pestaña.
 const AccountingSettingsPanel = lazy(() => import('@/pages/accounting/SettingsPage'))
@@ -109,7 +108,7 @@ export default function AjustesPage() {
           {activeTab === 'empresa' && canCompany && <ErpSettingsTab />}
           {activeTab === 'usuarios' && canUsers && <UsersPage />}
           {activeTab === 'contabilidad' && canAccounting && (
-            <Suspense fallback={<SkeletonForm fields={5} />}>
+            <Suspense fallback={<p className="text-sm text-gray-500 py-4">Cargando configuración…</p>}>
               <AccountingSettingsPanel />
             </Suspense>
           )}

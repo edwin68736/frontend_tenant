@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 import { billingService, type WeeklySunatDocuments } from '@/services/billing.service'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 const TYPE_LABELS: Record<string, string> = {
   '01': 'Factura',
@@ -42,7 +41,7 @@ export default function WeeklySunatDocumentList() {
   }, [page])
 
   if (failed) return <p className="text-xs text-gray-500 text-center">No se pudo cargar el detalle.</p>
-  if (!data) return <SkeletonRows rows={3} label="Cargando comprobantes…" />
+  if (!data) return <p className="text-xs text-gray-400 text-center">Cargando comprobantes…</p>
   if (data.total === 0) return null
 
   const pages = Math.max(1, Math.ceil(data.total / data.per_page))

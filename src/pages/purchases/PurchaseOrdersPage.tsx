@@ -191,7 +191,7 @@ function PurchaseOrdersContent() {
                 ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody className="cascade-rows">
               {rows.map(o => (
                 <tr key={o.id} className="border-b border-gray-50 hover:bg-gray-50">
                   <td className="px-4 py-3 text-gray-500 text-xs">{formatDisplayDatePeru(o.issue_date)}</td>
@@ -291,7 +291,7 @@ function PurchaseOrdersContent() {
                     <th className="text-right px-3 py-2 text-xs text-gray-500">Total</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="cascade-rows">
                   {detail.items.map(it => (
                     <tr key={it.id} className="border-t border-gray-50">
                       <td className="px-3 py-2">{it.description}</td>

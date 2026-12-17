@@ -41,7 +41,6 @@ import { DespatchForm } from '@/components/billing/despatch/DespatchForm'
 import { buildDespatchPrefillFromSaleDetail, type DespatchPrefill } from '@/components/billing/despatch/prefill'
 import { filterAllGuiaSeries, hasGuiaSeriesForCode, GUIA_SERIES_SETTINGS_PATH, guiaSeriesMissingMessage, type GuiaSeriesRow } from '@/utils/despatchSeries'
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
-import { SkeletonRows, SkeletonTableRows } from '@/components/ui/skeleton/Skeleton'
 
 const PER_PAGE_OPTIONS = [10, 25, 50, 100] as const
 const TABLE_SKELETON_ROWS = 6
@@ -618,9 +617,15 @@ function SalesContent() {
                 ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody className="cascade-rows">
               {loading ? (
-                <SkeletonTableRows rows={TABLE_SKELETON_ROWS} cols={8} />
+                Array.from({ length: TABLE_SKELETON_ROWS }).map((_, idx) => (
+                  <tr key={`sales-skeleton-${idx}`} className="border-b border-gray-50">
+                    <td colSpan={8} className="px-4 py-3">
+                      <div className="h-4 w-full max-w-[680px] animate-pulse rounded bg-gray-100" />
+                    </td>
+                  </tr>
+                ))
               ) : sales.map((s) => {
                 const nvKey = nvStatusKey(s)
                 const issuedDoc = formatElectronicIssueDocument(s)
@@ -900,7 +905,9 @@ function SalesContent() {
           </button>
         </div>
         {emitLoading || !emitRow ? (
-          <SkeletonRows />
+          <div className="flex justify-center py-12">
+            <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+          </div>
         ) : (
           <div className="space-y-4 text-sm">
             <p className="text-xs text-gray-500">
@@ -1218,7 +1225,9 @@ function SalesContent() {
           </button>
         </div>
         {detailLoading ? (
-          <SkeletonRows />
+          <div className="flex justify-center py-12">
+            <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+          </div>
         ) : (
           detail && (
             <div className="space-y-4 max-h-[70vh] overflow-y-auto text-sm">

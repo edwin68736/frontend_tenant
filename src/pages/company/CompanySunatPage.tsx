@@ -6,7 +6,6 @@ import { catalogsService, type DetraccionPaymentMethod } from '@/services/catalo
 import { useAuth } from '@/contexts/AuthContext'
 import SunatRequiredMessage from '@/components/ui/SunatRequiredMessage'
 import { IGV_RATE_OPTIONS, normalizeIgvRateForSelect, type IgvRateOption } from '@/constants/tax'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 export default function CompanySunatPage() {
   const { hasModule } = useAuth()
@@ -59,7 +58,7 @@ export default function CompanySunatPage() {
   }
 
   if (!hasModule('billing')) return <SunatRequiredMessage />
-  if (loading) return <SkeletonRows />
+  if (loading) return <div className="flex justify-center py-16"><div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" /></div>
 
   return (
     <div className="space-y-6 w-full min-w-0">

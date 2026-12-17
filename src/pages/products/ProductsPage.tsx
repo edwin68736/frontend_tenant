@@ -51,7 +51,6 @@ import {
   PRODUCT_IGV_AFFECTATION_OPTIONS,
   isGravadoIgv,
 } from '@/constants/igvAffectation'
-import { LoadingVeil, SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 /** Código interno de 6 caracteres (letras A–Z y dígitos); el valor se puede sustituir manualmente. */
 function generateRandomProductCode(length = 6): string {
@@ -1571,7 +1570,15 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
       )}
 
       <div className="bg-white rounded-2xl shadow-sm overflow-hidden relative min-h-[200px]">
-        <LoadingVeil loading={loading} empty={products.length === 0} />
+        {loading && (
+          <div
+            className="absolute inset-0 z-10 bg-white/70 flex items-center justify-center"
+            aria-busy="true"
+            aria-live="polite"
+          >
+            <div className="w-8 h-8 border-2 border-gray-300 border-t-[rgb(var(--p600))] rounded-full animate-spin" />
+          </div>
+        )}
         <div className="w-full overflow-x-auto">
           <table className="w-full min-w-[720px] text-xs sm:text-sm">
           <thead className="bg-gray-50 border-b border-gray-100">
@@ -1601,7 +1608,7 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="cascade-rows">
             {products.map(p => (
               <tr key={p.id} className="border-b border-gray-50 hover:bg-gray-50">
                 {canSelectRows && (
@@ -2291,7 +2298,7 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
 
         {activeTab === 'modificadores' && (
           panelLoading ? (
-            <SkeletonRows />
+            <div className="flex justify-center py-8"><div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" /></div>
           ) : (
             // ÚNICO lugar donde se editan presentaciones y extras (antes también estaban en
             // General → Más opciones, con el mismo estado, y aquí los extras eran una lista de solo
@@ -2400,7 +2407,7 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
                       <th className="text-right py-2">Cantidad</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="cascade-rows">
                     {stockRows.length === 0 && (
                       <tr><td colSpan={editing?.has_variants ? 3 : 2} className="py-4 text-gray-400 text-center">Sin stock registrado</td></tr>
                     )}
@@ -2429,7 +2436,7 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
                   <div className="max-h-40 overflow-y-auto border border-gray-100 rounded-lg">
                     <table className="w-full text-xs">
                       <thead className="bg-gray-50 sticky top-0"><tr><th className="text-left px-2 py-1.5">Serie</th><th className="text-left px-2 py-1.5">Sucursal</th><th className="text-left px-2 py-1.5">Estado</th></tr></thead>
-                      <tbody>
+                      <tbody className="cascade-rows">
                         {panelSerials.map((s, i) => (
                           <tr key={i} className="border-b border-gray-50"><td className="px-2 py-1 font-mono">{s.serial}</td><td className="px-2 py-1">{branchName(s.branch_id)}</td><td className="px-2 py-1">{s.status}</td></tr>
                         ))}

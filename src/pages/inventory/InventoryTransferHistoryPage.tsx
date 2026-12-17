@@ -13,7 +13,6 @@ import {
   type TransferPdfFormat,
 } from '@/utils/inventoryTransferPdf'
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 export default function InventoryTransferHistoryPage() {
   return (
@@ -98,7 +97,9 @@ function InventoryTransferHistoryContent() {
 
   if (loading) {
     return (
-      <SkeletonRows />
+      <div className="flex justify-center py-16">
+        <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+      </div>
     )
   }
 
@@ -150,7 +151,7 @@ function InventoryTransferHistoryContent() {
                 <th className="text-right py-2 px-2 w-40">Acciones</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="cascade-rows">
               {filteredTransfers.map(t => (
                 <tr key={t.id} className="border-b border-gray-50">
                   <td className="py-2 px-2 font-mono text-gray-700 whitespace-nowrap">{transferCode(t.id)}</td>

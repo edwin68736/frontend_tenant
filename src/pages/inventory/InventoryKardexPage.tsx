@@ -19,7 +19,6 @@ import {
   type KardexRow,
   MOVEMENT_TYPE_LABELS,
 } from '@/utils/inventoryKardexLabels'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 interface Branch {
   id: number
@@ -177,7 +176,9 @@ function InventoryKardexContent() {
 
   if (loading) {
     return (
-      <SkeletonRows />
+      <div className="flex justify-center py-16">
+        <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+      </div>
     )
   }
 
@@ -311,7 +312,7 @@ function InventoryKardexContent() {
                     <th className="text-right py-2 px-3">Saldo</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="cascade-rows">
                   {movements.map((m) => {
                     const isIn = m.type === 'in' || m.type === 'adjustment_in'
                     const isOut = m.type === 'out' || m.type === 'adjustment_out'

@@ -16,7 +16,6 @@ import { PlanLimitBanner } from '@/components/ui/PlanLimitBanner'
 import { restaurantProfileSummary } from './moduleProfiles/restaurantProfile'
 import { useModuleProfileColumns } from './moduleProfiles/useModuleProfileColumns'
 import type { RestaurantStaffState } from './moduleProfiles/types'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 const empty = () => ({ name: '', email: '', password: '', role_id: 0, branchIds: [] as number[] })
 
@@ -261,7 +260,9 @@ export default function UsersPage() {
 
   if (loading)
     return (
-      <SkeletonRows />
+      <div className="flex justify-center py-16">
+        <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+      </div>
     )
 
   return (
@@ -328,7 +329,7 @@ export default function UsersPage() {
                 ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody className="cascade-rows">
               {users.map(u => (
                 <tr key={u.id} className="border-b border-gray-50 hover:bg-gray-50">
                   <td className="px-3 sm:px-4 py-3 font-medium text-gray-800 whitespace-nowrap">

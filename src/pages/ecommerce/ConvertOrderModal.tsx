@@ -18,7 +18,6 @@ import { getTipoComprobanteLabel, SUNAT_RUC_LENGTH } from '@/constants/sunat'
 import { StockShortageList } from '@/components/sales/StockShortageList'
 import { stockAvailabilityService } from '@/services/stockAvailability.service'
 import { documentCheckItem, stockErrorInfo, type CheckItem, type StockShortage } from '@/utils/stockAvailability'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 type SeriesRow = { id: number; series: string; doc_type: string; sunat_code?: string; branch_id: number }
 
@@ -171,7 +170,9 @@ export default function ConvertOrderModal({
           <h3 className="text-lg font-bold text-gray-900">Convertir pedido en venta</h3>
           <p className="text-sm text-gray-600">Pedido web #{order.id} — se creará la venta con los productos del pedido.</p>
           {loading ? (
-            <SkeletonRows />
+            <div className="flex justify-center py-6">
+              <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+            </div>
           ) : (
             <>
               <div>

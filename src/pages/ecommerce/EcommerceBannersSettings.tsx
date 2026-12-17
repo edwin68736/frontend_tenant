@@ -3,7 +3,6 @@ import { toast } from 'sonner'
 import { ArrowDown, ArrowUp, Plus, Save, Trash2, Upload } from 'lucide-react'
 import { ecommerceService, type EcommerceSlider, type EcommerceSettings, type HeroStyle } from '@/services/ecommerce.service'
 import { resolvePublicAssetUrl } from '@/config/apiBaseUrl'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 function validateImage(file: File): string | null {
   if (!file.type.startsWith('image/')) return 'Selecciona una imagen'
@@ -143,7 +142,9 @@ export default function EcommerceBannersSettings() {
 
   if (loading) {
     return (
-      <SkeletonRows />
+      <div className="flex justify-center py-10">
+        <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+      </div>
     )
   }
 

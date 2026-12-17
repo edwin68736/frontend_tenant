@@ -99,7 +99,7 @@ export default function SummaryPage() {
                     ))}
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="cascade-rows">
                   {(rep.confirmed ?? []).map((r) => (
                     <tr key={r.sunat_code + r.series} className="border-t border-gray-100">
                       <td className={td}>{r.type}</td>
@@ -138,7 +138,7 @@ export default function SummaryPage() {
                     ))}
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="cascade-rows">
                   {(rep.voided ?? []).length === 0 && (
                     <tr><td className={`${td} text-gray-500`} colSpan={5}>No hay comprobantes anulados en el rango.</td></tr>
                   )}

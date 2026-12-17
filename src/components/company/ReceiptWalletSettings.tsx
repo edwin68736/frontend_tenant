@@ -7,7 +7,6 @@ import { cashbankService, type BankAccount } from '@/services/cashbank.service'
 import { companyService, type CompanyConfig } from '@/services/company.service'
 import { parseReceiptBankAccountIds } from '@/utils/receiptBankAccounts'
 import { BankAccountEditModal } from '@/components/company/BankAccountEditModal'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 const PROVIDERS = [
   { value: '', label: 'Sin QR de pago' },
@@ -147,7 +146,9 @@ export function ReceiptWalletSettings() {
 
   if (loading) {
     return (
-      <SkeletonRows />
+      <div className="flex justify-center py-8">
+        <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+      </div>
     )
   }
 

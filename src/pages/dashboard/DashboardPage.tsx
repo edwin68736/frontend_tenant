@@ -57,7 +57,6 @@ import {
 } from '@/utils/productExpiry'
 import { resolveSaleUnitNames, saleLineUnitLabel } from '@/utils/saleUnitNames'
 import { chartColor } from '@/utils/chartColors'
-import { SkeletonChart } from '@/components/ui/skeleton/Skeleton'
 
 const ZONE = 'America/Lima'
 
@@ -534,7 +533,7 @@ export default function DashboardPage() {
       {/* KPI grid */}
       {/* En móvil: las dos tarjetas de ventas a ancho completo (cifras largas) y las dos
           pequeñas a 2 columnas. En xl todas vuelven a una fila de 4. */}
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4 2xl:grid-cols-4">
+      <div className="cascade-cards grid grid-cols-2 gap-3 xl:grid-cols-4 2xl:grid-cols-4">
         <KpiCard
           className="col-span-2 xl:col-span-1"
           title="Ventas del período"
@@ -584,7 +583,7 @@ export default function DashboardPage() {
       </div>
 
       {(s?.count_detraccion ?? 0) > 0 && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="cascade-cards grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <KpiCard
             title="Detracción SPOT (1001)"
             value={fmtMoney(s?.sum_detraccion ?? 0)}
@@ -613,7 +612,7 @@ export default function DashboardPage() {
       )}
 
       {/* 2x2 en móvil; Caja (período) va después de Sesiones de caja. */}
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className="cascade-cards grid grid-cols-2 gap-3 xl:grid-cols-4">
         <KpiCard
           compact
           title="Pendientes SUNAT"
@@ -671,7 +670,7 @@ export default function DashboardPage() {
           </div>
           <div className="h-[300px] w-full">
             {loading ? (
-              <SkeletonChart />
+              <div className="flex h-full items-center justify-center text-slate-400">Cargando…</div>
             ) : ts.length === 0 ? (
               <div className="flex h-full items-center justify-center text-slate-400">Sin datos en el período</div>
             ) : (
@@ -734,7 +733,7 @@ export default function DashboardPage() {
           </div>
           <div className="h-[260px]">
             {loading ? (
-              <SkeletonChart />
+              <div className="flex h-full items-center justify-center text-slate-400">Cargando…</div>
             ) : !(analytics?.sales_by_branch ?? []).length ? (
               <div className="flex h-full items-center justify-center text-slate-400">Sin datos</div>
             ) : (
@@ -758,7 +757,7 @@ export default function DashboardPage() {
           </div>
           <div className="h-[260px]">
             {loading ? (
-              <SkeletonChart />
+              <div className="flex h-full items-center justify-center text-slate-400">Cargando…</div>
             ) : !(analytics?.sales_by_seller ?? []).length ? (
               <div className="flex h-full items-center justify-center text-slate-400">Sin datos</div>
             ) : (
@@ -796,7 +795,7 @@ export default function DashboardPage() {
             {/* En escritorio la dona ocupa todo el alto de la tarjeta (la de Utilidades es más alta). */}
             <div className="mt-3 h-[220px] md:h-auto md:min-h-[220px] md:flex-1">
               {loading ? (
-                <SkeletonChart />
+                <div className="flex h-full items-center justify-center text-slate-400">Cargando…</div>
               ) : block.data.length === 0 ? (
                 <div className="flex h-full items-center justify-center text-slate-400">Sin datos</div>
               ) : (
@@ -839,7 +838,7 @@ export default function DashboardPage() {
             del ancho y dejaba la dona pequeña y descentrada. */}
         <div className="h-[340px] md:h-[280px]">
           {loading ? (
-            <SkeletonChart />
+            <div className="flex h-full items-center justify-center text-slate-400">Cargando…</div>
           ) : pieCategory.length === 0 ? (
             <div className="flex h-full items-center justify-center text-slate-400">Sin líneas con producto categorizado</div>
           ) : (
@@ -890,7 +889,7 @@ export default function DashboardPage() {
                   <th className="px-5 py-2 text-right">Total</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-50">
+              <tbody className="cascade-rows divide-y divide-slate-50">
                 {(analytics?.top_clients ?? []).map((r) => (
                   <tr key={r.id} className="transition hover:bg-slate-50/80">
                     <td className="px-5 py-2.5 font-medium text-slate-800">{r.name}</td>
@@ -926,7 +925,7 @@ export default function DashboardPage() {
                   <th className="px-5 py-2 text-right">Total</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-50">
+              <tbody className="cascade-rows divide-y divide-slate-50">
                 {topProducts.map((r) => (
                   <tr key={`${r.product_id}-${r.sale_unit_id ?? 'legacy'}`} className="transition hover:bg-slate-50/80">
                     <td className="px-5 py-2.5 font-medium text-slate-800">
@@ -1020,7 +1019,7 @@ export default function DashboardPage() {
                   <th className="py-2 text-right">Total</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-50">
+              <tbody className="cascade-rows divide-y divide-slate-50">
                 {(analytics?.recent_sales ?? []).map((r) => (
                   <tr key={r.id} className="transition hover:bg-slate-50/80">
                     <td className="py-2 pr-3">

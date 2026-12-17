@@ -9,7 +9,6 @@ import {
   type LogoPrintSize,
 } from '@/services/printers/logoPrintSize'
 import { clearEscPosImageRasterCache } from '@/utils/escposRasterImage'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 function SizePicker({
   value,
@@ -80,7 +79,9 @@ export function LogoSizeSettings() {
 
   if (loading) {
     return (
-      <SkeletonRows />
+      <div className="flex justify-center py-8">
+        <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+      </div>
     )
   }
 

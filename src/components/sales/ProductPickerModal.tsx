@@ -13,7 +13,6 @@ import {
 import { PosProductInfoModal, type PosProductInfoMode } from '@/components/pos/PosProductInfoModal'
 import { useStockAvailability } from '@/hooks/useStockAvailability'
 import { isSoldOut } from '@/utils/stockAvailability'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 const PER_PAGE = 10
 
@@ -146,7 +145,9 @@ export function ProductPickerModal({
       </div>
       <div className="min-h-[280px] max-h-[50vh] overflow-y-auto border border-gray-200 rounded-xl">
         {loading ? (
-          <SkeletonRows />
+          <div className="flex justify-center py-16">
+            <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+          </div>
         ) : products.length === 0 ? (
           <div className="text-center py-12 text-gray-400 text-sm space-y-2">
             <p>No hay productos o no coinciden con la búsqueda.</p>

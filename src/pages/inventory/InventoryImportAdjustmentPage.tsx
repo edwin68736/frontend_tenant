@@ -26,7 +26,6 @@ import {
   parseAdjustmentImportExcel,
   type ParsedAdjustmentImportRow,
 } from '@/utils/inventoryAdjustmentImport'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 interface BranchOption {
   id: number
@@ -363,7 +362,9 @@ function ImportAdjustmentContent() {
       )}
 
       {loadingPreview && (
-        <SkeletonRows />
+        <div className="flex justify-center py-10">
+          <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+        </div>
       )}
 
       {preview && !loadingPreview && (
@@ -389,7 +390,7 @@ function ImportAdjustmentContent() {
                   ))}
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="cascade-rows">
                 {preview.rows.map(row => (
                   <tr key={row.row_number} className="border-b border-gray-50">
                     <td className="px-3 py-2 text-gray-500">{row.row_number}</td>

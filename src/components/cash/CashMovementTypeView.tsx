@@ -21,7 +21,6 @@ import {
   type CashMovementReceiptInput,
 } from '@/utils/cashMovementReceiptPdf'
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 type MovementType = 'income' | 'expense'
 
@@ -313,7 +312,7 @@ export function CashMovementTypeView({ type }: { type: MovementType }) {
         </div>
 
         {loading ? (
-          <SkeletonRows />
+          <div className="flex justify-center py-16"><div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" /></div>
         ) : (
           <>
             <div className="overflow-x-auto">

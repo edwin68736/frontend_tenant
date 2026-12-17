@@ -13,7 +13,6 @@ import {
   type KardexRow,
   MOVEMENT_TYPE_LABELS,
 } from '@/utils/inventoryKardexLabels'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 type Branch = { id: number; name: string }
 
@@ -105,7 +104,9 @@ export function ProductKardexModal({
 
       <div className="flex-1 min-h-0 overflow-auto p-4">
         {loading ? (
-          <SkeletonRows />
+          <div className="flex justify-center py-12">
+            <div className="w-7 h-7 border-2 border-gray-200 border-t-[rgb(var(--p600))] rounded-full animate-spin" />
+          </div>
         ) : (
           <table className="w-full text-xs">
             <thead className="sticky top-0 bg-white border-b border-gray-100">

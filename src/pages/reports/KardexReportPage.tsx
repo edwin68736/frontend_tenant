@@ -15,7 +15,6 @@ import {
   fmtMovementTypeLabel,
   type KardexRow,
 } from '@/utils/inventoryKardexLabels'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 type Branch = { id: number; name: string }
 
@@ -365,7 +364,9 @@ export default function KardexReportPage() {
       </div>
 
       {loading && (
-        <SkeletonRows />
+        <div className="flex justify-center py-12">
+          <div className="w-8 h-8 border-2 border-gray-300 border-t-[rgb(var(--p600))] rounded-full animate-spin" />
+        </div>
       )}
 
       {!loading && (
@@ -381,7 +382,7 @@ export default function KardexReportPage() {
                   ))}
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="cascade-rows">
                 {data.length ? (
                   data.map((row, i) => (
                     <tr key={row.id ?? i} className="border-b border-gray-50">

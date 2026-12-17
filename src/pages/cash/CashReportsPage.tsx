@@ -21,7 +21,6 @@ import {
   downloadCashMovementsReportExcel,
   downloadCashSessionReportExcel,
 } from '@/utils/cashReportExcel'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 type Branch = { id: number; name: string }
 
@@ -432,7 +431,9 @@ function CashReportsContent() {
       </div>
 
       {loading && (
-        <SkeletonRows />
+        <div className="flex justify-center py-12">
+          <div className="w-8 h-8 border-2 border-gray-300 border-t-[rgb(var(--p600))] rounded-full animate-spin" />
+        </div>
       )}
 
       {!loading && tab === 'resumen' && report && (
@@ -484,7 +485,7 @@ function CashReportsContent() {
                       ))}
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="cascade-rows">
                     {(report.detraction?.sales ?? []).map((row, i) => (
                       <tr key={i} className="border-b border-amber-100/80">
                         <td className="px-3 py-2 text-xs">{new Date(row.date).toLocaleString()}</td>
@@ -518,7 +519,7 @@ function CashReportsContent() {
                       ))}
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="cascade-rows">
                     {(report.credit_generated?.sales ?? []).map((row, i) => (
                       <tr key={i} className="border-b border-blue-100/80">
                         <td className="px-3 py-2 text-xs">{new Date(row.date).toLocaleString()}</td>
@@ -552,7 +553,7 @@ function CashReportsContent() {
                       ))}
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="cascade-rows">
                     {(report.payable_generated?.purchases ?? []).map((row, i) => (
                       <tr key={i} className="border-b border-orange-100/80">
                         <td className="px-3 py-2 text-xs">{new Date(row.date).toLocaleString()}</td>
@@ -593,7 +594,7 @@ function CashReportsContent() {
               <div>
                 <p className="text-xs font-medium text-gray-500 uppercase mb-2">Ventas</p>
                 <table className="w-full text-sm">
-                  <tbody>
+                  <tbody className="cascade-rows">
                     {report.totals_by_method.sales?.length ? report.totals_by_method.sales.map((x, idx) => (
                       <tr key={`${x.method}-${idx}`} className="flex justify-between gap-2"><td>{methodLabel(x.method)}</td><td className="font-medium">{formatMoney(x.total)}</td></tr>
                     )) : <tr><td className="text-gray-400">Sin datos</td></tr>}
@@ -603,7 +604,7 @@ function CashReportsContent() {
               <div>
                 <p className="text-xs font-medium text-gray-500 uppercase mb-2">Compras</p>
                 <table className="w-full text-sm">
-                  <tbody>
+                  <tbody className="cascade-rows">
                     {report.totals_by_method.purchases?.length ? report.totals_by_method.purchases.map((x, idx) => (
                       <tr key={`${x.method}-${idx}`} className="flex justify-between gap-2"><td>{methodLabel(x.method)}</td><td className="font-medium">{formatMoney(x.total)}</td></tr>
                     )) : <tr><td className="text-gray-400">Sin datos</td></tr>}
@@ -613,7 +614,7 @@ function CashReportsContent() {
               <div>
                 <p className="text-xs font-medium text-gray-500 uppercase mb-2">Movimientos de caja</p>
                 <table className="w-full text-sm">
-                  <tbody>
+                  <tbody className="cascade-rows">
                     {report.totals_by_method.movements?.length ? report.totals_by_method.movements.map((x, idx) => (
                       <tr key={`${x.method}-${idx}`} className="flex justify-between gap-2"><td>{methodLabel(x.method)}</td><td className="font-medium">{formatMoney(x.total)}</td></tr>
                     )) : <tr><td className="text-gray-400">Sin datos</td></tr>}
@@ -629,7 +630,7 @@ function CashReportsContent() {
             <div className="max-h-60 overflow-y-auto">
               <table className="w-full text-sm">
                 <thead className="bg-gray-50 sticky top-0"><tr>{['Fecha', 'Tipo', 'Documento', 'Referencia', 'Método', 'Caja origen', 'Monto'].map(h => <th key={h} className="text-left px-4 py-2 text-xs font-semibold text-gray-500">{h}</th>)}</tr></thead>
-                <tbody>
+                <tbody className="cascade-rows">
                   {directIncomeRows.length ? directIncomeRows.map((row, i) => (
                     <tr key={i} className="border-b border-gray-50">
                       <td className="px-4 py-2 text-xs">{new Date(row.date).toLocaleString()}</td>
@@ -654,7 +655,7 @@ function CashReportsContent() {
             <div className="max-h-60 overflow-y-auto">
               <table className="w-full text-sm">
                 <thead className="bg-gray-50 sticky top-0"><tr>{['Fecha', 'Tipo', 'Documento', 'Referencia', 'Método', 'Monto'].map(h => <th key={h} className="text-left px-4 py-2 text-xs font-semibold text-gray-500">{h}</th>)}</tr></thead>
-                <tbody>
+                <tbody className="cascade-rows">
                   {report.expense_detail?.length ? report.expense_detail.map((row, i) => (
                     <tr key={i} className="border-b border-gray-50">
                       <td className="px-4 py-2 text-xs">{new Date(row.date).toLocaleString()}</td>
@@ -705,7 +706,7 @@ function CashReportsContent() {
               <p className="px-4 py-2 text-xs text-amber-800">Informativo — no suma a efectivo ni bancos.</p>
               <div className="max-h-48 overflow-y-auto">
                 <table className="w-full text-sm">
-                  <tbody>
+                  <tbody className="cascade-rows">
                     {detractionMovements.map((row, i) => (
                       <tr key={i} className="border-b border-amber-100/80">
                         <td className="px-4 py-2 text-xs">{new Date(row.date).toLocaleString()}</td>
@@ -730,7 +731,7 @@ function CashReportsContent() {
                   ))}
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="cascade-rows">
                 {movements.length ? movements.map((row, i) => (
                   <tr key={i} className="border-b border-gray-50">
                     <td className="px-4 py-2 text-xs">{new Date(row.date).toLocaleString()}</td>

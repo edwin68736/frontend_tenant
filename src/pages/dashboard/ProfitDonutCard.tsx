@@ -3,7 +3,6 @@ import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts'
 import { X } from 'lucide-react'
 import { dashboardService, type DashboardProfit } from '@/services/dashboard.service'
 import { productsService } from '@/services/products.service'
-import { SkeletonChart } from '@/components/ui/skeleton/Skeleton'
 
 const fmtMoney = (n: number) =>
   new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN', minimumFractionDigits: 2 }).format(n || 0)
@@ -102,7 +101,7 @@ export default function ProfitDonutCard({ dateFrom, dateTo, branchId, userId }: 
 
       <div className="relative mt-3 h-[200px]">
         {loading ? (
-          <SkeletonChart />
+          <div className="flex h-full items-center justify-center text-slate-400">Cargando…</div>
         ) : error ? (
           <div className="flex h-full items-center justify-center text-sm text-slate-400">No se pudo calcular</div>
         ) : !hasData ? (

@@ -4,7 +4,6 @@ import { FileSpreadsheet, Loader2, Package, Search } from 'lucide-react'
 import { writeXlsx, type CellValue } from 'hucre'
 import { cashbankService, type SessionProductSoldRow } from '@/services/cashbank.service'
 import { downloadXlsxBytes } from '@/utils/downloadXlsx'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 type Props = {
   sessionId: number
@@ -112,7 +111,9 @@ export function SessionProductsSold({ sessionId, formatMoney }: Props) {
           </div>
 
           {loading ? (
-            <SkeletonRows rows={4} />
+            <p className="text-sm text-gray-500 inline-flex items-center gap-2 py-4">
+              <Loader2 className="h-4 w-4 animate-spin" /> Cargando…
+            </p>
           ) : (
             <div className="max-h-96 overflow-auto rounded-xl border border-gray-100">
               <table className="w-full text-sm">

@@ -205,7 +205,7 @@ export default function SirePage() {
                   <th className="text-left">Aceptada</th><th />
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="cascade-rows">
                 {tickets.map((t) => (
                   <tr key={t.id} className={`border-t border-gray-100 ${ticket?.id === t.id ? 'bg-gray-50' : ''}`}>
                     <td className="py-1.5">{t.period}</td>
@@ -277,7 +277,7 @@ export default function SirePage() {
                   ))}
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="cascade-rows">
                 {rows.map((r, i) => (
                   <tr key={i} className="border-t border-gray-100">
                     <td className="px-2 py-1.5">

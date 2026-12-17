@@ -84,7 +84,6 @@ import {
   CREDIT_NOTE_AMOUNT_ONLY_REASON_CODES,
 } from '@/constants/sunatnote'
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
-import { SkeletonRows, SkeletonTableRows } from '@/components/ui/skeleton/Skeleton'
 
 const STATUS_COLORS = BILLING_STATUS_COLORS
 const STATUS_LABELS = BILLING_STATUS_LABELS
@@ -374,7 +373,7 @@ function BillingContent() {
     return () => document.removeEventListener('mousedown', close)
   }, [waMenu])
 
-  if (sunatEnabled === null) return <SkeletonRows />
+  if (sunatEnabled === null) return <div className="flex justify-center py-16"><div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" /></div>
   if (!sunatEnabled) return <SunatRequiredMessage />
 
   const handleSend = async (saleId: number) => {
@@ -767,8 +766,8 @@ function BillingContent() {
           </div>
           <table className="w-full text-sm">
             <thead className="bg-gray-50 border-b border-gray-100"><tr>{['Fecha resumen', 'Correlativo', 'Ticket', 'Estado', 'Detalles', 'Acción'].map(h => <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">{h}</th>)}</tr></thead>
-            <tbody>
-              {summariesLoading ? <SkeletonTableRows cols={6} rows={4} /> : summaries.length === 0 ? <tr><td colSpan={6} className="px-4 py-8 text-center text-gray-400">Sin resúmenes.</td></tr> : summaries.map(s => (
+            <tbody className="cascade-rows">
+              {summariesLoading ? <tr><td colSpan={6} className="px-4 py-8 text-center text-gray-400"><RefreshCw size={20} className="animate-spin inline" /> Cargando...</td></tr> : summaries.length === 0 ? <tr><td colSpan={6} className="px-4 py-8 text-center text-gray-400">Sin resúmenes.</td></tr> : summaries.map(s => (
               <tr key={s.id} className="border-b border-gray-50 hover:bg-gray-50">
                 <td className="px-4 py-3">{formatDisplayDatePeru(s.fec_resumen)}</td>
                 <td className="px-4 py-3 font-mono">{s.correlativo}</td>
@@ -791,8 +790,8 @@ function BillingContent() {
           </div>
           <table className="w-full text-sm">
             <thead className="bg-gray-50 border-b border-gray-100"><tr>{['Fecha', 'Correlativo', 'Comprobantes', 'Estado', 'Acciones'].map(h => <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">{h}</th>)}</tr></thead>
-            <tbody>
-              {voidedLoading ? <SkeletonTableRows cols={5} rows={4} /> : voidedList.length === 0 ? <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-400">Sin comunicaciones de baja.</td></tr> : voidedList.map(v => (
+            <tbody className="cascade-rows">
+              {voidedLoading ? <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-400"><RefreshCw size={20} className="animate-spin inline" /> Cargando...</td></tr> : voidedList.length === 0 ? <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-400">Sin comunicaciones de baja.</td></tr> : voidedList.map(v => (
               <tr key={v.id} className="border-b border-gray-50 hover:bg-gray-50">
                 <td className="px-4 py-3 text-gray-600">{new Date(v.fec_comunicacion).toLocaleString()}</td>
                 <td className="px-4 py-3">
@@ -878,7 +877,7 @@ function BillingContent() {
           </div>
           <div className="space-y-3">
             {loadingVoidable ? (
-              <SkeletonRows rows={3} label="Cargando boletas…" />
+              <p className="text-sm text-gray-400 py-4 text-center"><RefreshCw size={16} className="animate-spin inline mr-1.5" /> Cargando boletas...</p>
             ) : voidableBoletas.length === 0 ? (
               <p className="text-sm text-gray-400 py-4 text-center">No hay boletas aceptadas dentro del plazo de 7 días para dar de baja.</p>
             ) : (
@@ -1133,9 +1132,15 @@ function BillingContent() {
                 )}
               </tr>
             </thead>
-            <tbody>
+            <tbody className="cascade-rows">
             {loading ? (
-              <SkeletonTableRows rows={TABLE_SKELETON_ROWS} cols={11} />
+              Array.from({ length: TABLE_SKELETON_ROWS }).map((_, idx) => (
+                <tr key={`billing-skeleton-${idx}`} className="border-b border-gray-50">
+                  <td colSpan={11} className="px-4 py-3">
+                    <div className="h-4 w-full max-w-[780px] animate-pulse rounded bg-gray-100" />
+                  </td>
+                </tr>
+              ))
             ) : sales.map(s => {
               const bs = normalizeBillingStatus(s.billing_status)
               const showXmlSigned = canShowXmlSent(bs)
@@ -1472,7 +1477,7 @@ function BillingContent() {
           </button>
         </div>
         {detailLoading ? (
-          <SkeletonRows />
+          <div className="flex justify-center py-12"><div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" /></div>
         ) : detail && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 text-sm">
@@ -1883,7 +1888,7 @@ function BillingContent() {
                       : ''}
                 </p>
                 {voidNcItemsLoading ? (
-                  <SkeletonRows rows={3} label="Cargando ítems…" className="p-0 mb-3" />
+                  <p className="text-sm text-gray-500 mb-3">Cargando ítems…</p>
                 ) : voidNcOrigItems.length > 1 ? (
                   <div className="mb-3">
                     <p className="text-[11px] text-gray-500 mb-1">
@@ -1891,7 +1896,7 @@ function BillingContent() {
                     </p>
                     <div className="border border-gray-200 rounded-xl overflow-hidden">
                       <table className="w-full text-xs">
-                        <tbody>
+                        <tbody className="cascade-rows">
                           {voidNcOrigItems.map((it) => (
                             <tr key={it.id} className="border-t first:border-t-0 border-gray-100">
                               <td className="px-2 py-1.5 w-8">
@@ -1920,7 +1925,7 @@ function BillingContent() {
                   Elija los ítems y cantidades que corresponden a este motivo — la nota se emite solo por esa parte, se repone stock solo de lo elegido y la devolución pendiente queda por ese monto (no el de la venta completa).
                 </p>
                 {voidNcItemsLoading ? (
-                  <SkeletonRows rows={3} label="Cargando ítems…" className="p-0 mb-3" />
+                  <p className="text-sm text-gray-500 mb-3">Cargando ítems…</p>
                 ) : voidNcOrigItems.length === 0 ? (
                   <p className="text-sm text-gray-500 mb-3">No se encontraron ítems en el comprobante.</p>
                 ) : (
@@ -1934,7 +1939,7 @@ function BillingContent() {
                           <th className="text-right px-2 py-1.5 font-semibold text-gray-500 w-20">Devuelve</th>
                         </tr>
                       </thead>
-                      <tbody>
+                      <tbody className="cascade-rows">
                         {voidNcOrigItems.map((it) => {
                           const checked = it.id in voidNcSelections
                           // Fase 7G: si la línea tiene SaleUnit, respeta su allow_fraction (igual

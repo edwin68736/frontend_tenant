@@ -34,7 +34,6 @@ import {
   daysUntilNextPayment,
   membershipPaymentTrafficClass,
 } from '@/utils/membershipReminders'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 const IGV_TYPES = [
   { code: '10', label: '10 - Gravado IGV' },
@@ -563,7 +562,7 @@ function MembershipsContent() {
           Total: <strong className="text-gray-800">{total}</strong>
         </div>
         {loading ? (
-          <SkeletonRows rows={6} />
+          <div className="py-16 text-center text-gray-500 text-sm">Cargando…</div>
         ) : rows.length === 0 ? (
           <div className="py-16 text-center text-gray-500 text-sm">No hay membresías registradas.</div>
         ) : (
@@ -582,7 +581,7 @@ function MembershipsContent() {
                   <th className="text-right px-4 py-2">Acciones</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="cascade-rows divide-y divide-gray-100">
                 {rows.map((m) => {
                   const payDays = daysUntilNextPayment(m.next_billing_date)
                   const traffic = membershipPaymentTrafficClass(payDays)

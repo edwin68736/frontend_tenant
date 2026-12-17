@@ -7,7 +7,6 @@ import { SaleUnitsEditor, type FractionalPreset } from '@/components/products/Sa
 import { formatUnitPrice, roundSunat } from '@/utils/money'
 import { SaleUnitBranchPricesPanel } from '@/components/products/SaleUnitBranchPricesPanel'
 import { productsService, type ProductSaleUnit, type Unit } from '@/services/products.service'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 type Props = {
   open: boolean
@@ -272,7 +271,9 @@ export function SaleUnitsModal({
   const body = embedded ? (
     <div className="space-y-3">
       {loading ? (
-        <SkeletonRows />
+        <div className="flex items-center justify-center py-8">
+          <div className="w-6 h-6 border-2 border-gray-300 border-t-[rgb(var(--p600))] rounded-full animate-spin" />
+        </div>
       ) : (
         <SaleUnitsEditor
           units={units}
@@ -308,7 +309,9 @@ export function SaleUnitsModal({
       </div>
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden py-4">
         {loading ? (
-          <SkeletonRows />
+          <div className="flex-1 flex items-center justify-center py-8">
+            <div className="w-6 h-6 border-2 border-gray-300 border-t-[rgb(var(--p600))] rounded-full animate-spin" />
+          </div>
         ) : (
           <SaleUnitsEditor
             units={units}

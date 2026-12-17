@@ -24,7 +24,6 @@ import {
 } from '@/components/cash/ArqueoTable'
 import { INCOME_CATEGORIES, EXPENSE_CATEGORIES } from '@/utils/cashMovementCategories'
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 const HISTORY_PER_PAGE_OPTIONS = [20, 50, 100] as const
 
@@ -281,7 +280,7 @@ function CashContent() {
   const totalIncome = balanceSummary?.by_method.reduce((s, m) => s + m.income, 0) ?? 0
   const totalExpense = balanceSummary?.by_method.reduce((s, m) => s + m.expense, 0) ?? 0
 
-  if (loading) return <SkeletonRows />
+  if (loading) return <div className="flex justify-center py-16"><div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" /></div>
 
   return (
     <div className="space-y-4">
@@ -319,7 +318,7 @@ function CashContent() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm min-w-[760px]">
               <thead className="bg-gray-50"><tr>{['Usuario','Apertura','Cierre','Balance apert.','Balance cierre','Saldo actual','Estado','Arqueo','Acciones'].map(h => <th key={h} className="text-left px-3 sm:px-4 py-2 text-xs font-semibold text-gray-500 uppercase whitespace-nowrap">{h}</th>)}</tr></thead>
-              <tbody>
+              <tbody className="cascade-rows">
                 {history.map(s => {
                   // Mi propia sesión abierta (GetOpenSession la resuelve por usuario, no solo por
                   // sucursal): solo en esa fila tiene sentido operar (ingreso/egreso/arqueo/

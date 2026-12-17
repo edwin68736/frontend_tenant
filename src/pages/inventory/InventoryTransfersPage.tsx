@@ -12,7 +12,6 @@ import { SupplyBadge } from '@/components/products/SupplyBadge'
 import { inventoryService, type TransferInput } from '@/services/inventory.service'
 import { useBranch } from '@/contexts/BranchContext'
 import { usePendingWork } from '@/lib/branchScope/pendingWork'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 const PER_PAGE = 10
 
@@ -243,7 +242,9 @@ function InventoryTransfersContent() {
 
   if (loading) {
     return (
-      <SkeletonRows />
+      <div className="flex justify-center py-16">
+        <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+      </div>
     )
   }
 
@@ -314,7 +315,7 @@ function InventoryTransfersContent() {
                 <th className="w-10"></th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="cascade-rows">
               {items.map(it => (
                 <tr key={it.tempId} className="border-b border-gray-50">
                   <td className="py-2 px-2">
@@ -445,7 +446,9 @@ function InventoryTransfersContent() {
         </div>
         <div className="flex-1 min-h-0 overflow-auto p-4">
           {modalLoading ? (
-            <SkeletonRows />
+            <div className="flex justify-center py-12">
+              <div className="w-8 h-8 border-2 border-gray-200 border-t-[rgb(var(--p600))] rounded-full animate-spin" />
+            </div>
           ) : (
             <table className="w-full text-sm">
               <thead>
@@ -455,7 +458,7 @@ function InventoryTransfersContent() {
                   <th className="py-2 px-2 w-24"></th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="cascade-rows">
                 {modalProducts.map(p => {
                   const available = fromBranchId ? (stockByProduct[p.id] ?? null) : null
                   const alreadyAdded = items.some(it => it.product_id === p.id)

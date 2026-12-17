@@ -14,7 +14,6 @@ import { formatUnitPrice } from '@/utils/money'
 import type { ExportColumn } from '@/utils/exportPdf'
 import { formatDisplayDatePeru, getTodayPeru } from '@/utils/datesPeru'
 import { resolveSaleUnitNames, saleLineUnitLabel } from '@/utils/saleUnitNames'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 type Branch = { id: number; name: string }
 
@@ -335,7 +334,9 @@ export default function SalesByProductReportPage() {
       )}
 
       {loading && (
-        <SkeletonRows />
+        <div className="flex justify-center py-12">
+          <div className="w-8 h-8 border-2 border-gray-300 border-t-[rgb(var(--p600))] rounded-full animate-spin" />
+        </div>
       )}
 
       {!loading && (
@@ -353,7 +354,7 @@ export default function SalesByProductReportPage() {
                   <th className="text-right px-4 py-2 text-xs font-semibold text-gray-500">Precio prom.</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="cascade-rows">
                 {data.length ? (
                   pagedData.map((row, i) => {
                     const prevCat = i > 0 ? pagedData[i - 1].category_name : null

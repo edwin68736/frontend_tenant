@@ -7,7 +7,6 @@ import { subscriptionService, type PublicPlan } from '@/services/subscription.se
 import { billingCyclePaymentTotal, formatMoney } from '@/pages/subscription/subscriptionUx'
 import PaymentMethodsPanel from '@/pages/subscription/PaymentMethodsPanel'
 import { SUBSCRIPTION_BLOCKED_MODAL_Z } from '@/utils/uiLayers'
-import { SkeletonCards } from '@/components/ui/skeleton/Skeleton'
 
 const inputClass =
   'w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200 bg-white'
@@ -252,7 +251,10 @@ export default function PlanPickerModal({ open, onClose }: Props) {
           )}
 
           {loadingPlans ? (
-            <SkeletonCards count={3} className="py-6" />
+            <div className="flex items-center justify-center gap-2 py-10 text-gray-500">
+              <Loader2 className="animate-spin" size={20} />
+              Cargando planes…
+            </div>
           ) : plans.length === 0 ? (
             <p className="py-8 text-center text-sm text-gray-500">No hay planes disponibles por ahora.</p>
           ) : (

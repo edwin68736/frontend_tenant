@@ -20,7 +20,6 @@ import {
   isInternalDocumentOnlySeries,
   isDefaultEligibleSeries,
 } from '@/utils/seriesDocumentForm'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 export default function CompanySeriesPage() {
   const { invalidateCheckoutSeries } = useBranchCheckoutSeries()
@@ -194,7 +193,9 @@ export default function CompanySeriesPage() {
 
   if (loading) {
     return (
-      <SkeletonRows />
+      <div className="flex justify-center py-16">
+        <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+      </div>
     )
   }
 
@@ -305,7 +306,7 @@ export default function CompanySeriesPage() {
                       ))}
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="cascade-rows">
                     {(activeBranchGroup?.items ?? []).map((s) => (
                       <tr key={s.id} className="border-b border-gray-50 hover:bg-gray-50">
                         <td className="px-4 py-2 text-gray-600 text-xs">{categoryLabel(categoryLabels, s.category)}</td>

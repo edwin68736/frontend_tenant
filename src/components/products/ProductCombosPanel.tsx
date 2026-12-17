@@ -16,7 +16,6 @@ import { formatAmountDisplay } from '@/utils/money'
 import { MODAL_FOOTER_SAFE } from '@/utils/safeAreaClasses'
 import { generateLocalProductCode } from '@/utils/productCode'
 import { PRODUCT_IGV_AFFECTATION_OPTIONS, isGravadoIgv } from '@/constants/igvAffectation'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 const emptyForm = () => ({
   name: '',
@@ -233,7 +232,9 @@ export function ProductCombosPanel({ branchId, categories = [] }: Props) {
       </div>
 
       {loading ? (
-        <SkeletonRows />
+        <div className="flex justify-center py-10">
+          <Loader2 className="w-7 h-7 animate-spin text-primary-600" />
+        </div>
       ) : combos.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-gray-200 bg-white py-14 text-center">
           <Layers className="mx-auto text-gray-300" size={32} />
@@ -303,7 +304,9 @@ export function ProductCombosPanel({ branchId, categories = [] }: Props) {
             </div>
 
             {loadingDetail ? (
-              <SkeletonRows />
+              <div className="flex justify-center py-10">
+                <Loader2 className="w-7 h-7 animate-spin text-primary-600" />
+              </div>
             ) : (
               <div className="p-4 space-y-4 overflow-y-auto">
                 <div className="flex gap-3">

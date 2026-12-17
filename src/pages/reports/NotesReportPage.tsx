@@ -214,7 +214,7 @@ export default function NotesReportPage() {
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="cascade-rows">
             {motives.length === 0 ? (
               <tr><td colSpan={4} className="px-4 py-8 text-center text-gray-400">Sin notas en el período.</td></tr>
             ) : motives.map((m) => (
@@ -245,7 +245,7 @@ export default function NotesReportPage() {
                 ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody className="cascade-rows">
               {loading ? (
                 <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-400"><RefreshCw size={18} className="animate-spin inline" /></td></tr>
               ) : rows.length === 0 ? (

@@ -8,7 +8,6 @@ import { exportTableToPdf } from '@/utils/exportPdf'
 import { exportTableToExcel } from '@/utils/exportExcel'
 import type { ExportColumn } from '@/utils/exportPdf'
 import { formatDisplayDatePeru, getTodayPeru } from '@/utils/datesPeru'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 const PER_PAGE_OPTIONS = [10, 25, 50, 100] as const
 
@@ -260,7 +259,9 @@ export default function PurchasesReportPage() {
         </div>
       )}
       {loading && (
-        <SkeletonRows />
+        <div className="flex justify-center py-12">
+          <div className="w-8 h-8 border-2 border-gray-300 border-t-[rgb(var(--p600))] rounded-full animate-spin" />
+        </div>
       )}
       {!loading && (
         <div className="bg-white rounded-2xl shadow-sm overflow-hidden border border-gray-100">
@@ -275,7 +276,7 @@ export default function PurchasesReportPage() {
                   ))}
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="cascade-rows">
                 {data.length ? (
                   data.map((row, i) => (
                     <tr key={row.id ?? i} className="border-b border-gray-50">

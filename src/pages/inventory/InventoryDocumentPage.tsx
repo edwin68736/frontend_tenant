@@ -41,7 +41,6 @@ import { companyService } from '@/services/company.service'
 import { productsService, type Product } from '@/services/products.service'
 import { formatDisplayDatePeru, getTodayPeru } from '@/utils/datesPeru'
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 interface Branch {
   id: number
@@ -410,7 +409,9 @@ export default function InventoryDocumentPage({ direction }: InventoryDocumentPa
 
   if (loadingInit || (isForm && formLoading)) {
     return (
-      <SkeletonRows />
+      <div className="flex justify-center py-16">
+        <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+      </div>
     )
   }
 
@@ -500,7 +501,9 @@ export default function InventoryDocumentPage({ direction }: InventoryDocumentPa
 
       <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
         {listLoading ? (
-          <SkeletonRows />
+          <div className="flex justify-center py-16">
+            <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+          </div>
         ) : (
           <>
             <div className="w-full overflow-x-auto">
@@ -624,7 +627,9 @@ export default function InventoryDocumentPage({ direction }: InventoryDocumentPa
           </button>
         </div>
         {detailLoading ? (
-          <SkeletonRows />
+          <div className="flex justify-center py-12">
+            <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+          </div>
         ) : (
           detailDoc && (
             <div className="space-y-4 max-h-[70vh] overflow-y-auto">

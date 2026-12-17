@@ -35,7 +35,6 @@ import { calcItem } from '@/utils/taxCalc'
 import { getTodayPeru } from '@/utils/datesPeru'
 import { usePendingWork } from '@/lib/branchScope/pendingWork'
 import { currencySymbol } from './PurchaseOrdersPage'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 function PurchaseOrderFormInner() {
   return (
@@ -311,7 +310,7 @@ function PurchaseOrderFormContent() {
   }
 
   if (loading) {
-    return <SkeletonRows />
+    return <div className="flex justify-center py-16"><div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" /></div>
   }
 
   return (
@@ -452,7 +451,7 @@ function PurchaseOrderFormContent() {
                   <th className="w-10" />
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="cascade-rows">
                 {items.map((it, idx) => (
                   <tr key={idx} className="border-b border-gray-50">
                     <td className="px-3 py-2.5">

@@ -6,7 +6,6 @@ import { Modal } from '@/components/ui/Modal'
 import { getProductImageUrl } from '@/services/products.service'
 import { ecommerceService, type DiscountMode, type EcommerceAdminProduct } from '@/services/ecommerce.service'
 import { formatMoney } from '@/utils/format'
-import { SkeletonTableRows } from '@/components/ui/skeleton/Skeleton'
 
 const PER_PAGE = 50
 
@@ -230,9 +229,9 @@ export default function EcommerceProductsPage() {
                 <th className="px-4 py-3 text-center" title="Posición en la tienda virtual. Los productos con número salen primero, de menor a mayor.">Orden</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="cascade-rows">
               {loading && (
-                <SkeletonTableRows cols={7} rows={4} />
+                <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-400">Cargando…</td></tr>
               )}
               {!loading && rows.length === 0 && (
                 <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-400">No hay productos activos en la tienda virtual{q ? ' con esa búsqueda' : ''}.</td></tr>

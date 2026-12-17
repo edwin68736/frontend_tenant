@@ -8,7 +8,6 @@ import { Modal } from '@/components/ui/Modal'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { PaymentMethodIcon } from '@/components/pos/PaymentMethodIcon'
 import { fileToIconDataUrl, ICON_ACCEPT } from '@/utils/imageIcon'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 export default function PaymentMethodsPage() {
   return (
@@ -149,7 +148,9 @@ function PaymentMethodsContent() {
 
   if (loading) {
     return (
-      <SkeletonRows />
+      <div className="flex justify-center py-16">
+        <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+      </div>
     )
   }
 
@@ -183,7 +184,7 @@ function PaymentMethodsContent() {
                 <th className="w-24 px-4 py-3" />
               </tr>
             </thead>
-            <tbody>
+            <tbody className="cascade-rows">
               {list.map(pm => (
                 <tr key={pm.id} className="border-b border-gray-50 hover:bg-gray-50/50">
                   <td className="px-4 py-3 font-medium text-gray-800 whitespace-nowrap">

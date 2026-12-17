@@ -12,7 +12,6 @@ import { CollectPaymentModal } from '@/components/receivables/CollectPaymentModa
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
 import { formatDisplayDatePeru } from '@/utils/datesPeru'
 import { formatSaleMoney } from '@/utils/formatMoney'
-import { SkeletonList, SkeletonTableRows } from '@/components/ui/skeleton/Skeleton'
 
 type Tab = 'resumen' | 'compras' | 'deudas' | 'cobros' | 'documentos' | 'datos'
 
@@ -78,7 +77,7 @@ function ContactProfileContent() {
     load()
   }, [load])
 
-  if (loading) return <div className="p-6"><SkeletonList rows={5} /></div>
+  if (loading) return <div className="p-8 text-center text-gray-400 text-sm">Cargando perfil…</div>
   if (!profile) {
     return (
       <div className="p-8 text-center text-sm text-gray-500">
@@ -248,7 +247,7 @@ function SummaryTab({ profile, activity, onGoDebts }: { profile: ContactProfile;
             <thead className="text-xs text-gray-500">
               <tr><th className="text-left py-1">Producto</th><th className="text-right py-1">Veces</th><th className="text-right py-1">Cantidad</th><th className="text-right py-1">Última</th></tr>
             </thead>
-            <tbody>
+            <tbody className="cascade-rows">
               {activity.top_products.map((t, i) => (
                 <tr key={`${t.product_id ?? 0}-${i}`} className="border-t border-gray-100">
                   <td className="py-1.5">{t.description}</td>
@@ -347,8 +346,8 @@ function PurchasesTab({ contactId, branchId }: { contactId: number; branchId: nu
             <th className="px-4 py-2 text-right">Total</th>
           </tr>
         </thead>
-        <tbody>
-          {loading && <SkeletonTableRows cols={4} rows={4} />}
+        <tbody className="cascade-rows">
+          {loading && <tr><td colSpan={4} className="px-4 py-6 text-center text-gray-400">Cargando…</td></tr>}
           {!loading && rows.length === 0 && <tr><td colSpan={4} className="px-4 py-6 text-center text-gray-400">Sin compras registradas</td></tr>}
           {!loading && rows.map((s) => (
             <tr key={s.id} className="border-t border-gray-100">
@@ -418,7 +417,7 @@ function DebtsTab({ aging, contactId, branchId, canCollect, onChanged }: { aging
               <th className="text-right py-1">31–60</th><th className="text-right py-1">61–90</th><th className="text-right py-1">+90</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="cascade-rows">
             {aging.map((a) => (
               <tr key={a.currency} className="border-t border-gray-100">
                 <td className="py-1.5">{a.currency}</td>
@@ -446,8 +445,8 @@ function DebtsTab({ aging, contactId, branchId, canCollect, onChanged }: { aging
             <th className="px-4 py-2" />
           </tr>
         </thead>
-        <tbody>
-          {loading && <SkeletonTableRows cols={7} rows={4} />}
+        <tbody className="cascade-rows">
+          {loading && <tr><td colSpan={7} className="px-4 py-6 text-center text-gray-400">Cargando…</td></tr>}
           {!loading && sorted.length === 0 && <tr><td colSpan={7} className="px-4 py-6 text-center text-gray-400">Sin deuda pendiente</td></tr>}
           {!loading && sorted.map((r) => {
             const due = r.next_installment_due ?? r.due_date
@@ -512,7 +511,7 @@ function PaymentsTab({ activity }: { activity: ContactActivity | null }) {
           <thead className="bg-gray-50 text-xs text-gray-500 uppercase">
             <tr><th className="px-4 py-2 text-left">Fecha</th><th className="px-4 py-2 text-left">Comprobante</th><th className="px-4 py-2 text-left">Método</th><th className="px-4 py-2 text-left">Referencia</th><th className="px-4 py-2 text-right">Monto</th></tr>
           </thead>
-          <tbody>
+          <tbody className="cascade-rows">
             {pays.length === 0 && <tr><td colSpan={5} className="px-4 py-6 text-center text-gray-400">Sin pagos registrados</td></tr>}
             {pays.map((p, i) => (
               <tr key={`${p.sale_id}-${i}`} className="border-t border-gray-100">

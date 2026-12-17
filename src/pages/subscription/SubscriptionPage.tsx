@@ -13,7 +13,6 @@ import PlansPackagesTab from './PlansPackagesTab'
 import HistoryTab from './HistoryTab'
 import PaymentModal from './PaymentModal'
 import PackagePurchaseModal from './PackagePurchaseModal'
-import { SkeletonCards, SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 type TabId = 'facturacion' | 'planes' | 'historial'
 
@@ -68,7 +67,10 @@ export default function SubscriptionPage() {
 
   if (loading || !hub) {
     return (
-      <div className="space-y-4 py-6"><SkeletonCards count={4} /><SkeletonRows rows={5} /></div>
+      <div className="flex justify-center py-20 text-gray-500 gap-2">
+        <Loader2 className="animate-spin" size={22} />
+        Cargando suscripción…
+      </div>
     )
   }
 

@@ -15,7 +15,6 @@ import {
   canShowXmlSent,
   normalizeBillingStatus,
 } from '@/constants/billingStatus'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 export type LinkedFiscalDoc = LinkedFiscalDocSummary
 
@@ -213,7 +212,7 @@ export function LinkedFiscalDocPanel({ doc, onStatusRefresh, origin, showTimelin
       {expanded && (
         <div className="pt-2 border-t border-emerald-100">
           {invoiceLoading ? (
-            <SkeletonRows rows={2} label="Cargando respuesta fiscal…" className="p-0" />
+            <p className="text-xs text-gray-400">Cargando respuesta fiscal…</p>
           ) : (
             <SunatResponseDetail
               billingStatus={bs}

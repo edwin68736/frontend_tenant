@@ -16,7 +16,6 @@ import {
   togglePermissionWithDeps,
   type RolePreset,
 } from '@/utils/rolePermissionPresets'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 const empty = () => ({ name: '', description: '', permission_ids: [] as number[] })
 
@@ -87,7 +86,7 @@ export default function RolesPage() {
 
   const groupedEntries = sortPermissionModules(Object.keys(grouped)).map((mod) => [mod, grouped[mod]] as const)
 
-  if (loading) return <SkeletonRows />
+  if (loading) return <div className="flex justify-center py-16"><div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" /></div>
 
   return (
     <div className="space-y-4">

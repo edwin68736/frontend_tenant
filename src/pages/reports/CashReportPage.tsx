@@ -15,7 +15,6 @@ import { exportTableToExcel } from '@/utils/exportExcel'
 import type { ExportColumn } from '@/utils/exportPdf'
 import { getTodayPeru } from '@/utils/datesPeru'
 import { formatSaleMoney } from '@/utils/formatMoney'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 const curOf = (r?: { currency?: string }) => String(r?.currency || 'PEN').toUpperCase()
 const rateText = (r: MovementReportRow) =>
@@ -379,7 +378,9 @@ export default function CashReportPage() {
       )}
 
       {loading && (
-        <SkeletonRows />
+        <div className="flex justify-center py-12">
+          <div className="w-8 h-8 border-2 border-gray-300 border-t-[rgb(var(--p600))] rounded-full animate-spin" />
+        </div>
       )}
 
       {!loading && (
@@ -395,7 +396,7 @@ export default function CashReportPage() {
                   ))}
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="cascade-rows">
                 {data.length ? (
                   data.map((row, i) => (
                     <tr key={`${row.movement_id}-${row.date}-${i}`} className="border-b border-gray-50">

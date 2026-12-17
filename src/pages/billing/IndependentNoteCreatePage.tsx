@@ -15,7 +15,6 @@ import { useBranch } from '@/contexts/BranchContext'
 import { CREDIT_NOTE_REASONS, DEBIT_NOTE_REASONS } from '@/constants/sunatnote'
 import { normalizeSunatUnit } from '@/constants/sunatUnits'
 import { formatSaleMoney } from '@/utils/formatMoney'
-import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 const IGV_TYPES = [
   { code: '10', label: '10 - Gravado IGV' },
@@ -223,7 +222,9 @@ function IndependentNoteCreateContent() {
 
   if (sunatEnabled === null) {
     return (
-      <SkeletonRows />
+      <div className="flex justify-center py-16">
+        <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
+      </div>
     )
   }
   if (!sunatEnabled) return <SunatRequiredMessage />
@@ -423,7 +424,7 @@ function IndependentNoteCreateContent() {
                   <th></th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="cascade-rows">
                 {items.length === 0 && (
                   <tr>
                     <td colSpan={9} className="px-2 py-6 text-center text-sm text-gray-400">
