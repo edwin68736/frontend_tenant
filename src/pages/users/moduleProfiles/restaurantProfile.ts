@@ -8,7 +8,7 @@ export function restaurantProfileSummary(
     return { configured: false, primary: 'Sin perfil' }
   }
   const label =
-    EMPLOYEE_TYPES.find(t => t.value === staff.employeeType)?.label ?? staff.employeeType
+    staff.roleName ?? EMPLOYEE_TYPES.find(t => t.value === staff.employeeType)?.label ?? staff.employeeType
   return {
     configured: true,
     primary: label,

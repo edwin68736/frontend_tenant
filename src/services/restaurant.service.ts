@@ -25,6 +25,20 @@ export interface RestaurantStaffRow {
   display_name?: string
   is_active: boolean
   has_pin: boolean
+  /** Rol de Tukichef asignado (de sistema o propio). */
+  role_id?: number
+}
+
+/** Rol de Tukichef (los 6 de sistema y los propios del negocio). */
+export interface RestaurantRole {
+  id: number
+  name: string
+  description: string
+  base_type: string
+  is_system: boolean
+  permissions: string[]
+  staff_count: number
+  modified?: boolean
 }
 
 export interface ExternalModuleConfig {
@@ -85,6 +99,9 @@ export const restaurantService = {
   toggleModule: (key: string, enabled: boolean) =>
     api.post(`/api/modules/${key}/toggle`, { enabled }).then(r => r.data),
 
+  listRoles: (): Promise<RestaurantRole[]> =>
+    api.get('/api/restaurant/roles').then(r => r.data.data ?? []),
+
   listStaff: (): Promise<RestaurantStaffRow[]> =>
     api.get('/api/restaurant/staff').then(r => r.data.data ?? r.data ?? []),
 
@@ -92,6 +109,8 @@ export const restaurantService = {
     userId: number,
     body: {
       employee_type: string
+      /** Rol de Tukichef: el tipo (estación de PIN) sale de su tipo base. */
+      role_id?: number
       pin?: string
       clear_pin?: boolean
       staff_code?: string

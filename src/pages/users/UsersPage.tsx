@@ -54,12 +54,14 @@ export default function UsersPage() {
     ]
     if (hasRestaurant) {
       promises.push(
-        restaurantService.listStaff().then(rows => {
+        Promise.all([restaurantService.listStaff(), restaurantService.listRoles().catch(() => [])]).then(([rows, rolesList]) => {
           const m: Record<string, RestaurantStaffState> = {}
           for (const s of rows) {
             m[String(s.user_id)] = {
               employeeType: s.employee_type,
               hasPin: !!s.has_pin,
+              roleId: s.role_id,
+              roleName: s.role_id ? rolesList.find(r => r.id === s.role_id)?.name : undefined,
             }
           }
           setRestaurantStaffByUser(m)

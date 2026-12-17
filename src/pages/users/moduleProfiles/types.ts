@@ -10,4 +10,6 @@ export type ModuleProfileSummary = {
 export type RestaurantStaffState = {
   employeeType: string
   hasPin: boolean
+  roleId?: number
+  roleName?: string
 }
