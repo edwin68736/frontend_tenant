@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useCallback, useState, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { PORTAL_MODAL_STACK_Z, PORTAL_MODAL_Z } from '@/utils/uiLayers'
+import { useIntroCascade } from '@/hooks/useIntroCascade'
 interface ModalProps {
   open: boolean
   onClose?: () => void
@@ -18,6 +19,7 @@ interface ModalProps {
 export function Modal({ open, onClose, children, contentClassName, closeOnBackdropClick = true, stacked = false, zClassName }: ModalProps) {
   const [focusMoved, setFocusMoved] = useState(true)
   const overlayRef = useRef<HTMLDivElement>(null)
+  const intro = useIntroCascade(open)
 
   useEffect(() => {
     if (!open) return
@@ -82,9 +84,7 @@ export function Modal({ open, onClose, children, contentClassName, closeOnBackdr
   const baseContentClasses =
     'bg-white rounded-t-2xl sm:rounded-2xl shadow-xl w-full p-4 sm:p-6 md:p-7 modal-sheet-safe space-y-4 max-h-[min(92dvh,900px)] overflow-y-auto overscroll-contain'
 
-  const contentClasses = contentClassName
-    ? `${baseContentClasses} ${contentClassName}`
-    : `${baseContentClasses} max-w-xl md:max-w-lg`
+  const contentClasses = `${contentClassName ? `${baseContentClasses} ${contentClassName}` : `${baseContentClasses} max-w-xl md:max-w-lg`}${intro ? ' cascade-form' : ''}`
 
   return createPortal(
     <div

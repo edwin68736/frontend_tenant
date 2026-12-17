@@ -314,7 +314,7 @@ function PurchaseOrderFormContent() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="cascade-cards space-y-4">
       <Link to="/purchases/orders" className="inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-[rgb(var(--p600))]">
         <ArrowLeft size={16} /> Volver al listado
       </Link>

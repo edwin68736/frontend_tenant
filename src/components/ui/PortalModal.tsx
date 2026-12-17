@@ -2,6 +2,7 @@
 import { clsx } from 'clsx'
 import type { ReactNode, MouseEvent } from 'react'
 import { PORTAL_MODAL_STACK_Z, PORTAL_MODAL_Z } from '@/utils/uiLayers'
+import { useIntroCascade } from '@/hooks/useIntroCascade'
 
 type Props = {
   open: boolean
@@ -22,6 +23,7 @@ export function PortalModal({
   overlayClassName = '',
   stacked = false,
 }: Props) {
+  const intro = useIntroCascade(open)
   if (!open || typeof document === 'undefined') return null
 
   const zLayer = stacked ? PORTAL_MODAL_STACK_Z : PORTAL_MODAL_Z
@@ -37,7 +39,7 @@ export function PortalModal({
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      <div className={`w-full max-h-[min(92dvh,900px)] ${className}`}>{children}</div>
+      <div className={`w-full max-h-[min(92dvh,900px)] ${className}${intro ? ' cascade-form' : ''}`}>{children}</div>
     </div>,
     document.body,
   )

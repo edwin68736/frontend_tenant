@@ -2410,7 +2410,7 @@ function SalesRegisterContent({
   const headerLogoSrc = (branchIdentity.hasOwnLogo ? branchIdentity.logo : null) || companyLogoSrc || BRAND_APP_LOGO
 
   return (
-    <div className="space-y-4 relative">
+    <div className="cascade-cards space-y-4 relative">
       {!isQuotation && !cashSession && !loading && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-start gap-2 min-w-0">
