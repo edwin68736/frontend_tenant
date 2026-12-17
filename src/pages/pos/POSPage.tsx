@@ -1,3 +1,5 @@
+import { PosPageSkeleton, PosProductGridSkeleton } from '@/components/pos/PosSkeleton'
+import { useDelayedFlag } from '@/hooks/useDelayedFlag'
 import { PosProductViewModeToggle } from '@/components/pos/PosProductViewModeToggle'
 import {
   readPosProductViewMode,
@@ -158,6 +160,10 @@ function POSContent() {
   const [selectedCat, setSelectedCat] = useState<number | null>(null)
   const [q, setQ] = useState('')
   const [loadingProducts, setLoadingProducts] = useState(true)
+  // Vista previa del efecto skeleton: abrir /pos?skeleton=1 (solo en desarrollo) lo deja fijo.
+  const forceSkeleton = import.meta.env.DEV && new URLSearchParams(window.location.search).has('skeleton')
+  const showPageSkeleton = useDelayedFlag(cashSessionLoading, 120) || forceSkeleton
+  const showGridSkeleton = useDelayedFlag(loadingProducts && products.filter(p => p.active).length === 0, 120)
 
   // Carrito
   const [cart, setCart] = useState<PosCartLine[]>([])
@@ -1072,13 +1078,9 @@ function POSContent() {
   const branchSeriesMissing = Boolean(activeBranchId) && seriesMetaReady && !hasCheckoutSeries
   const posTablet = isTabletCapacitorDevice()
 
-  if (cashSessionLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center py-24 md:min-h-[50vh] gap-3" aria-busy="true" aria-live="polite">
-        <div className="w-9 h-9 border-2 border-gray-200 border-t-[rgb(var(--p600))] rounded-full animate-spin" />
-        <p className="text-sm text-gray-500">Comprobando caja…</p>
-      </div>
-    )
+  if (cashSessionLoading || forceSkeleton) {
+    // Antes del retraso anti-parpadeo se deja el hueco vacío (misma altura) en vez de un destello.
+    return showPageSkeleton ? <PosPageSkeleton mode={productViewMode} /> : <div className="min-h-[50vh]" aria-busy="true" />
   }
 
   if (!session) {
@@ -1255,9 +1257,7 @@ function POSContent() {
             style={{ containerType: 'inline-size' }}
           >
             {loadingProducts && products.filter(p => p.active).length === 0 ? (
-              <div className="py-8 text-center text-stone-400 text-sm">
-                <div className="inline-block w-6 h-6 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" />
-              </div>
+              showGridSkeleton ? <PosProductGridSkeleton mode={productViewMode} /> : <div className="min-h-[50vh]" aria-busy="true" />
             ) : (
               // grid-template-columns con auto-fill + container query units (CSS puro, sin
               // JS/ResizeObserver): el layout tiene sidebar + grilla + carrito lado a lado, así
