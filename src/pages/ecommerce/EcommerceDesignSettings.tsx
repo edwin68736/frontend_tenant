@@ -12,6 +12,7 @@ import {
   STORE_DEFAULT_SECONDARY,
   STORE_DEFAULT_FONT,
 } from '@/pages/ecommerce/store/storeTheme'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 const TEMPLATES_RUBRO = [
   { key: 'ferreteria', label: 'Ferretería', primary: '#f5c518', secondary: '#1a1a1a', font: 'Montserrat', card: 'square' },
@@ -94,9 +95,7 @@ export default function EcommerceDesignSettings() {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-10">
-        <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
-      </div>
+      <SkeletonRows />
     )
   }
 

@@ -4,6 +4,7 @@ import { Plus, Pencil, Trash2 } from 'lucide-react'
 import { restaurantService, type Floor } from '@/services/restaurant.service'
 import RequireModule from '@/components/ui/RequireModule'
 import { Modal } from '@/components/ui/Modal'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 const empty = () => ({ name: '', description: '' })
 
@@ -47,7 +48,7 @@ function FloorsContent() {
     catch (e: any) { toast.error(e.response?.data?.error ?? 'Error') }
   }
 
-  if (loading) return <div className="flex justify-center py-16"><div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" /></div>
+  if (loading) return <SkeletonRows />
 
   return (
     <div className="space-y-4">

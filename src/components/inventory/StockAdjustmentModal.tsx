@@ -4,6 +4,7 @@ import { Modal } from '@/components/ui/Modal'
 import { productsService, type Product, type ProductPresentation } from '@/services/products.service'
 import { inventoryService } from '@/services/inventory.service'
 import { useBranch } from '@/contexts/BranchContext'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 /** Ajuste manual de stock (entrada/salida) para un producto, con series si aplica. */
 export function StockAdjustmentModal({
@@ -164,7 +165,7 @@ export function StockAdjustmentModal({
       {product.manage_series && type === 'out' && (
         <div>
           <label className="block text-xs font-medium text-gray-600 mb-1">Selecciona las series a retirar</label>
-          {loadingSerials ? <p className="text-sm text-gray-500">Cargando series...</p> : availableSerials.length === 0 ? <p className="text-sm text-amber-600">No hay series disponibles en esta sucursal.</p> : (
+          {loadingSerials ? <SkeletonRows rows={2} label="Cargando series…" className="p-0" /> : availableSerials.length === 0 ? <p className="text-sm text-amber-600">No hay series disponibles en esta sucursal.</p> : (
             <div className="max-h-40 overflow-y-auto border border-gray-100 rounded-lg p-2 space-y-1">
               {availableSerials.map((s, i) => (
                 <label key={i} className="flex items-center gap-2 cursor-pointer">

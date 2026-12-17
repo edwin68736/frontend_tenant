@@ -38,6 +38,7 @@ import {
   type AvailabilityMap,
   type StockLine,
 } from '@/utils/stockAvailability'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 /** Stock con el que se marcan las opciones. `block` = false (cotización): solo se advierte. */
 export type ConfigureStockContext = {
@@ -502,9 +503,7 @@ export function ProductConfigureModal({ product, branchId, stacked, enableSaleUn
           </div>
 
           {isLoading ? (
-            <div className="flex justify-center py-8">
-              <Loader2 className="w-8 h-8 animate-spin text-[rgb(var(--p600))]" />
-            </div>
+            <SkeletonRows />
           ) : (
             <>
               {hasActiveSaleUnits && presentations.some((p) => p.name.trim()) && (

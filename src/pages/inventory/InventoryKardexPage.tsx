@@ -19,6 +19,7 @@ import {
   type KardexRow,
   MOVEMENT_TYPE_LABELS,
 } from '@/utils/inventoryKardexLabels'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 interface Branch {
   id: number
@@ -176,9 +177,7 @@ function InventoryKardexContent() {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-16">
-        <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
-      </div>
+      <SkeletonRows />
     )
   }
 

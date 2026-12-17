@@ -6,6 +6,7 @@ import { filterAllGuiaSeries, type GuiaSunatCode, type GuiaSeriesRow } from '@/u
 import { companyService } from '@/services/company.service'
 import RequireModule from '@/components/ui/RequireModule'
 import SunatRequiredMessage from '@/components/ui/SunatRequiredMessage'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 /** Segmento de ruta (remitente/transportista) → código SUNAT; sin segmento se pregunta qué guía necesita. */
 function guiaSunatCodeFromParam(guiaTipo: string | undefined): GuiaSunatCode | undefined {
@@ -47,9 +48,7 @@ function GuiaRemisionCreateContent() {
 
   if (sunatEnabled === null || (sunatEnabled && !ready)) {
     return (
-      <div className="flex justify-center py-16">
-        <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
-      </div>
+      <SkeletonRows />
     )
   }
 

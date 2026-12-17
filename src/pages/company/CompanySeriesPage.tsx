@@ -20,6 +20,7 @@ import {
   isInternalDocumentOnlySeries,
   isDefaultEligibleSeries,
 } from '@/utils/seriesDocumentForm'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 export default function CompanySeriesPage() {
   const { invalidateCheckoutSeries } = useBranchCheckoutSeries()
@@ -193,9 +194,7 @@ export default function CompanySeriesPage() {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-16">
-        <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
-      </div>
+      <SkeletonRows />
     )
   }
 

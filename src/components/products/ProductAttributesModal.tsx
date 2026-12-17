@@ -5,6 +5,7 @@ import { Modal } from '@/components/ui/Modal'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ProductAttributesEditor } from '@/components/products/ProductAttributesEditor'
 import { productsService, type ProductAttribute } from '@/services/products.service'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 type Props = {
   open: boolean
@@ -187,9 +188,7 @@ export function ProductAttributesModal({ open, productId, productName, onClose, 
   const body = embedded ? (
     <div className="space-y-3">
       {loading ? (
-        <div className="flex items-center justify-center py-8">
-          <div className="w-6 h-6 border-2 border-gray-300 border-t-[rgb(var(--p600))] rounded-full animate-spin" />
-        </div>
+        <SkeletonRows />
       ) : (
         <ProductAttributesEditor
           attributes={attributes}
@@ -220,9 +219,7 @@ export function ProductAttributesModal({ open, productId, productName, onClose, 
       </div>
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden py-4">
         {loading ? (
-          <div className="flex-1 flex items-center justify-center py-8">
-            <div className="w-6 h-6 border-2 border-gray-300 border-t-[rgb(var(--p600))] rounded-full animate-spin" />
-          </div>
+          <SkeletonRows />
         ) : (
           <ProductAttributesEditor
             attributes={attributes}

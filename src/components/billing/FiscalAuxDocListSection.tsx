@@ -23,6 +23,7 @@ import {
   normalizeBillingStatus,
 } from '@/constants/billingStatus'
 import { FiscalDocumentTimeline } from '@/components/billing/FiscalDocumentTimeline'
+import { SkeletonRows, SkeletonTableRows } from '@/components/ui/skeleton/Skeleton'
 
 type AuxKind = 'retention' | 'perception'
 type AuxDoc = SunatRetention | SunatPerception
@@ -160,7 +161,7 @@ export function FiscalAuxDocListSection({ kind, list, loading, onRefresh, onCrea
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={colCount} className="px-4 py-8 text-center text-gray-400">Cargando...</td></tr>
+              <SkeletonTableRows cols={colCount} rows={4} />
             ) : list.length === 0 ? (
               <tr><td colSpan={colCount} className="px-4 py-8 text-center text-gray-400">Sin registros.</td></tr>
             ) : list.map((d) => {
@@ -289,7 +290,7 @@ export function FiscalAuxDocListSection({ kind, list, loading, onRefresh, onCrea
               <div><dt className="text-xs text-gray-500">Estado</dt><dd><span className={`text-xs px-2 py-0.5 rounded-full font-medium ${billingStatusColor(docBillingStatus(detail))}`}>{billingStatusLabel(docBillingStatus(detail))}</span></dd></div>
               <div className="col-span-2"><dt className="text-xs text-gray-500">{partyLabel}</dt><dd>{detail.proveedor_razon ?? '—'}</dd></div>
             </dl>
-            {detailLoading ? <p className="text-sm text-gray-400">Cargando respuesta fiscal…</p> : (
+            {detailLoading ? <SkeletonRows rows={3} label="Cargando respuesta fiscal…" className="p-0" /> : (
               <SunatResponseDetail billingStatus={docBillingStatus(detail)} invoice={detailInvoice} statusLabel={billingStatusLabel(docBillingStatus(detail))} statusColorClass={billingStatusColor(docBillingStatus(detail))} />
             )}
             <div className="mt-4 rounded-lg border border-gray-100 bg-gray-50 p-3">

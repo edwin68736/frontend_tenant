@@ -24,6 +24,7 @@ import {
 } from '@/components/cash/ArqueoTable'
 import { INCOME_CATEGORIES, EXPENSE_CATEGORIES } from '@/utils/cashMovementCategories'
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 const HISTORY_PER_PAGE_OPTIONS = [20, 50, 100] as const
 
@@ -280,7 +281,7 @@ function CashContent() {
   const totalIncome = balanceSummary?.by_method.reduce((s, m) => s + m.income, 0) ?? 0
   const totalExpense = balanceSummary?.by_method.reduce((s, m) => s + m.expense, 0) ?? 0
 
-  if (loading) return <div className="flex justify-center py-16"><div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" /></div>
+  if (loading) return <SkeletonRows />
 
   return (
     <div className="space-y-4">

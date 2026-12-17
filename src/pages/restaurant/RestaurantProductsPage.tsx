@@ -6,6 +6,7 @@ import { useBranch } from '@/contexts/BranchContext'
 import RequireModule from '@/components/ui/RequireModule'
 import { Modal } from '@/components/ui/Modal'
 import { SearchSelect, MIN_OPTIONS_FOR_SEARCH } from '@/components/ui/SearchSelect'
+import { LoadingVeil } from '@/components/ui/skeleton/Skeleton'
 
 const IGV_TYPES = [
   { code: '10', label: '10 - Gravado IGV' },
@@ -175,15 +176,7 @@ function RestaurantProductsContent() {
       </div>
 
       <div className="relative min-h-[200px]">
-        {loading && (
-          <div
-            className="absolute inset-0 z-10 bg-white/70 flex items-center justify-center rounded-2xl"
-            aria-busy="true"
-            aria-live="polite"
-          >
-            <div className="w-8 h-8 border-2 border-gray-300 border-t-[rgb(var(--p600))] rounded-full animate-spin" />
-          </div>
-        )}
+        <LoadingVeil loading={loading} empty={products.length === 0} />
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
         {products.map(p => (
           <div key={p.id} className={`bg-white rounded-2xl shadow-sm p-4 border-2 transition-colors ${p.active ? 'border-transparent' : 'border-gray-100 opacity-60'}`}>

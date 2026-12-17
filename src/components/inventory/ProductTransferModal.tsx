@@ -7,6 +7,7 @@ import { companyService } from '@/services/company.service'
 import { inventoryService, type TransferListItem } from '@/services/inventory.service'
 import { useBranch } from '@/contexts/BranchContext'
 import { productsService, type Product, type ProductPresentation } from '@/services/products.service'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 type Branch = { id: number; name: string }
 
@@ -240,9 +241,7 @@ export function ProductTransferModal({
         <div className="pt-2 border-t border-gray-100">
           <h4 className="text-xs font-semibold text-gray-500 uppercase mb-2">Transferencias de este producto</h4>
           {loadingTransfers ? (
-            <div className="flex justify-center py-6">
-              <div className="w-5 h-5 border-2 border-gray-200 border-t-[rgb(var(--p600))] rounded-full animate-spin" />
-            </div>
+            <SkeletonRows />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-xs">

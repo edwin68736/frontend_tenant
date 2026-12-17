@@ -11,6 +11,7 @@ import RequireModule from '@/components/ui/RequireModule'
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
 import SunatRequiredMessage from '@/components/ui/SunatRequiredMessage'
 import { useBillingEvents } from '@/hooks/useBillingEvents'
+import { SkeletonRows, SkeletonTableRows } from '@/components/ui/skeleton/Skeleton'
 
 const STATUS_COLORS: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-700',
@@ -118,7 +119,7 @@ function SunatDocsContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subMode, sunatEnabled])
 
-  if (sunatEnabled === null) return <div className="flex justify-center py-16"><div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" /></div>
+  if (sunatEnabled === null) return <SkeletonRows />
   if (!sunatEnabled) return <SunatRequiredMessage />
 
   return (
@@ -223,7 +224,7 @@ function ReversionsSection({
       <table className="w-full text-sm min-w-[720px]">
         <thead className="bg-gray-50"><tr>{['Fecha', 'Correlativo', 'Comprobantes revertidos', 'Ticket', 'Estado', 'Acción'].map(h => <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">{h}</th>)}</tr></thead>
         <tbody>
-          {loading ? <tr><td colSpan={6} className="px-4 py-8 text-center">Cargando...</td></tr> : list.length === 0 ? <tr><td colSpan={6} className="px-4 py-8 text-center text-gray-400">Sin reversiones.</td></tr> : list.map(r => (
+          {loading ? <SkeletonTableRows cols={6} rows={4} /> : list.length === 0 ? <tr><td colSpan={6} className="px-4 py-8 text-center text-gray-400">Sin reversiones.</td></tr> : list.map(r => (
             <tr key={r.id} className="border-b border-gray-50">
               <td className="px-4 py-3">{new Date(r.fec_comunicacion).toLocaleString()}</td>
               <td className="px-4 py-3 font-mono">{r.correlativo}</td>

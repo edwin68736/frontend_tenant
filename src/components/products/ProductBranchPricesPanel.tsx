@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { MoneyAmountInput } from '@/components/pos/MoneyAmountInput'
 import { companyService, type BranchRow } from '@/services/company.service'
 import { productsService, type ProductBranchPrice } from '@/services/products.service'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 type Props = {
   open: boolean
@@ -157,9 +158,7 @@ export function ProductBranchPricesPanel({
 
         <div className="py-4 flex-1 min-h-0 flex flex-col overflow-y-auto overscroll-contain touch-pan-y pr-1">
           {loading ? (
-            <div className="flex-1 flex items-center justify-center py-8">
-              <div className="w-6 h-6 border-2 border-gray-300 border-t-[rgb(var(--p600))] rounded-full animate-spin" />
-            </div>
+            <SkeletonRows />
           ) : branches.length === 0 ? (
             <p className="text-xs text-gray-400 py-2">No hay sucursales registradas.</p>
           ) : (

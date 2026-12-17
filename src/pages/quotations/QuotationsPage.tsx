@@ -42,6 +42,7 @@ import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
 import { StockShortageList } from '@/components/sales/StockShortageList'
 import { stockAvailabilityService } from '@/services/stockAvailability.service'
 import { documentCheckItem, stockErrorInfo, type CheckItem, type StockShortage } from '@/utils/stockAvailability'
+import { SkeletonRows, SkeletonTableRows } from '@/components/ui/skeleton/Skeleton'
 
 const PER_PAGE_OPTIONS = [10, 25, 50] as const
 
@@ -602,15 +603,7 @@ function QuotationsContent() {
             </thead>
             <tbody>
               {loading
-                ? Array.from({ length: 5 }).map((_, i) => (
-                    <tr key={i} className="border-b border-gray-50 animate-pulse">
-                      {Array.from({ length: 7 }).map((__, j) => (
-                        <td key={j} className="px-4 py-3">
-                          <div className="h-4 bg-gray-100 rounded" />
-                        </td>
-                      ))}
-                    </tr>
-                  ))
+                ? <SkeletonTableRows rows={5} cols={7} />
                 : rows.map((row) => (
                     <tr key={row.id} className="border-b border-gray-50 hover:bg-gray-50/50">
                       <td className="px-4 py-3 text-gray-600">{formatDisplayDatePeru(row.issue_date)}</td>
@@ -856,9 +849,7 @@ function QuotationsContent() {
             {convertRow ? `Cotización ${convertRow.number}` : ''} — se creará la venta con los ítems actuales.
           </p>
           {convertLoading ? (
-            <div className="flex justify-center py-6">
-              <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
-            </div>
+            <SkeletonRows />
           ) : (
             <>
               <div>

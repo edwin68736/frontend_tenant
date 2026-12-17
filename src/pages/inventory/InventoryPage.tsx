@@ -20,6 +20,7 @@ import {
   expiryStatusLabel,
 } from '@/utils/productExpiry'
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 const PER_PAGE_OPTIONS = [10, 25, 50, 100] as const
 /** Con filtros "solo cliente" (bajo mínimo / por vencer) se trae todo el catálogo filtrado por
@@ -289,9 +290,7 @@ function InventoryContent() {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-12">
-          <div className="w-8 h-8 border-2 border-gray-300 border-t-[rgb(var(--p600))] rounded-full animate-spin" />
-        </div>
+        <SkeletonRows />
       ) : (
         <div className="bg-white rounded-2xl shadow-sm overflow-hidden border border-gray-100">
           {/* Sin max-h/overflow propio: la tabla fluye con la página y la paginación se mueve

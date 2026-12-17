@@ -6,6 +6,7 @@ import { companyService, type CompanyConfig } from '@/services/company.service'
 import { A4_DESIGNS, DEFAULT_A4_DESIGN, getA4Design } from '@/utils/receiptA4'
 import { buildA4SamplePrintData } from '@/utils/receiptA4/sampleData'
 import { generateReceiptPngBlob } from '@/utils/receiptPng'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 /**
  * Diseño del PDF A4 de comprobantes (factura, boleta, notas, nota de venta y cotización).
@@ -85,9 +86,7 @@ export function A4DesignSettings() {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-8">
-        <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
-      </div>
+      <SkeletonRows />
     )
   }
   // Backend sin esta función (aún no desplegado): no se ofrece un selector que no podría guardar.

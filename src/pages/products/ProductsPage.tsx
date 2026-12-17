@@ -51,6 +51,7 @@ import {
   PRODUCT_IGV_AFFECTATION_OPTIONS,
   isGravadoIgv,
 } from '@/constants/igvAffectation'
+import { LoadingVeil, SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 /** Código interno de 6 caracteres (letras A–Z y dígitos); el valor se puede sustituir manualmente. */
 function generateRandomProductCode(length = 6): string {
@@ -1570,15 +1571,7 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
       )}
 
       <div className="bg-white rounded-2xl shadow-sm overflow-hidden relative min-h-[200px]">
-        {loading && (
-          <div
-            className="absolute inset-0 z-10 bg-white/70 flex items-center justify-center"
-            aria-busy="true"
-            aria-live="polite"
-          >
-            <div className="w-8 h-8 border-2 border-gray-300 border-t-[rgb(var(--p600))] rounded-full animate-spin" />
-          </div>
-        )}
+        <LoadingVeil loading={loading} empty={products.length === 0} />
         <div className="w-full overflow-x-auto">
           <table className="w-full min-w-[720px] text-xs sm:text-sm">
           <thead className="bg-gray-50 border-b border-gray-100">
@@ -2298,7 +2291,7 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
 
         {activeTab === 'modificadores' && (
           panelLoading ? (
-            <div className="flex justify-center py-8"><div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" /></div>
+            <SkeletonRows />
           ) : (
             // ÚNICO lugar donde se editan presentaciones y extras (antes también estaban en
             // General → Más opciones, con el mismo estado, y aquí los extras eran una lista de solo

@@ -4,6 +4,7 @@ import { Copy, ExternalLink, Upload } from 'lucide-react'
 import { ecommerceService, parsePaymentMethods, type EcommerceSettings, type PaymentMethod } from '@/services/ecommerce.service'
 import PaymentMethodsEditor from './PaymentMethodsEditor'
 import { getTenantSlug, getRootDomain, resolvePublicAssetUrl } from '@/config/apiBaseUrl'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 function ecommercePublicUrl(): string {
   const slug = getTenantSlug()
@@ -105,9 +106,7 @@ export default function EcommerceGeneralSettings() {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-10">
-        <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
-      </div>
+      <SkeletonRows />
     )
   }
 

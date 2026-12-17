@@ -22,6 +22,7 @@ import {
   canShowXmlSent,
   normalizeBillingStatus,
 } from '@/constants/billingStatus'
+import { SkeletonRows, SkeletonTableRows } from '@/components/ui/skeleton/Skeleton'
 
 const PER_PAGE_OPTIONS = [10, 25, 50, 100] as const
 
@@ -178,7 +179,7 @@ export function GuiasListSection({
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={colCount} className="px-4 py-8 text-center text-gray-400">Cargando...</td></tr>
+              <SkeletonTableRows cols={colCount} rows={4} />
             ) : rows.length === 0 ? (
               <tr><td colSpan={colCount} className="px-4 py-8 text-center text-gray-400">Sin guías.</td></tr>
             ) : rows.map(d => {
@@ -413,7 +414,7 @@ export function GuiasListSection({
               )}
             </dl>
             {detailLoading ? (
-              <p className="text-sm text-gray-400">Cargando respuesta fiscal…</p>
+              <SkeletonRows rows={3} label="Cargando respuesta fiscal…" className="p-0" />
             ) : (
               <SunatResponseDetail
                 billingStatus={despatchBillingStatus(detailDespatch)}

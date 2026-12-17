@@ -12,6 +12,7 @@ import { CollectPaymentModal } from '@/components/receivables/CollectPaymentModa
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
 import { formatDisplayDatePeru } from '@/utils/datesPeru'
 import { formatSaleMoney } from '@/utils/formatMoney'
+import { SkeletonList, SkeletonTableRows } from '@/components/ui/skeleton/Skeleton'
 
 type Tab = 'resumen' | 'compras' | 'deudas' | 'cobros' | 'documentos' | 'datos'
 
@@ -77,7 +78,7 @@ function ContactProfileContent() {
     load()
   }, [load])
 
-  if (loading) return <div className="p-8 text-center text-gray-400 text-sm">Cargando perfil…</div>
+  if (loading) return <div className="p-6"><SkeletonList rows={5} /></div>
   if (!profile) {
     return (
       <div className="p-8 text-center text-sm text-gray-500">
@@ -347,7 +348,7 @@ function PurchasesTab({ contactId, branchId }: { contactId: number; branchId: nu
           </tr>
         </thead>
         <tbody>
-          {loading && <tr><td colSpan={4} className="px-4 py-6 text-center text-gray-400">Cargando…</td></tr>}
+          {loading && <SkeletonTableRows cols={4} rows={4} />}
           {!loading && rows.length === 0 && <tr><td colSpan={4} className="px-4 py-6 text-center text-gray-400">Sin compras registradas</td></tr>}
           {!loading && rows.map((s) => (
             <tr key={s.id} className="border-t border-gray-100">
@@ -446,7 +447,7 @@ function DebtsTab({ aging, contactId, branchId, canCollect, onChanged }: { aging
           </tr>
         </thead>
         <tbody>
-          {loading && <tr><td colSpan={7} className="px-4 py-6 text-center text-gray-400">Cargando…</td></tr>}
+          {loading && <SkeletonTableRows cols={7} rows={4} />}
           {!loading && sorted.length === 0 && <tr><td colSpan={7} className="px-4 py-6 text-center text-gray-400">Sin deuda pendiente</td></tr>}
           {!loading && sorted.map((r) => {
             const due = r.next_installment_due ?? r.due_date

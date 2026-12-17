@@ -38,6 +38,7 @@ import {
   formatTipoDocIdentidadDisplay,
   toTipoDocIdentidadCode,
 } from '@/constants/sunat'
+import { LoadingVeil } from '@/components/ui/skeleton/Skeleton'
 export type ContactListType = 'customer' | 'supplier'
 
 type ContactsListConfig = {
@@ -540,11 +541,7 @@ export function ContactsContent({ contactType, pageTitle, pageSubtitle }: Contac
       </div>
 
       <div className="bg-white rounded-2xl shadow-sm overflow-hidden relative min-h-[220px]">
-        {loading && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/80 backdrop-blur-[1px]">
-            <div className="w-7 h-7 border-2 border-gray-300 border-t-[rgb(var(--p600))] rounded-full animate-spin" />
-          </div>
-        )}
+        <LoadingVeil loading={loading} empty={contacts.length === 0} />
         {/* Scroll propio con cabecera fija: el listado no tiene paginación, así que con
             muchos contactos la tabla crecía sin fin y los encabezados se perdían de vista. */}
         <div className="w-full overflow-x-auto overflow-y-auto max-h-[calc(100dvh-19rem)] min-h-[220px]">

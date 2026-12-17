@@ -9,6 +9,7 @@ import { Modal } from '@/components/ui/Modal'
 import { branchMissingIdentity } from '@/lib/branchIdentity/resolve'
 import { UbigeoSelects } from '@/components/UbigeoSelects'
 import { ubigeoToIds } from '@/services/ubigeo.service'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 const empty = (): Partial<BranchRow> => ({
   name: '',
@@ -145,9 +146,7 @@ export default function CompanyBranchesPage() {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-16">
-        <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
-      </div>
+      <SkeletonRows />
     )
   }
 

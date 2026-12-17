@@ -12,6 +12,7 @@ import { SupplyBadge } from '@/components/products/SupplyBadge'
 import { inventoryService, type TransferInput } from '@/services/inventory.service'
 import { useBranch } from '@/contexts/BranchContext'
 import { usePendingWork } from '@/lib/branchScope/pendingWork'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 const PER_PAGE = 10
 
@@ -242,9 +243,7 @@ function InventoryTransfersContent() {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-16">
-        <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
-      </div>
+      <SkeletonRows />
     )
   }
 
@@ -446,9 +445,7 @@ function InventoryTransfersContent() {
         </div>
         <div className="flex-1 min-h-0 overflow-auto p-4">
           {modalLoading ? (
-            <div className="flex justify-center py-12">
-              <div className="w-8 h-8 border-2 border-gray-200 border-t-[rgb(var(--p600))] rounded-full animate-spin" />
-            </div>
+            <SkeletonRows />
           ) : (
             <table className="w-full text-sm">
               <thead>

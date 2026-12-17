@@ -16,6 +16,7 @@ import { PlanLimitBanner } from '@/components/ui/PlanLimitBanner'
 import { restaurantProfileSummary } from './moduleProfiles/restaurantProfile'
 import { useModuleProfileColumns } from './moduleProfiles/useModuleProfileColumns'
 import type { RestaurantStaffState } from './moduleProfiles/types'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 const empty = () => ({ name: '', email: '', password: '', role_id: 0, branchIds: [] as number[] })
 
@@ -260,9 +261,7 @@ export default function UsersPage() {
 
   if (loading)
     return (
-      <div className="flex justify-center py-16">
-        <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
-      </div>
+      <SkeletonRows />
     )
 
   return (

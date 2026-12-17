@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { Modal } from '@/components/ui/Modal'
 import { PdfBlobViewer } from '@/components/PdfBlobViewer'
 import { downloadBlob } from '@/utils/downloadBlob'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 export interface DocumentViewerModalProps {
   /** Si el modal está abierto */
@@ -75,7 +76,7 @@ export function DocumentViewerModal({
           <PdfBlobViewer url={src} title={title} className="w-full h-[75vh] min-h-[320px] border-0 bg-white" />
         </div>
       ) : (
-        <div className="py-12 text-center text-gray-400 text-sm">Cargando documento…</div>
+        <SkeletonRows rows={8} label="Cargando documento…" />
       )}
     </Modal>
   )

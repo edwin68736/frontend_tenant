@@ -1,4 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react'
+import { PageSkeleton } from '@/components/ui/skeleton/Skeleton'
 import { BrowserRouter, HashRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { useTenantBinding } from '@/contexts/TenantBindingContext'
@@ -92,16 +93,8 @@ const ProfilePage = lazy(() => import('@/pages/profile/ProfilePage'))
 const SubscriptionPage = lazy(() => import('@/pages/subscription/SubscriptionPage'))
 const AjustesPage = lazy(() => import('@/pages/settings/AjustesPage'))
 
-function PageLoader() {
-  return (
-    <div className="flex min-h-[40vh] items-center justify-center">
-      <div className="h-8 w-8 animate-spin rounded-full border-2 border-green-600 border-t-transparent" />
-    </div>
-  )
-}
-
 function Lazy({ children }: { children: ReactNode }) {
-  return <Suspense fallback={<PageLoader />}>{children}</Suspense>
+  return <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
 }
 
 function FallbackRedirect() {

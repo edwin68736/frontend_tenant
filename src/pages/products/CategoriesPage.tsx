@@ -14,6 +14,7 @@ import {
 import { companyService } from '@/services/company.service'
 import { useBranch } from '@/contexts/BranchContext'
 import { categoryBranchName } from '@/utils/categoryBranch'
+import { LoadingVeil } from '@/components/ui/skeleton/Skeleton'
 
 const FORM_INPUT =
   'w-full min-w-0 border border-gray-200 rounded-xl px-3 py-2.5 sm:py-2 text-base sm:text-sm outline-none focus:ring-2 focus:ring-[rgb(var(--p200))] focus:border-[rgb(var(--p400))]'
@@ -272,14 +273,7 @@ function CategoriesContent() {
       </div>
 
       <div className="bg-white rounded-2xl shadow-sm overflow-hidden relative min-h-[200px]">
-        {loading && (
-          <div
-            className="absolute inset-0 z-10 bg-white/70 flex items-center justify-center"
-            aria-busy="true"
-          >
-            <div className="w-8 h-8 border-2 border-gray-300 border-t-[rgb(var(--p600))] rounded-full animate-spin" />
-          </div>
-        )}
+        <LoadingVeil loading={loading} empty={categories.length === 0} />
         <div className="w-full overflow-x-auto">
           <table className="w-full min-w-[560px] text-sm">
             <thead className="bg-gray-50 border-b border-gray-100">
@@ -299,7 +293,7 @@ function CategoriesContent() {
                 <tr>
                   <td colSpan={multiBranch ? 7 : 6} className="px-4 py-12 text-center text-gray-400 text-sm">
                     {loading
-                      ? 'Cargando…'
+                      ? ''
                       : q.trim()
                         ? 'No hay categorías que coincidan con la búsqueda'
                         : 'No hay categorías registradas'}

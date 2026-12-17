@@ -28,6 +28,7 @@ import {
   type AvailabilityMap,
   type StockLine,
 } from '@/utils/stockAvailability'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 /** Stock con el que se marcan las opciones. `block` = false (cotización): solo se advierte. */
 export type ComboStockContext = {
@@ -219,9 +220,7 @@ export function ComboConfigureModal({ product, stock, onClose, onConfirm }: Prop
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
           {loading ? (
-            <div className="flex justify-center py-10">
-              <Loader2 className="h-7 w-7 animate-spin text-[rgb(var(--p600))]" />
-            </div>
+            <SkeletonRows />
           ) : groups.length === 0 ? (
             <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
               Este combo no tiene grupos configurados. Revíselo en Productos → Combos.

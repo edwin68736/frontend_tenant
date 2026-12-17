@@ -18,6 +18,7 @@ import {
   isDetractionPaymentMethod,
 } from '@/utils/paymentMethodLabel'
 import { billingStatusLabel, normalizeBillingStatus } from '@/constants/billingStatus'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 type Branch = { id: number; name: string }
 type DocTypeFilter = 'all' | 'notes' | 'facturas_boletas' | 'factura' | 'boleta'
@@ -853,9 +854,7 @@ export default function SalesReportPage() {
       )}
 
       {loading && (
-        <div className="flex justify-center py-12">
-          <div className="w-8 h-8 border-2 border-gray-300 border-t-[rgb(var(--p600))] rounded-full animate-spin" />
-        </div>
+        <SkeletonRows />
       )}
 
       {!loading && (

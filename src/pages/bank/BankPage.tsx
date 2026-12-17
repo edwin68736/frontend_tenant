@@ -11,6 +11,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { Modal } from '@/components/ui/Modal'
 import { getTodayPeru } from '@/utils/datesPeru'
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 const emptyAccount = () => ({ bank_id: null as number | null, name: '', bank_name: '', account_number: '', cci: '', currency: 'PEN', type: 'bank', initial_balance: 0, active: true })
 const emptyMov = () => ({ type: 'credit' as 'credit' | 'debit', description: '', reference: '', amount: 0, date: getTodayPeru() })
@@ -189,7 +190,7 @@ function BankContent() {
     finally { setSaving(false) }
   }
 
-  if (loading) return <div className="flex justify-center py-16"><div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" /></div>
+  if (loading) return <SkeletonRows />
 
   return (
     <div className="space-y-4">
@@ -329,7 +330,7 @@ function BankContent() {
           </div>
 
           {loadingMovs ? (
-            <div className="flex justify-center py-8"><div className="w-5 h-5 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" /></div>
+            <SkeletonRows />
           ) : (
             <div className="overflow-x-auto">
               {movements.map(m => {

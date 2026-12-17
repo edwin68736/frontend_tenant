@@ -25,6 +25,7 @@ import { MovementsList } from '@/components/cash/MovementsList'
 import { SessionProductsSold } from '@/components/cash/SessionProductsSold'
 import { SessionCurrencyPanel } from '@/components/cash/SessionCurrencyPanel'
 import { ArqueoTable, sumArqueo, arqueoSumColorClass, parseArqueoJson } from '@/components/cash/ArqueoTable'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 function isEfectivo(m: string): boolean {
   const c = (m?.toLowerCase() ?? '')
@@ -153,7 +154,7 @@ function CashSessionDetailContent() {
     }
   }
 
-  if (loading) return <div className="flex justify-center py-16"><div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" /></div>
+  if (loading) return <SkeletonRows />
 
   if (!session || !report) {
     return (

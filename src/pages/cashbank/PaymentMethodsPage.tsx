@@ -8,6 +8,7 @@ import { Modal } from '@/components/ui/Modal'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { PaymentMethodIcon } from '@/components/pos/PaymentMethodIcon'
 import { fileToIconDataUrl, ICON_ACCEPT } from '@/utils/imageIcon'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 export default function PaymentMethodsPage() {
   return (
@@ -148,9 +149,7 @@ function PaymentMethodsContent() {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-16">
-        <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
-      </div>
+      <SkeletonRows />
     )
   }
 

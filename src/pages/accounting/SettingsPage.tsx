@@ -6,6 +6,7 @@ import {
 } from '@/services/accounting.service'
 import { errMessage } from '@/utils/accountingExport'
 import { AccountingPage, Card, Field, Spinner, btnPrimary, inputCls } from '@/components/accounting/AccountingUi'
+import { SkeletonForm } from '@/components/ui/skeleton/Skeleton'
 
 const EMPTY: AccountingSettings = {
   receivable_pen: '', receivable_usd: '', igv_sales_pen: '', igv_sales_usd: '', taxed_pen: '', taxed_usd: '',
@@ -88,7 +89,7 @@ export default function SettingsPage() {
     }
   }
 
-  if (loading) return <Spinner text="Cargando configuración…" />
+  if (loading) return <SkeletonForm fields={5} />
   return (
     <div className="space-y-4">
       <Card>

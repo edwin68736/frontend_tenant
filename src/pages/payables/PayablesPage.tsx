@@ -9,6 +9,7 @@ import { formatSaleMoney } from '@/utils/formatMoney'
 import { formatDisplayDatePeru } from '@/utils/datesPeru'
 import { PayPayableModal } from '@/components/payables/PayPayableModal'
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 export default function PayablesPage() {
   return (
@@ -92,7 +93,7 @@ function PayablesContent() {
 
       <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center text-gray-400">Cargando…</div>
+          <SkeletonRows rows={7} />
         ) : rows.length === 0 ? (
           <div className="p-8 text-center text-gray-400">No hay cuentas por pagar con los filtros actuales</div>
         ) : (

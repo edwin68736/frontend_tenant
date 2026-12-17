@@ -16,6 +16,7 @@ import { formatSaleMoney } from '@/utils/formatMoney'
 import { exportReceivablesExcel, exportReceivablesPdf } from '@/utils/receivablesExport'
 import { CollectPaymentModal } from '@/components/receivables/CollectPaymentModal'
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 export default function ReceivablesPage() {
   return (
@@ -215,7 +216,7 @@ function ReceivablesContent() {
 
       <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center text-gray-400">Cargando…</div>
+          <SkeletonRows rows={7} />
         ) : rows.length === 0 ? (
           <div className="p-8 text-center text-gray-400">No hay cuentas por cobrar con los filtros actuales</div>
         ) : (

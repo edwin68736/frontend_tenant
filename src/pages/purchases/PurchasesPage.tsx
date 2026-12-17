@@ -23,6 +23,7 @@ import { formatDisplayDatePeru } from '@/utils/datesPeru'
 import { formatSaleMoney } from '@/utils/formatMoney'
 import { resolveSaleUnitNames, saleLineUnitLabel } from '@/utils/saleUnitNames'
 import { buildPurchasePdfInput, downloadPurchasePdf, openPurchasePdfViewer, purchasePaymentLabel, type PurchasePdfFormat } from '@/utils/purchasePdf'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 export default function PurchasesPage() {
   return (
@@ -149,9 +150,7 @@ function PurchasesContent() {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-16">
-        <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
-      </div>
+      <SkeletonRows />
     )
   }
 
@@ -293,9 +292,7 @@ function PurchasesContent() {
           </button>
         </div>
         {detailLoading ? (
-          <div className="flex justify-center py-12">
-            <div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" />
-          </div>
+          <SkeletonRows />
         ) : (
           detail && (
             <div className="space-y-4 max-h-[70vh] overflow-y-auto">

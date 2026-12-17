@@ -10,6 +10,7 @@ import SunatRequiredMessage from '@/components/ui/SunatRequiredMessage'
 import { useBillingEvents } from '@/hooks/useBillingEvents'
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
 import type { GuiaSunatCode } from '@/utils/despatchSeries'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 /** Segmento de ruta (remitente/transportista) → código SUNAT de la guía. */
 function guiaSunatCodeFromParam(guiaTipo: string | undefined): GuiaSunatCode {
@@ -66,7 +67,7 @@ function GuiaListContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sunatEnabled])
 
-  if (sunatEnabled === null) return <div className="flex justify-center py-16"><div className="w-6 h-6 border-2 border-gray-300 border-t-transparent rounded-full animate-spin" /></div>
+  if (sunatEnabled === null) return <SkeletonRows />
   if (!sunatEnabled) return <SunatRequiredMessage />
 
   return (

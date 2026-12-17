@@ -34,6 +34,7 @@ import {
   daysUntilNextPayment,
   membershipPaymentTrafficClass,
 } from '@/utils/membershipReminders'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 const IGV_TYPES = [
   { code: '10', label: '10 - Gravado IGV' },
@@ -562,7 +563,7 @@ function MembershipsContent() {
           Total: <strong className="text-gray-800">{total}</strong>
         </div>
         {loading ? (
-          <div className="py-16 text-center text-gray-500 text-sm">Cargando…</div>
+          <SkeletonRows rows={6} />
         ) : rows.length === 0 ? (
           <div className="py-16 text-center text-gray-500 text-sm">No hay membresías registradas.</div>
         ) : (

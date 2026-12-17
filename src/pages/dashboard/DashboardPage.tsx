@@ -57,6 +57,7 @@ import {
 } from '@/utils/productExpiry'
 import { resolveSaleUnitNames, saleLineUnitLabel } from '@/utils/saleUnitNames'
 import { chartColor } from '@/utils/chartColors'
+import { SkeletonChart } from '@/components/ui/skeleton/Skeleton'
 
 const ZONE = 'America/Lima'
 
@@ -670,7 +671,7 @@ export default function DashboardPage() {
           </div>
           <div className="h-[300px] w-full">
             {loading ? (
-              <div className="flex h-full items-center justify-center text-slate-400">Cargando…</div>
+              <SkeletonChart />
             ) : ts.length === 0 ? (
               <div className="flex h-full items-center justify-center text-slate-400">Sin datos en el período</div>
             ) : (
@@ -733,7 +734,7 @@ export default function DashboardPage() {
           </div>
           <div className="h-[260px]">
             {loading ? (
-              <div className="flex h-full items-center justify-center text-slate-400">Cargando…</div>
+              <SkeletonChart />
             ) : !(analytics?.sales_by_branch ?? []).length ? (
               <div className="flex h-full items-center justify-center text-slate-400">Sin datos</div>
             ) : (
@@ -757,7 +758,7 @@ export default function DashboardPage() {
           </div>
           <div className="h-[260px]">
             {loading ? (
-              <div className="flex h-full items-center justify-center text-slate-400">Cargando…</div>
+              <SkeletonChart />
             ) : !(analytics?.sales_by_seller ?? []).length ? (
               <div className="flex h-full items-center justify-center text-slate-400">Sin datos</div>
             ) : (
@@ -795,7 +796,7 @@ export default function DashboardPage() {
             {/* En escritorio la dona ocupa todo el alto de la tarjeta (la de Utilidades es más alta). */}
             <div className="mt-3 h-[220px] md:h-auto md:min-h-[220px] md:flex-1">
               {loading ? (
-                <div className="flex h-full items-center justify-center text-slate-400">Cargando…</div>
+                <SkeletonChart />
               ) : block.data.length === 0 ? (
                 <div className="flex h-full items-center justify-center text-slate-400">Sin datos</div>
               ) : (
@@ -838,7 +839,7 @@ export default function DashboardPage() {
             del ancho y dejaba la dona pequeña y descentrada. */}
         <div className="h-[340px] md:h-[280px]">
           {loading ? (
-            <div className="flex h-full items-center justify-center text-slate-400">Cargando…</div>
+            <SkeletonChart />
           ) : pieCategory.length === 0 ? (
             <div className="flex h-full items-center justify-center text-slate-400">Sin líneas con producto categorizado</div>
           ) : (

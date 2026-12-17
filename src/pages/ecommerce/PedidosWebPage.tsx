@@ -8,6 +8,7 @@ import { formatMoney } from '@/utils/format'
 import { downloadReceiptPdf } from '@/utils/receiptPdf'
 import { normalizePhoneForWhatsApp } from '@/utils/membershipReminders'
 import ConvertOrderModal from './ConvertOrderModal'
+import { SkeletonRows } from '@/components/ui/skeleton/Skeleton'
 
 const STATUS_LABEL: Record<EcommerceOrder['status'], string> = {
   nuevo: 'Nuevo',
@@ -102,9 +103,7 @@ function PedidosWebContent() {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-12">
-          <div className="w-8 h-8 border-2 border-gray-300 border-t-[rgb(var(--p600))] rounded-full animate-spin" />
-        </div>
+        <SkeletonRows />
       ) : orders.length === 0 ? (
         <div className="bg-white rounded-2xl shadow-sm p-10 text-center text-gray-400">
           <ShoppingBag size={28} className="mx-auto mb-3 text-gray-300" />
