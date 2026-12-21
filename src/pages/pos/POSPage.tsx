@@ -32,7 +32,6 @@ import {
 import { isBonificacionGravada } from '@/constants/igvAffectation'
 import { calcSaleCheckout } from '@/utils/saleEngine'
 import { getAfectacionGroup, type SunatAfectacionGroup } from '@/utils/taxCalc'
-import { getTodayPeru } from '@/utils/datesPeru'
 import { formatMoney, formatSaleDocumentNumber } from '@/utils/format'
 import { docTypeShortLabel } from '@/utils/paymentMethodVisual'
 import { BranchSeriesEmptyState } from '@/components/pos/BranchSeriesEmptyState'
@@ -994,7 +993,6 @@ function POSContent() {
 
     setProcessing(true)
     try {
-      const today = getTodayPeru()
       const sale = await salesService.create({
         branch_id: branchId,
         apply_service_charge: serviceChargeApplied ? true : undefined,
@@ -1004,8 +1002,7 @@ function POSContent() {
         series_id: seriesId,
         currency: 'PEN',
         cash_session_id: session?.id ?? null,
-        issue_date: today,
-        due_date: today,
+        // Sin issue_date/due_date: la fecha de emisión la fija el servidor (hora de Perú), no el reloj de esta PC.
         payments: validPayments.map((p) => ({
           method: p.method,
           amount: roundSunat(Number(p.amount)),
