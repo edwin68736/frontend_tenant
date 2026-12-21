@@ -1,8 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
+
+const capApp = vi.hoisted(() => ({ getInfo: vi.fn() }))
+vi.mock('@capacitor/app', () => ({ App: { getInfo: capApp.getInfo } }))
+
 import {
   DISMISS_MS,
   describeInstallError,
   fetchLatestRelease,
+  getInstalledAndroidBuild,
   installViaUpdater,
   markDismissed,
   shouldPrompt,
@@ -108,5 +113,48 @@ describe('installViaUpdater', () => {
   })
   it('sin clave pública real (build normal) no intenta instalar', async () => {
     await expect(installViaUpdater()).rejects.toThrow('auto-update-disabled')
+  })
+})
+
+describe('Android: fetchLatestRelease por versionCode', () => {
+  const PLAY = 'https://play.google.com/store/apps/details?id=com.tukifac.tenant'
+  const android = { ...base, platform: 'android' as const, currentCode: 102025 }
+  const body = (over: Record<string, unknown> = {}) => ({ update_available: true, version: '2.6.0', version_code: 102600, notes: 'n', mandatory: false, store_url: PLAY, ...over })
+
+  it('arma la URL con platform=android y current_code, y devuelve el enlace de Play Store', async () => {
+    const f = ok(body())
+    const r = await fetchLatestRelease({ ...android, fetchImpl: f })
+    expect(r).toEqual({ version: '2.6.0', notes: 'n', mandatory: false, downloadUrl: '', storeUrl: PLAY })
+    expect((f as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0]).toBe(
+      'https://api.tukifac.com/api/public/app-releases/latest?product=tukifac&platform=android&current=2.5.0&current_code=102025',
+    )
+  })
+  it('compara por versionCode: igual o menor no avisa', async () => {
+    expect(await fetchLatestRelease({ ...android, fetchImpl: ok(body({ version_code: 102025 })) })).toBeNull()
+    expect(await fetchLatestRelease({ ...android, fetchImpl: ok(body({ version_code: 100000 })) })).toBeNull()
+    expect(await fetchLatestRelease({ ...android, fetchImpl: ok(body({ version_code: 102026 })) })).not.toBeNull()
+  })
+  it('acepta market:// y rechaza enlaces que no son de Play Store', async () => {
+    expect((await fetchLatestRelease({ ...android, fetchImpl: ok(body({ store_url: 'market://details?id=com.tukifac.tenant' })) }))?.storeUrl).toBe('market://details?id=com.tukifac.tenant')
+    expect(await fetchLatestRelease({ ...android, fetchImpl: ok(body({ store_url: 'https://evil.example/app.apk' })) })).toBeNull()
+    expect(await fetchLatestRelease({ ...android, fetchImpl: ok(body({ store_url: undefined })) })).toBeNull()
+  })
+  it('sin versión publicada o con error: null', async () => {
+    expect(await fetchLatestRelease({ ...android, fetchImpl: ok({ update_available: false }) })).toBeNull()
+    expect(await fetchLatestRelease({ ...android, fetchImpl: vi.fn().mockRejectedValue(new Error('network')) as unknown as typeof fetch })).toBeNull()
+  })
+})
+
+describe('getInstalledAndroidBuild', () => {
+  const fb = { code: 102025, version: '2.5.0' }
+  it('usa App.getInfo (build = versionCode)', async () => {
+    capApp.getInfo.mockResolvedValue({ version: '2.5.1', build: '102100' })
+    expect(await getInstalledAndroidBuild(fb)).toEqual({ code: 102100, version: '2.5.1' })
+  })
+  it('si getInfo falla o devuelve algo raro usa el manifiesto', async () => {
+    capApp.getInfo.mockRejectedValue(new Error('no plugin'))
+    expect(await getInstalledAndroidBuild(fb)).toEqual(fb)
+    capApp.getInfo.mockResolvedValue({ version: '', build: 'abc' })
+    expect(await getInstalledAndroidBuild(fb)).toEqual(fb)
   })
 })

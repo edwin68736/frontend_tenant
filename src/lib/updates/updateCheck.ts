@@ -6,8 +6,10 @@ export interface LatestRelease {
   notes: string
   /** Obligatoria SOLO avisa: el usuario puede continuar bajo su propio riesgo. */
   mandatory: boolean
-  /** Enlace de descarga manual del instalador (siempre disponible como respaldo). */
+  /** Windows: enlace de descarga manual del instalador (siempre disponible como respaldo). */
   downloadUrl: string
+  /** Android: ficha de la app en Play Store (no se descarga ningún APK). */
+  storeUrl?: string
 }
 
 /**
@@ -23,6 +25,10 @@ function isHttpUrl(u: unknown): u is string {
   return typeof u === 'string' && /^https?:\/\//i.test(u)
 }
 
+function isStoreUrl(u: unknown): u is string {
+  return typeof u === 'string' && (u.startsWith('https://play.google.com/') || u.startsWith('market://'))
+}
+
 /**
  * Consulta la central (sin sesión). Devuelve null si no hay versión nueva o si algo falla (sin red, respuesta
  * rara, timeout): un fallo del aviso nunca debe molestar al usuario.
@@ -31,21 +37,34 @@ export async function fetchLatestRelease(opts: {
   origin: string
   product: string
   current: string
+  /** 'windows' (Tauri, por defecto) o 'android' (Capacitor). */
+  platform?: 'windows' | 'android'
+  /** Android: versionCode instalado (el que compara Play Store). */
+  currentCode?: number
   fetchImpl?: typeof fetch
   timeoutMs?: number
 }): Promise<LatestRelease | null> {
   const doFetch = opts.fetchImpl ?? fetch
+  const platform = opts.platform ?? 'windows'
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? 8000)
   try {
     const url =
       `${opts.origin.replace(/\/+$/, '')}/api/public/app-releases/latest` +
-      `?product=${encodeURIComponent(opts.product)}&platform=windows&current=${encodeURIComponent(opts.current)}`
+      `?product=${encodeURIComponent(opts.product)}&platform=${platform}&current=${encodeURIComponent(opts.current)}` +
+      (platform === 'android' && opts.currentCode ? `&current_code=${opts.currentCode}` : '')
     const res = await doFetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } })
     if (!res.ok) return null
     const d = (await res.json()) as Record<string, unknown>
     if (d.update_available !== true) return null
     const version = typeof d.version === 'string' ? d.version : ''
+    if (platform === 'android') {
+      // Android: manda el versionCode (Play Store decide por ese número) y el enlace debe ser de Play Store.
+      const code = typeof d.version_code === 'number' ? d.version_code : 0
+      if (!version || !isStoreUrl(d.store_url)) return null
+      if (opts.currentCode && code <= opts.currentCode) return null
+      return { version, notes: typeof d.notes === 'string' ? d.notes : '', mandatory: d.mandatory === true, downloadUrl: '', storeUrl: d.store_url }
+    }
     // Defensa: aunque el servidor diga que hay update, solo se avisa si la versión es realmente mayor.
     if (!version || !isNewerVersion(version, opts.current)) return null
     if (!isHttpUrl(d.download_url)) return null
@@ -147,5 +166,24 @@ export async function openManualDownload(url: string): Promise<void> {
     await openUrl(url)
   } catch {
     window.open(url, '_blank', 'noopener,noreferrer')
+  }
+}
+
+/** Abre la ficha de Play Store en la app de Play (o el navegador). No se descarga ningún APK. */
+export async function openStoreListing(url: string): Promise<void> {
+  // Capacitor entrega los enlaces externos (https://play.google.com/… y market://) al sistema, que abre la app de
+  // Play Store. Sin plugin extra: el proyecto ya abre enlaces externos con window.open.
+  window.open(url, '_blank', 'noopener,noreferrer')
+}
+
+/** versionCode/versionName realmente instalados (Capacitor App.getInfo); si falla, los del manifiesto de versión. */
+export async function getInstalledAndroidBuild(fallback: { code: number; version: string }): Promise<{ code: number; version: string }> {
+  try {
+    const { App } = await import('@capacitor/app')
+    const info = await App.getInfo()
+    const code = parseInt(info.build, 10)
+    return { code: Number.isFinite(code) && code > 0 ? code : fallback.code, version: info.version || fallback.version }
+  } catch {
+    return fallback
   }
 }

@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { isTauriDesktop } from '@/lib/platform/detect'
-import { CURRENT_APP_VERSION, UPDATE_APP_NAME, UPDATE_PRODUCT, getUpdatesApiOrigin } from './config'
+import { isCapacitorAndroid, isTauriDesktop } from '@/lib/platform/detect'
+import { CURRENT_APP_VERSION, CURRENT_APP_VERSION_CODE, UPDATE_APP_NAME, UPDATE_PRODUCT, getUpdatesApiOrigin } from './config'
 import {
   AUTO_UPDATE_ENABLED,
   describeInstallError,
   fetchLatestRelease,
+  getInstalledAndroidBuild,
   installViaUpdater,
   markDismissed,
   openManualDownload,
+  openStoreListing,
   shouldPrompt,
   type LatestRelease,
 } from './updateCheck'
@@ -16,7 +18,8 @@ const FIRST_CHECK_DELAY_MS = 4000
 const RECHECK_MS = 6 * 60 * 60 * 1000
 
 /**
- * Aviso «Nueva versión disponible» (solo en la app de escritorio Tauri; en navegador y Android no hace nada).
+ * Aviso «Nueva versión disponible». Escritorio (Tauri): instala desde la central o descarga manual. Android
+ * (Capacitor): «Actualizar» abre la ficha de Play Store. En navegador no hace nada.
  * Una versión obligatoria SOLO avisa con más énfasis: siempre se puede continuar sin actualizar.
  */
 export function UpdateNotice({ firstCheckDelayMs = FIRST_CHECK_DELAY_MS }: { firstCheckDelayMs?: number } = {}) {
@@ -24,13 +27,30 @@ export function UpdateNotice({ firstCheckDelayMs = FIRST_CHECK_DELAY_MS }: { fir
   const [installing, setInstalling] = useState(false)
   const [progress, setProgress] = useState<number | null>(null)
   const [error, setError] = useState('')
+  const [installedVersion, setInstalledVersion] = useState(CURRENT_APP_VERSION)
   const shownThisSession = useRef<string>('')
+  const android = isCapacitorAndroid()
 
   useEffect(() => {
-    if (!isTauriDesktop()) return
+    const isAndroid = isCapacitorAndroid()
+    if (!isTauriDesktop() && !isAndroid) return // navegador: sin aviso
     let cancelled = false
     const run = async () => {
-      const rel = await fetchLatestRelease({ origin: getUpdatesApiOrigin(), product: UPDATE_PRODUCT, current: CURRENT_APP_VERSION })
+      let rel: LatestRelease | null
+      if (isAndroid) {
+        const installed = await getInstalledAndroidBuild({ code: CURRENT_APP_VERSION_CODE, version: CURRENT_APP_VERSION })
+        if (cancelled) return
+        setInstalledVersion(installed.version)
+        rel = await fetchLatestRelease({
+          origin: getUpdatesApiOrigin(),
+          product: UPDATE_PRODUCT,
+          current: installed.version,
+          platform: 'android',
+          currentCode: installed.code,
+        })
+      } else {
+        rel = await fetchLatestRelease({ origin: getUpdatesApiOrigin(), product: UPDATE_PRODUCT, current: CURRENT_APP_VERSION })
+      }
       if (cancelled || !rel) return
       if (shownThisSession.current === rel.version) return // ya se mostró en esta sesión (el usuario eligió «más tarde»)
       if (!shouldPrompt(rel)) return
@@ -74,7 +94,7 @@ export function UpdateNotice({ firstCheckDelayMs = FIRST_CHECK_DELAY_MS }: { fir
           Nueva versión disponible
         </h2>
         <p className="mt-1 text-sm text-gray-600">
-          {UPDATE_APP_NAME} <b>{release.version}</b> está lista (tienes la {CURRENT_APP_VERSION}).
+          {UPDATE_APP_NAME} <b>{release.version}</b> está lista (tienes la {installedVersion}).
         </p>
 
         {release.mandatory && (
@@ -107,7 +127,7 @@ export function UpdateNotice({ firstCheckDelayMs = FIRST_CHECK_DELAY_MS }: { fir
           </p>
         )}
 
-        {!AUTO_UPDATE_ENABLED && !error && (
+        {!android && !AUTO_UPDATE_ENABLED && !error && (
           <p className="mt-3 text-xs text-gray-500">Descarga el instalador y ejecútalo para actualizar. Tus datos y tu empresa se conservan.</p>
         )}
 
@@ -120,23 +140,35 @@ export function UpdateNotice({ firstCheckDelayMs = FIRST_CHECK_DELAY_MS }: { fir
           >
             {release.mandatory ? 'Continuar sin actualizar' : 'Más tarde'}
           </button>
-          <button
-            type="button"
-            disabled={installing}
-            onClick={() => void openManualDownload(release.downloadUrl)}
-            className={`rounded-lg px-4 py-2 text-sm disabled:opacity-50 ${AUTO_UPDATE_ENABLED && !error ? 'border border-gray-300 text-gray-700 hover:bg-gray-50' : 'bg-green-600 font-medium text-white hover:bg-green-700'}`}
-          >
-            Descargar manualmente
-          </button>
-          {AUTO_UPDATE_ENABLED && (
+          {android ? (
             <button
               type="button"
-              disabled={installing}
-              onClick={() => void install()}
-              className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50"
+              onClick={() => void openStoreListing(release.storeUrl ?? '')}
+              className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700"
             >
-              {installing ? 'Instalando…' : error ? 'Reintentar' : 'Descargar e instalar'}
+              Actualizar
             </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                disabled={installing}
+                onClick={() => void openManualDownload(release.downloadUrl)}
+                className={`rounded-lg px-4 py-2 text-sm disabled:opacity-50 ${AUTO_UPDATE_ENABLED && !error ? 'border border-gray-300 text-gray-700 hover:bg-gray-50' : 'bg-green-600 font-medium text-white hover:bg-green-700'}`}
+              >
+                Descargar manualmente
+              </button>
+              {AUTO_UPDATE_ENABLED && (
+                <button
+                  type="button"
+                  disabled={installing}
+                  onClick={() => void install()}
+                  className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50"
+                >
+                  {installing ? 'Instalando…' : error ? 'Reintentar' : 'Descargar e instalar'}
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>
