@@ -1,5 +1,4 @@
 {
-  "$comment": "Overlay para compilar CON actualizaciones automáticas (npm run tauri:build:updater). Reemplaza pubkey por la CLAVE PÚBLICA generada con `tauri signer generate`. La clave privada NUNCA va aquí.",
   "bundle": {
     "createUpdaterArtifacts": true
   },
