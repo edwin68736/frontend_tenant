@@ -46,6 +46,16 @@
       }
     }
   },
-  "plugins": {},
-  "mainBinaryName": "tukifac-tenant-2.4.2"
+  "plugins": {
+    "updater": {
+      "pubkey": "SIN-CLAVE-PUBLICA-TODAVIA (el instalador real se compila con tauri.updater.conf.json; ver docs/app-releases/README.md)",
+      "endpoints": [
+        "https://api.tukifac.com/api/public/app-releases/tauri/tukifac/{{target}}/{{arch}}/{{current_version}}"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  },
+  "mainBinaryName": "tukifac-tenant-2.5.0"
 }

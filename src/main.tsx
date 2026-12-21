@@ -9,6 +9,7 @@ import { BranchCheckoutSeriesProvider } from './contexts/BranchCheckoutSeriesCon
 import { FeatureProvider } from './contexts/FeatureContext'
 import { ModulesProvider } from './contexts/ModulesContext'
 import { ThemeProvider } from './contexts/ThemeContext'
+import { UpdateNotice } from '@/lib/updates/UpdateNotice'
 import { NativeShellProvider } from '@/providers/NativeShellProvider'
 import { TenantBindingProvider } from '@/contexts/TenantBindingContext'
 import './index.css'
@@ -26,6 +27,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
               <ThemeProvider>
                 <App />
                 <AppToaster />
+                <UpdateNotice />
               </ThemeProvider>
             </BranchCheckoutSeriesProvider>
           </BranchProvider>

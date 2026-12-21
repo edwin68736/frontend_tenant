@@ -431,6 +431,9 @@ mod commands {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        // Actualizaciones desde la central (ver src/lib/updates). El updater solo instala con firma válida.
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![
             commands::list_printers,
             commands::printers_test_print,
