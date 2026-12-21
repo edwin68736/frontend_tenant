@@ -5,7 +5,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "REEMPLAZAR_CON_LA_CLAVE_PUBLICA"
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEZDNjk0ODVBNDk3OENEREMKUldUY3pYaEpXa2hwL0Z5SDh4S1FqUHQzRDJiZUJNemdiemZtYWlpM0hHd0lEL0t4M2xnV1Z3ckQK"
     }
   }
 }
