@@ -114,7 +114,7 @@ function ContactProfileContent() {
   const activeTab = visibleTabs.some((t) => t.key === tab) ? tab : visibleTabs[0].key
 
   return (
-    <div className="max-w-6xl mx-auto space-y-4">
+    <div className="w-full space-y-4">
       <Link to="/contacts" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800">
         <ArrowLeft size={14} /> Clientes
       </Link>
