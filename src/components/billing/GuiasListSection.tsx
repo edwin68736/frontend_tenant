@@ -12,6 +12,9 @@ import { SunatResponseDetail } from '@/components/billing/SunatResponseDetail'
 import { Modal } from '@/components/ui/Modal'
 import { DocumentViewerModal } from '@/components/ui/DocumentViewerModal'
 import { createLocalReceiptPdfObjectUrl, downloadLocalReceiptPdf } from '@/utils/localReceiptPdf'
+import { PrintDocButton } from '@/components/print/PrintDocButton'
+import { salesService } from '@/services/sales.service'
+import { enrichPrintDataWithSaleUnitNames } from '@/utils/saleUnitNames'
 import { formatDisplayDatePeru } from '@/utils/datesPeru'
 import {
   BILLING_STATUS_FILTER_OPTIONS,
@@ -24,6 +27,23 @@ import {
 } from '@/constants/billingStatus'
 
 const PER_PAGE_OPTIONS = [10, 25, 50, 100] as const
+
+type GuiaPdfFormat = 'a4' | 'ticket'
+const PDF_FORMAT_STORAGE_KEY = 'tukifac_guia_pdf_format'
+
+function readStoredPdfFormat(): GuiaPdfFormat {
+  try {
+    return localStorage.getItem(PDF_FORMAT_STORAGE_KEY) === 'ticket' ? 'ticket' : 'a4'
+  } catch {
+    return 'a4'
+  }
+}
+
+/** print_data de la guía (mismo GET /sales/:id que usa el PDF) para imprimirla en la ticketera. */
+async function loadGuiaPrintData(saleId: number) {
+  const d = await salesService.get(saleId)
+  return d.print_data ? enrichPrintDataWithSaleUnitNames(d.print_data) : null
+}
 
 function despatchBillingStatus(d: SunatDespatch): string {
   return normalizeBillingStatus(d.billing_status || d.status)
@@ -63,6 +83,7 @@ export function GuiasListSection({
   const [documentViewerOpen, setDocumentViewerOpen] = useState(false)
   const [documentViewerUrl, setDocumentViewerUrl] = useState<string | null>(null)
   const [documentViewerName, setDocumentViewerName] = useState<string | null>(null)
+  const [pdfFormat, setPdfFormat] = useState<GuiaPdfFormat>(readStoredPdfFormat)
   const [viewingPdfSaleId, setViewingPdfSaleId] = useState<number | null>(null)
   const [downloadingPdfSaleId, setDownloadingPdfSaleId] = useState<number | null>(null)
   const [downloadingDoc, setDownloadingDoc] = useState<{ saleId: number; type: 'xml' | 'xml-generated' | 'cdr' } | null>(null)
@@ -79,6 +100,15 @@ export function GuiasListSection({
   const lastPage = Math.max(1, Math.ceil(total / perPage))
   const currentPage = Math.min(page, lastPage)
   const rows = filtered.slice((currentPage - 1) * perPage, currentPage * perPage)
+
+  const changePdfFormat = (f: GuiaPdfFormat) => {
+    setPdfFormat(f)
+    try {
+      localStorage.setItem(PDF_FORMAT_STORAGE_KEY, f)
+    } catch {
+      /* ignore */
+    }
+  }
 
   const closeDocumentViewer = () => {
     setDocumentViewerOpen(false)
@@ -98,7 +128,7 @@ export function GuiasListSection({
     setDocumentViewerOpen(true)
     setDocumentViewerUrl(null)
     try {
-      const { url, fileName } = await createLocalReceiptPdfObjectUrl(saleId, 'a4')
+      const { url, fileName } = await createLocalReceiptPdfObjectUrl(saleId, pdfFormat)
       documentViewerUrlRef.current = url
       setDocumentViewerUrl(url)
       setDocumentViewerName(fileName)
@@ -153,6 +183,22 @@ export function GuiasListSection({
         </div>
         <input type="date" className="border border-gray-200 rounded-xl px-3 py-2 text-sm" value={dateFrom} onChange={(e) => { setDateFrom(e.target.value); setPage(1) }} aria-label="Desde" />
         <input type="date" className="border border-gray-200 rounded-xl px-3 py-2 text-sm" value={dateTo} onChange={(e) => { setDateTo(e.target.value); setPage(1) }} aria-label="Hasta" />
+        <div className="flex items-center gap-2" role="group" aria-label="Formato del PDF">
+          <span className="text-sm text-gray-600 whitespace-nowrap">Formato PDF</span>
+          <div className="inline-flex rounded-xl border border-gray-200 overflow-hidden text-sm">
+            {(['a4', 'ticket'] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => changePdfFormat(f)}
+                aria-pressed={pdfFormat === f}
+                className={`px-3 py-2 ${pdfFormat === f ? 'bg-red-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
+              >
+                {f === 'a4' ? 'A4' : 'Ticket'}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="flex items-center gap-2 ml-auto">
           <span className="text-sm text-gray-600 whitespace-nowrap">Mostrar</span>
           <select className="border border-gray-200 rounded-xl px-3 py-2 text-sm" value={perPage} onChange={(e) => { setPerPage(Number(e.target.value)); setPage(1) }}>
@@ -231,7 +277,7 @@ export function GuiasListSection({
                           disabled={downloadingPdfSaleId === saleId}
                           onClick={() => {
                             setDownloadingPdfSaleId(saleId!)
-                            downloadLocalReceiptPdf(saleId!, 'a4')
+                            downloadLocalReceiptPdf(saleId!, pdfFormat)
                               .catch(e => toast.error(e?.message ?? 'Error al descargar'))
                               .finally(() => setDownloadingPdfSaleId(null))
                           }}
@@ -240,6 +286,12 @@ export function GuiasListSection({
                         >
                           {downloadingPdfSaleId === saleId ? <RefreshCw size={14} className="animate-spin" /> : <Download size={14} />}
                         </button>
+                        <PrintDocButton
+                          loadPrintData={() => loadGuiaPrintData(saleId!)}
+                          webFormat={pdfFormat}
+                          title="Imprimir guía"
+                          className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg disabled:opacity-40"
+                        />
                       </div>
                     ) : (
                       <span className="text-gray-300 text-xs">—</span>
@@ -429,8 +481,14 @@ export function GuiasListSection({
                   onClick={() => void openPdfViewer(detailDespatch.sale_id!)}
                   className="text-xs px-3 py-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100"
                 >
-                  Ver PDF
+                  Ver PDF ({pdfFormat === 'a4' ? 'A4' : 'Ticket'})
                 </button>
+                <PrintDocButton
+                  loadPrintData={() => loadGuiaPrintData(detailDespatch.sale_id!)}
+                  webFormat={pdfFormat}
+                  title="Imprimir guía"
+                  className="text-xs p-2 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 disabled:opacity-40"
+                />
                 {canShowXmlSent(despatchBillingStatus(detailDespatch)) && (
                   <button
                     type="button"

@@ -1,7 +1,7 @@
 ﻿import type { PrintData } from '@/types/printData'
 import { getCompanyLogoForPrint } from '@/lib/companyConfig/store'
 import { getPrintClientAddress, getPrintIssuerAddress } from '@/utils/printIssuer'
-import { isElectronicSunatCode } from '@/constants/sunat'
+import { getTipoDocIdentidadShortLabel, isElectronicSunatCode, isGuiaSunatCode } from '@/constants/sunat'
 import { isTauriDesktop } from '@/lib/platform/detect'
 import {
   buildEscPosCenteredTextRaster,
@@ -22,6 +22,7 @@ import {
 import {
   receiptItemDisplayDescription,
   receiptItemDisplayTotal,
+  receiptItemDisplayUnit,
   receiptItemDisplayUnitPrice,
 } from '@/utils/receiptBonificacion'
 import { trimCompanyAdditionalNotes, wrapCompanyAdditionalNotes } from '@/utils/receiptCompanyNotes'
@@ -567,6 +568,69 @@ async function pushCompanyHeaderEscPos(
   if (metaLines.length) escposPushLines(out, metaLines, 'center')
 }
 
+/** Líneas de texto de una guía de remisión para la ticketera (sin precios ni cliente): destinatario,
+ *  envío, transporte y bienes a transportar. Mismos datos que el A4 y el ticket PDF (`print_data.despatch`). */
+function despatchEscPosLines(printData: PrintData, cols: number): string[] {
+  const d = printData.despatch
+  if (!d) return []
+  const lines: string[] = []
+  const field = (label: string, value?: string | number | null) => {
+    const v = normalizeTextForTicketPrint(String(value ?? '').trim())
+    if (v) wrapText(`${label}: ${v}`, cols).forEach((x) => lines.push(x))
+  }
+  const section = (title: string) => {
+    lines.push('-'.repeat(cols))
+    lines.push(title)
+    lines.push('-'.repeat(cols))
+  }
+  field('Fecha Emision', printData.issue_date)
+  field('Hora Emision', printData.issue_time)
+  section('DESTINATARIO')
+  field('Razon Social', d.destinatario.name || '-')
+  field(getTipoDocIdentidadShortLabel(d.destinatario.doc_type || '6'), d.destinatario.doc_number || '-')
+  field('Direccion', d.destinatario.address)
+  if (d.related_doc_number) {
+    section('DOCUMENTO RELACIONADO')
+    field(d.related_doc_label || 'Documento', d.related_doc_number)
+  }
+  section('ENVIO')
+  field('Inicio de traslado', d.fecha_traslado)
+  field('Motivo de traslado', d.motivo_traslado)
+  field('Modalidad', d.modalidad)
+  if (d.peso_total) field('Peso bruto total', `${d.peso_total.toFixed(2)} ${d.und_peso || 'KGM'}`)
+  if (d.num_bultos) field('N de bultos', d.num_bultos)
+  field('P. Partida', [d.partida.ubigueo, d.partida.address].filter(Boolean).join(' - '))
+  field('P. Llegada', [d.llegada.ubigueo, d.llegada.address].filter(Boolean).join(' - '))
+  if (d.vehiculo?.placa || d.choferes?.length || d.transportista) {
+    section('TRANSPORTE')
+    field('Vehiculo', d.vehiculo?.placa)
+    for (const ch of d.choferes ?? []) {
+      field(
+        'Conductor',
+        [ch.name, ch.doc_number ? `DNI ${ch.doc_number}` : '', ch.licencia ? `Lic. ${ch.licencia}` : '']
+          .filter(Boolean)
+          .join(' - '),
+      )
+    }
+    if (d.transportista) {
+      field(
+        'Transportista',
+        [d.transportista.name, d.transportista.doc_number ? `RUC ${d.transportista.doc_number}` : '']
+          .filter(Boolean)
+          .join(' - '),
+      )
+    }
+  }
+  section('BIENES A TRANSPORTAR')
+  for (const it of printData.items ?? []) {
+    const qty = String(it.quantity ?? 0).replace(/\.0+$/, '')
+    const unit = (receiptItemDisplayUnit(it) || 'NIU').trim()
+    const desc = normalizeTextForTicketPrint([it.code ? `[${it.code}]` : '', it.description || '-'].filter(Boolean).join(' '))
+    wrapText(`${qty} ${unit}  ${desc}`, cols).forEach((x) => lines.push(x))
+  }
+  return lines
+}
+
 export async function buildSaleDocumentEscPos(
   printData: PrintData,
   paperWidthMm: PrinterPaperWidth,
@@ -576,6 +640,7 @@ export async function buildSaleDocumentEscPos(
   const narrow = paperWidthMm === 58
   const currency = String(printData.currency ?? 'PEN').toUpperCase()
   const money = (n: number) => moneyEsc(currency, n)
+  const isDespatch = isGuiaSunatCode(printData.sunat_code) && Boolean(printData.despatch)
   const showQr = isElectronicSunatCode(printData.sunat_code) && Boolean(printData.qr_data)
   const nvLayout = getNotaVentaPrintLayout(printData.sunat_code)
   const showPaymentCondition = !nvLayout || nvLayout.showPaymentCondition
@@ -593,72 +658,77 @@ export async function buildSaleDocumentEscPos(
   )
   docHeaderLines.push(printData.number)
 
-  const detailLines: string[] = []
-  detailLines.push(`Fecha Emision: ${printData.issue_date}`)
-  if (printData.issue_time) detailLines.push(`Hora Emision: ${printData.issue_time}`)
-  const showClient = !nvLayout || nvLayout.showClientData
-  if (showClient && printData.client) {
-    wrapText(`Cliente: ${printData.client.business_name}`, cols).forEach((x) => detailLines.push(x))
-    detailLines.push(`Doc: ${printData.client.doc_number}`)
-    if (getPrintClientAddress(printData.client)) wrapText(`Dir: ${getPrintClientAddress(printData.client)}`, cols).forEach((x) => detailLines.push(x))
-  }
-  if (printData.fiscal?.purchase_order_number) {
-    detailLines.push(`O/C: ${printData.fiscal.purchase_order_number}`)
-  }
-  if (printData.fiscal?.guias?.length) {
-    for (const g of printData.fiscal.guias) {
-      const label = g.kind === 'guia_transportista' ? 'Guia transp.' : 'Guia rem.'
-      detailLines.push(`${label}: ${g.number}`)
+  let detailLines: string[] = []
+  if (isDespatch) {
+    detailLines = despatchEscPosLines(printData, cols)
+  } else {
+    detailLines.push(`Fecha Emision: ${printData.issue_date}`)
+    if (printData.issue_time) detailLines.push(`Hora Emision: ${printData.issue_time}`)
+    const showClient = !nvLayout || nvLayout.showClientData
+    if (showClient && printData.client) {
+      wrapText(`Cliente: ${printData.client.business_name}`, cols).forEach((x) => detailLines.push(x))
+      detailLines.push(`Doc: ${printData.client.doc_number}`)
+      if (getPrintClientAddress(printData.client)) wrapText(`Dir: ${getPrintClientAddress(printData.client)}`, cols).forEach((x) => detailLines.push(x))
     }
-  }
-  if (printData.fiscal?.fiscal_observations) {
-    wrapText(`Obs.: ${printData.fiscal.fiscal_observations}`, cols).forEach((x) => detailLines.push(x))
-  }
-  if (printData.fiscal?.prepayment_deductions?.length) {
-    for (const p of printData.fiscal.prepayment_deductions) {
-      wrapText(prepaymentDeductionDescription(p.related_doc_type, p.document_number), cols).forEach((x) =>
-        detailLines.push(x),
-      )
+    if (printData.fiscal?.purchase_order_number) {
+      detailLines.push(`O/C: ${printData.fiscal.purchase_order_number}`)
     }
-  }
-  detailLines.push('-'.repeat(cols))
-  detailLines.push(itemDetailHeaderRow(cols, narrow))
-  detailLines.push('-'.repeat(cols))
-
-  if (printData.fiscal?.has_prepayment_emit) {
-    wrapText('*** PAGO ANTICIPADO ***', cols).forEach((x) => detailLines.push(x))
+    if (printData.fiscal?.guias?.length) {
+      for (const g of printData.fiscal.guias) {
+        const label = g.kind === 'guia_transportista' ? 'Guia transp.' : 'Guia rem.'
+        detailLines.push(`${label}: ${g.number}`)
+      }
+    }
+    if (printData.fiscal?.fiscal_observations) {
+      wrapText(`Obs.: ${printData.fiscal.fiscal_observations}`, cols).forEach((x) => detailLines.push(x))
+    }
+    if (printData.fiscal?.prepayment_deductions?.length) {
+      for (const p of printData.fiscal.prepayment_deductions) {
+        wrapText(prepaymentDeductionDescription(p.related_doc_type, p.document_number), cols).forEach((x) =>
+          detailLines.push(x),
+        )
+      }
+    }
     detailLines.push('-'.repeat(cols))
-  }
+    detailLines.push(itemDetailHeaderRow(cols, narrow))
+    detailLines.push('-'.repeat(cols))
 
-  for (const it of printData.items ?? []) {
-    const qty = String(it.quantity ?? 0).replace(/\.0+$/, '')
-    let desc = receiptItemDisplayDescription(it)
     if (printData.fiscal?.has_prepayment_emit) {
-      desc = `${desc} *** Pago Anticipado ***`
+      wrapText('*** PAGO ANTICIPADO ***', cols).forEach((x) => detailLines.push(x))
+      detailLines.push('-'.repeat(cols))
     }
-    itemDetailRows(
-      cols,
-      qty,
-      receiptItemDisplayDescription(it),
-      receiptItemDisplayUnitPrice(it, money),
-      receiptItemDisplayTotal(it, money),
-      narrow,
-    ).forEach((r) => detailLines.push(r))
-  }
 
-  for (const p of printData.fiscal?.prepayment_deductions ?? []) {
-    itemDetailRows(
-      cols,
-      '1',
-      prepaymentDeductionDescription(p.related_doc_type, p.document_number),
-      money(-Math.abs(p.total)),
-      money(-Math.abs(p.total)),
-      narrow,
-    ).forEach((r) => detailLines.push(r))
+    for (const it of printData.items ?? []) {
+      const qty = String(it.quantity ?? 0).replace(/\.0+$/, '')
+      let desc = receiptItemDisplayDescription(it)
+      if (printData.fiscal?.has_prepayment_emit) {
+        desc = `${desc} *** Pago Anticipado ***`
+      }
+      itemDetailRows(
+        cols,
+        qty,
+        receiptItemDisplayDescription(it),
+        receiptItemDisplayUnitPrice(it, money),
+        receiptItemDisplayTotal(it, money),
+        narrow,
+      ).forEach((r) => detailLines.push(r))
+    }
+
+    for (const p of printData.fiscal?.prepayment_deductions ?? []) {
+      itemDetailRows(
+        cols,
+        '1',
+        prepaymentDeductionDescription(p.related_doc_type, p.document_number),
+        money(-Math.abs(p.total)),
+        money(-Math.abs(p.total)),
+        narrow,
+      ).forEach((r) => detailLines.push(r))
+    }
+
   }
 
   const totalLines: string[] = []
-  for (const row of buildReceiptTotalLines(printData)) {
+  for (const row of isDespatch ? [] : buildReceiptTotalLines(printData)) {
     totalLines.push(
       amountLine(
         row.label.replace(/:$/, ''),
@@ -671,20 +741,20 @@ export async function buildSaleDocumentEscPos(
   }
 
   const legendLines: string[] = []
-  if (printData.legend_text) {
+  if (!isDespatch && printData.legend_text) {
     wrapText(`Son: ${printData.legend_text}`, cols).forEach((x) => legendLines.push(x))
   }
   // Notas/observaciones de la venta: el PDF A4 y el PDF ticket ya las imprimen; la impresión directa
   // ESC/POS no. Si coinciden con las observaciones fiscales (ya impresas arriba) no se repiten.
   const docNotes = normalizeTextForTicketPrint((printData.notes ?? '').trim())
-  if (docNotes && docNotes !== (printData.fiscal?.fiscal_observations ?? '').trim()) {
+  if (!isDespatch && docNotes && docNotes !== (printData.fiscal?.fiscal_observations ?? '').trim()) {
     if (legendLines.length) legendLines.push('')
     legendLines.push('Observaciones:')
     wrapText(docNotes, cols).forEach((x) => legendLines.push(x))
   }
 
   const tailLines: string[] = []
-  if (printData.seller_name) {
+  if (!isDespatch && printData.seller_name) {
     tailLines.push(`Vendedor: ${printData.seller_name}`)
   }
 
@@ -726,6 +796,7 @@ export async function buildSaleDocumentEscPos(
     escposPushLines(out, legendLines, 'left')
   }
   const hasPayBlock =
+    !isDespatch &&
     showPaymentCondition &&
     (showQr ||
       Boolean(printData.payment_condition) ||
@@ -777,14 +848,31 @@ export async function buildSaleDocumentEscPos(
     }
   }
 
+  // Guía de remisión: QR SUNAT (obligatorio en la GRE), hash y leyenda; sin cuentas, billetera ni términos de venta.
+  if (isDespatch) {
+    out.push(...Array.from(textBytes('\n')))
+    if (printData.qr_data) {
+      out.push(...escposAlign('center'))
+      out.push(...escposQr(printData.qr_data, { moduleSize: paperWidthMm === 58 ? 7 : 9, ecc: 'M' }))
+    }
+    if (printData.sunat_hash) escposPushLines(out, wrapText(`Hash: ${printData.sunat_hash}`, cols), 'center')
+    escposPushLines(out, wrapText('Representacion impresa de la guia de remision electronica', cols), 'center')
+    const site = printData.company?.website?.trim()
+    if (site) {
+      const base = site.startsWith('http') ? site.replace(/\/+$/, '') : `https://${site.replace(/\/+$/, '')}`
+      escposPushLines(out, wrapText(`Consulte en ${base}/buscar`, cols), 'center')
+    }
+  }
+
   // Las cuentas bancarias no dependen de este ajuste: se eligen en Empresa → Comprobantes.
-  const bankLines = bankAccountTextLines(printData)
+  const bankLines = isDespatch ? [] : bankAccountTextLines(printData)
   if (bankLines.length > 0) {
     out.push(...Array.from(textBytes('\n')))
     escposPushLines(out, ['-'.repeat(cols), ...bankLines], 'left')
   }
 
-  if (paymentWalletVisible(printData, 'ticket')) {
+  if (!isDespatch && paymentWalletVisible(printData, 'ticket')) {
+
     const w = printData.payment_wallet!
     const label = walletProviderLabel(w.provider)
     out.push(...Array.from(textBytes('\n')))
@@ -803,7 +891,7 @@ export async function buildSaleDocumentEscPos(
   }
 
   // Términos y condiciones: solo si el tenant activó «Imprimir también en el ticket» y la venta los lleva.
-  const termsText = ticketTermsText(printData)
+  const termsText = isDespatch ? '' : ticketTermsText(printData)
   if (termsText) {
     out.push(...Array.from(textBytes('\n')))
     escposPushLines(
@@ -869,7 +957,8 @@ export async function printDocumentAuto(printData: PrintData): Promise<string> {
   // instante (SALE_SOUND_LEAD_MS) para que el golpe principal suene antes de que la ticketera
   // arranque y se tapen entre sí, sin retrasar el ticket lo que dura todo el audio (2,2 s). Una falla
   // de audio nunca afecta la impresión: ver playSaleReceiptSound.
-  const soundDone = playSaleReceiptSound()
+  // Una guía es un documento de traslado, no una venta: sin sonido de caja.
+  const soundDone = isGuiaSunatCode(printData.sunat_code) ? Promise.resolve() : playSaleReceiptSound()
   const data = await buildSaleDocumentEscPos(printData, cfg.paperWidthMm, {
     openDrawer: Boolean(cfg.openDrawerOnPrint),
   })

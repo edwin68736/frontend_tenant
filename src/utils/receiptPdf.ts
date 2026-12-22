@@ -6,7 +6,8 @@ import type { PrintData } from '@/types/printData'
 import { TUKIFAC_APP_NAME } from '@/lib/appVersion'
 import { downloadBlob } from '@/utils/downloadBlob'
 import { paymentWalletVisible, renderPaymentWalletBlock } from '@/utils/receiptPaymentWallet'
-import { isElectronicSunatCode } from '@/constants/sunat'
+import { isElectronicSunatCode, isGuiaSunatCode } from '@/constants/sunat'
+import { renderTicketDespatch } from '@/utils/receiptTicketDespatch'
 import {
   prepaymentDeductionDescription,
   receiptDocTypeTitle,
@@ -350,6 +351,33 @@ export async function generateReceiptPdf(
       }
     }
 
+    /** Recorta la hoja al contenido real y devuelve el PDF (compartido por comprobantes y guías). */
+    const finishTicket = (): jsPDF => {
+      // TICKET_PAGE_HEIGHT (520mm) es un alto de "hoja de rollo" holgado a propósito, para que
+      // ítems con descripción larga nunca se corten mientras se dibuja el contenido — pero un
+      // ticket normal usa mucho menos que eso, y sin recortar quedaba un espacio en blanco enorme
+      // debajo del contenido real.
+      //
+      // jsPDF convierte cada coordenada Y a espacio PDF (origen abajo-izquierda) EN EL MOMENTO de
+      // dibujar, usando la altura de página vigente en ese instante — no al exportar. Por eso NO
+      // se puede recortar moviendo el borde superior (pageSize.height/setHeight) después de
+      // dibujar: eso desplaza la ventana visible hacia abajo mientras el contenido ya quedó fijo
+      // arriba, cerca del borde original de 520mm — resultado: página en blanco (bug de un intento
+      // anterior de este mismo fix). El recorte tiene que mover el borde INFERIOR hacia arriba,
+      // dejando el borde superior intacto: ahí es donde está el espacio sobrante, porque el
+      // contenido se dibuja de arriba hacia abajo empezando en y=margin.
+      const finalHeight = Math.max(y + margin, margin * 4)
+      // La marca se dibuja ANTES de recortar la hoja: jsPDF convierte Y con la altura vigente al dibujar,
+      // y tras recortar el mediaBox la marca caía fuera del área visible (por eso no se veía en el ticket).
+      if (options?.preview) {
+        applyPreviewWatermark(doc, pageW, finalHeight)
+      }
+      const mediaBox = doc.getPageInfo(1).pageContext.mediaBox
+      mediaBox.bottomLeftY = mediaBox.topRightY - finalHeight * doc.internal.scaleFactor
+
+      return doc
+    }
+
     // Logo (alta resolución para impresión)
     addSpace(3)
     const showLogo = !nvLayout || nvLayout.showLogo
@@ -425,6 +453,17 @@ export async function generateReceiptPdf(
       doc.text(formatDocNumber(data), pageW / 2, y, { align: 'center' })
       y += ticketLineH + 2
       addSpace(2)
+    }
+
+    // Guía de remisión (09/31): documento de traslado, con su propio cuerpo (sin cliente/moneda/precios/totales).
+    if (isGuiaSunatCode(data.sunat_code) && data.despatch) {
+      y = await renderTicketDespatch(
+        { doc, y, pageW, margin, innerW, lineH: ticketLineH, bodyPt: FONT_SIZE_TICKET_BODY, smallPt: FONT_SIZE_SM },
+        data,
+      )
+      addSpace(2)
+      addTicketLineCenter(`${TUKIFAC_APP_NAME} - Sistema POS`, FONT_SIZE_SM)
+      return finishTicket()
     }
 
     // Datos cabecera
@@ -651,29 +690,7 @@ export async function generateReceiptPdf(
     addSpace(2)
     addTicketLineCenter(`${TUKIFAC_APP_NAME} - Sistema POS`, FONT_SIZE_SM)
 
-    // TICKET_PAGE_HEIGHT (520mm) es un alto de "hoja de rollo" holgado a propósito, para que
-    // ítems con descripción larga nunca se corten mientras se dibuja el contenido — pero un
-    // ticket normal usa mucho menos que eso, y sin recortar quedaba un espacio en blanco enorme
-    // debajo del contenido real.
-    //
-    // jsPDF convierte cada coordenada Y a espacio PDF (origen abajo-izquierda) EN EL MOMENTO de
-    // dibujar, usando la altura de página vigente en ese instante — no al exportar. Por eso NO
-    // se puede recortar moviendo el borde superior (pageSize.height/setHeight) después de
-    // dibujar: eso desplaza la ventana visible hacia abajo mientras el contenido ya quedó fijo
-    // arriba, cerca del borde original de 520mm — resultado: página en blanco (bug de un intento
-    // anterior de este mismo fix). El recorte tiene que mover el borde INFERIOR hacia arriba,
-    // dejando el borde superior intacto: ahí es donde está el espacio sobrante, porque el
-    // contenido se dibuja de arriba hacia abajo empezando en y=margin.
-    const finalHeight = Math.max(y + margin, margin * 4)
-    // La marca se dibuja ANTES de recortar la hoja: jsPDF convierte Y con la altura vigente al dibujar,
-    // y tras recortar el mediaBox la marca caía fuera del área visible (por eso no se veía en el ticket).
-    if (options?.preview) {
-      applyPreviewWatermark(doc, pageW, finalHeight)
-    }
-    const mediaBox = doc.getPageInfo(1).pageContext.mediaBox
-    mediaBox.bottomLeftY = mediaBox.topRightY - finalHeight * doc.internal.scaleFactor
-
-    return doc
+    return finishTicket()
   }
 
   // === FORMATO A4 ===
