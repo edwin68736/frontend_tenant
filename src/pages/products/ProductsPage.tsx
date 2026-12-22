@@ -770,7 +770,7 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
     if (!payload.is_restaurant) payload.preparation_area = ''
     else if (payload.preparation_area) payload.preparation_area = payload.preparation_area.trim().toLowerCase()
     if (pageMode === 'product') {
-      payload.manage_stock = Boolean(form.manage_stock)
+      payload.manage_stock = Boolean(form.manage_stock || form.manage_series)
       if (!payload.manage_stock) {
         payload.min_stock = 0
         delete payload.initial_stock
@@ -2120,12 +2120,13 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
         {pageMode === 'product' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-gray-100 bg-gray-50/60 p-3 sm:p-4">
             <label className="flex items-center gap-2.5 cursor-pointer touch-manipulation min-h-[2.75rem] sm:min-h-0">
-              <input type="checkbox" checked={form.manage_stock} onChange={(e) => {
+              <input type="checkbox" checked={form.manage_stock} disabled={Boolean(form.manage_series)} onChange={(e) => {
                 const on = e.target.checked
                 setF('manage_stock', on)
                 if (!on) setForm((f) => ({ ...f, manage_stock: false, initial_stock: undefined }))
-              }} className="rounded w-4 h-4 shrink-0" />
+              }} className="rounded w-4 h-4 shrink-0 disabled:opacity-60" />
               <span className="text-sm text-gray-700">Control stock</span>
+              {form.manage_series && <span className="text-xs text-gray-500">(obligatorio: el producto maneja series)</span>}
             </label>
             {weightUnitShort(form.unit) && (
               <p className="text-xs text-gray-500 sm:col-span-2">
@@ -2268,7 +2269,11 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
                 <textarea className={`${PRODUCT_FORM_INPUT} resize-none min-h-[5rem]`} rows={2} value={form.description ?? ''} onChange={e => setF('description', e.target.value)} placeholder="Opcional" />
               </div>
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={form.manage_series ?? false} onChange={e => setF('manage_series', e.target.checked)} className="rounded" />
+                <input type="checkbox" checked={form.manage_series ?? false} onChange={e => {
+                  // Las series se guardan en el inventario: sin control de stock la compra las pierde.
+                  const on = e.target.checked
+                  setForm(f => ({ ...f, manage_series: on, manage_stock: on ? true : f.manage_stock }))
+                }} className="rounded" />
                 <span className="text-sm text-gray-700">Maneja series/lotes</span>
               </label>
               {/* Presentaciones y extras ya no se editan aquí: viven solo en su pestaña (antes el
