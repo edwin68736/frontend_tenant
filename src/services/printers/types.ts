@@ -15,6 +15,10 @@ export type PrinterConfig = {
   networkPrinterLabel?: string
   bluetoothName?: string
   bluetoothMac?: string
+  /** Velocidad de envío por Bluetooth (impresoras integradas lentas, p. ej. iMin). Default «auto». */
+  btSpeed?: 'auto' | 'normal' | 'slow' | 'veryslow'
+  /** Corte al final del ticket por Bluetooth. Default «standard». */
+  btCutMode?: 'standard' | 'full' | 'none'
   /** Abre el cajón de dinero (vía la impresora) al imprimir boleta/factura/nota de venta. */
   openDrawerOnPrint?: boolean
 }

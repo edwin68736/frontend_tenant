@@ -11,7 +11,7 @@ export type TukichefPrinterPlugin = {
   connectPrinter(options: { address: string }): Promise<{ connected: boolean; name?: string }>
   disconnectPrinter(): Promise<void>
   getConnectionStatus(): Promise<PrinterConnectionStatus>
-  printTicket(options: { dataBase64: string }): Promise<{ ok: boolean }>
+  printTicket(options: { dataBase64: string; bytesPerSecond?: number; beforeCutDelayMs?: number }): Promise<{ ok: boolean }>
   printTcp(options: { host: string; port: number; dataBase64: string }): Promise<{ ok: boolean }>
 }
 

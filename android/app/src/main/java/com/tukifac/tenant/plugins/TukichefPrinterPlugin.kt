@@ -335,7 +335,10 @@ class TukichefPrinterPlugin : Plugin() {
         executor.execute {
             try {
                 val bytes = Base64.decode(dataBase64, Base64.DEFAULT)
-                writeBluetooth(bytes)
+                // Ritmo y espera antes del corte: los manda la app según la impresora (las integradas, p. ej. iMin, son lentas).
+                val bps = (call.getInt("bytesPerSecond") ?: BT_BYTES_PER_SECOND.toInt()).coerceIn(500, 40000).toLong()
+                val cutDelay = (call.getInt("beforeCutDelayMs") ?: BT_BEFORE_CUT_DELAY_MS.toInt()).coerceIn(0, 10000).toLong()
+                writeBluetooth(bytes, bps, cutDelay)
                 val ret = JSObject()
                 ret.put("ok", true)
                 call.resolve(ret)
@@ -376,7 +379,7 @@ class TukichefPrinterPlugin : Plugin() {
         }
     }
 
-    private fun writeBluetooth(bytes: ByteArray) {
+    private fun writeBluetooth(bytes: ByteArray, bytesPerSecond: Long = BT_BYTES_PER_SECOND, beforeCutDelayMs: Long = BT_BEFORE_CUT_DELAY_MS) {
         val socket = bluetoothSocket
             ?: throw Exception("Impresora Bluetooth no conectada")
         if (!socket.isConnected) {
@@ -396,13 +399,13 @@ class TukichefPrinterPlugin : Plugin() {
             out.flush()
             offset = end
             // Ritmo constante: lo enviado hasta ahora nunca supera lo que la impresora puede consumir.
-            val dueMs = offset * 1000L / BT_BYTES_PER_SECOND
+            val dueMs = offset * 1000L / bytesPerSecond
             val elapsedMs = (System.nanoTime() - startNs) / 1_000_000L
             if (dueMs > elapsedMs) Thread.sleep(dueMs - elapsedMs)
         }
         if (cut.isNotEmpty()) {
             // El corte espera a que el motor termine de imprimir lo último (la impresora va por detrás del envío).
-            Thread.sleep(BT_BEFORE_CUT_DELAY_MS)
+            Thread.sleep(beforeCutDelayMs)
             out.write(cut)
             out.flush()
         }
