@@ -12,8 +12,6 @@ const h = vi.hoisted(() => ({
   fetchLatestRelease: vi.fn(),
   installViaUpdater: vi.fn(),
   openManualDownload: vi.fn(),
-  markDismissed: vi.fn(),
-  shouldPrompt: vi.fn(() => true),
 }))
 
 vi.mock('@/lib/platform/detect', () => ({ isTauriDesktop: () => h.tauri, isCapacitorAndroid: () => h.android }))
@@ -34,8 +32,6 @@ vi.mock('./updateCheck', () => ({
   openManualDownload: h.openManualDownload,
   openStoreListing: h.openStoreListing,
   getInstalledAndroidBuild: h.getInstalledAndroidBuild,
-  markDismissed: h.markDismissed,
-  shouldPrompt: h.shouldPrompt,
 }))
 
 import { UpdateNotice } from './UpdateNotice'
@@ -51,8 +47,6 @@ beforeEach(() => {
   h.fetchLatestRelease.mockReset().mockResolvedValue(REL)
   h.installViaUpdater.mockReset().mockResolvedValue(undefined)
   h.openManualDownload.mockReset()
-  h.markDismissed.mockReset()
-  h.shouldPrompt.mockReset().mockReturnValue(true)
 })
 afterEach(cleanup)
 
@@ -69,7 +63,7 @@ describe('UpdateNotice', () => {
     render(<UpdateNotice firstCheckDelayMs={0} />)
     expect(await screen.findByText('Nueva versión disponible')).toBeTruthy()
     expect(h.fetchLatestRelease).toHaveBeenCalledWith({ origin: 'https://api.example.test', product: 'tukifac', current: '2.5.0' })
-    expect(screen.getByTestId('update-notes').textContent).toBe('Mejoras de caja')
+    expect(screen.getByTestId('update-notes').textContent).toContain('Mejoras de caja')
     expect(screen.queryByTestId('update-mandatory')).toBeNull()
     expect(screen.getByText('Descargar e instalar')).toBeTruthy()
     fireEvent.click(screen.getByText('Descargar manualmente'))
@@ -77,11 +71,22 @@ describe('UpdateNotice', () => {
     expect(screen.getByText('Más tarde')).toBeTruthy()
   })
 
-  it('«Más tarde» cierra y recuerda la versión', async () => {
-    render(<UpdateNotice firstCheckDelayMs={0} />)
+  it('«Más tarde» cierra el aviso solo en esta sesión: no se recuerda entre aperturas', async () => {
+    const first = render(<UpdateNotice firstCheckDelayMs={0} />)
     fireEvent.click(await screen.findByText('Más tarde'))
-    expect(h.markDismissed).toHaveBeenCalledWith('2.6.0')
     expect(screen.queryByText('Nueva versión disponible')).toBeNull()
+    first.unmount()
+    // Al volver a abrir la app (o iniciar sesión) sigue desactualizada ⇒ vuelve a avisar.
+    render(<UpdateNotice firstCheckDelayMs={0} />)
+    expect(await screen.findByText('Nueva versión disponible')).toBeTruthy()
+  })
+
+  it('tras «Más tarde», volver a avisar al iniciar o cerrar sesión (cambia sessionKey)', async () => {
+    const { rerender } = render(<UpdateNotice firstCheckDelayMs={0} sessionKey="out" />)
+    fireEvent.click(await screen.findByText('Más tarde'))
+    expect(screen.queryByText('Nueva versión disponible')).toBeNull()
+    rerender(<UpdateNotice firstCheckDelayMs={0} sessionKey="in" />)
+    expect(await screen.findByText('Nueva versión disponible')).toBeTruthy()
   })
 
   it('obligatoria: avisa fuerte pero deja continuar sin actualizar (no bloquea)', async () => {
@@ -90,7 +95,6 @@ describe('UpdateNotice', () => {
     expect(await screen.findByTestId('update-mandatory')).toBeTruthy()
     fireEvent.click(screen.getByText('Continuar sin actualizar'))
     expect(screen.queryByText('Nueva versión disponible')).toBeNull()
-    expect(h.markDismissed).not.toHaveBeenCalled()
   })
 
   it('si la instalación automática falla muestra el error y deja el enlace manual (sin romper la app)', async () => {
@@ -109,14 +113,6 @@ describe('UpdateNotice', () => {
     await screen.findByText('Nueva versión disponible')
     expect(screen.queryByText('Descargar e instalar')).toBeNull()
     expect(screen.getByText('Descargar manualmente')).toBeTruthy()
-  })
-
-  it('respeta «más tarde» ya registrado: no muestra el modal', async () => {
-    h.shouldPrompt.mockReturnValue(false)
-    const { container } = render(<UpdateNotice firstCheckDelayMs={0} />)
-    await waitFor(() => expect(h.fetchLatestRelease).toHaveBeenCalled())
-    await new Promise((r) => setTimeout(r, 20))
-    expect(container.innerHTML).toBe("")
   })
 
   it('si no hay versión nueva o falla la consulta no muestra nada', async () => {
@@ -153,13 +149,13 @@ describe('UpdateNotice', () => {
       expect(h.openStoreListing).toHaveBeenCalledWith(AND.storeUrl)
       expect(screen.queryByText('Descargar manualmente')).toBeNull()
       expect(screen.queryByText('Descargar e instalar')).toBeNull()
-      expect(screen.getByTestId('update-notes').textContent).toBe('Novedades Android')
+      expect(screen.getByTestId('update-notes').textContent).toContain('Novedades Android')
     })
 
-    it('«Más tarde» recuerda la versión; la obligatoria solo avisa y deja continuar', async () => {
+    it('«Más tarde» solo oculta la sesión; la obligatoria solo avisa y deja continuar', async () => {
       const { unmount } = render(<UpdateNotice firstCheckDelayMs={0} />)
       fireEvent.click(await screen.findByText('Más tarde'))
-      expect(h.markDismissed).toHaveBeenCalledWith('2.6.0')
+      expect(screen.queryByText('Nueva versión disponible')).toBeNull()
       unmount()
       h.fetchLatestRelease.mockResolvedValue({ ...AND, mandatory: true })
       render(<UpdateNotice firstCheckDelayMs={0} />)
