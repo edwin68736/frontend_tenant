@@ -1,4 +1,5 @@
 ﻿import { isCapacitorAndroid, isTauriDesktop } from '@/lib/platform/detect'
+import { splitRasterBands } from './escposBands'
 import { TukichefPrinter } from '@/plugins/tukichef-printer'
 import type { PrinterConfig, PrinterConnectionMode } from './types'
 import { clampPort, DEFAULT_TCP_PORT } from './storage'
@@ -47,7 +48,8 @@ async function printViaCapacitor(cfg: PrinterConfig, data: Uint8Array): Promise<
     if (!status.connected || status.address !== cfg.bluetoothMac.trim()) {
       await TukichefPrinter.connectPrinter({ address: cfg.bluetoothMac.trim() })
     }
-    await TukichefPrinter.printTicket({ dataBase64 })
+    // Búfer chico de las ticketeras Bluetooth: las imágenes (logo/QR) van en franjas, no en un solo comando.
+    await TukichefPrinter.printTicket({ dataBase64: uint8ToBase64(splitRasterBands(data)) })
     return 'Enviado por Bluetooth'
   }
   if (cfg.connection === 'network') {

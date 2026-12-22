@@ -43,9 +43,12 @@ import kotlin.concurrent.thread
 class TukichefPrinterPlugin : Plugin() {
 
     private val sppUuid: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
-    private val BT_CHUNK_SIZE = 512
-    private val BT_CHUNK_DELAY_MS = 20L
-    private val BT_BEFORE_CUT_DELAY_MS = 400L
+    // Las ticketeras Bluetooth integradas suelen recibir por un puerto serie interno (~11 KB/s a 115200 baudios) y
+    // sin control de flujo: enviar más rápido desborda su búfer (se pierde o sale cortado). Se envía a ~8 KB/s.
+    private val BT_CHUNK_SIZE = 256
+    private val BT_BYTES_PER_SECOND = 8000L
+    private val BT_BEFORE_CUT_DELAY_MS = 900L
+    private val BT_AFTER_JOB_DELAY_MS = 400L
     private var bluetoothSocket: BluetoothSocket? = null
     private var connectedName: String? = null
     private var connectedAddress: String? = null
@@ -386,18 +389,25 @@ class TukichefPrinterPlugin : Plugin() {
         val (body, cut) = splitTrailingCut(bytes)
         val out = socket.outputStream
         var offset = 0
+        val startNs = System.nanoTime()
         while (offset < body.size) {
             val end = minOf(offset + BT_CHUNK_SIZE, body.size)
             out.write(body, offset, end - offset)
             out.flush()
             offset = end
-            if (offset < body.size) Thread.sleep(BT_CHUNK_DELAY_MS)
+            // Ritmo constante: lo enviado hasta ahora nunca supera lo que la impresora puede consumir.
+            val dueMs = offset * 1000L / BT_BYTES_PER_SECOND
+            val elapsedMs = (System.nanoTime() - startNs) / 1_000_000L
+            if (dueMs > elapsedMs) Thread.sleep(dueMs - elapsedMs)
         }
         if (cut.isNotEmpty()) {
+            // El corte espera a que el motor termine de imprimir lo último (la impresora va por detrás del envío).
             Thread.sleep(BT_BEFORE_CUT_DELAY_MS)
             out.write(cut)
             out.flush()
         }
+        // Pausa al final para que el siguiente trabajo (otra comanda, la gaveta) no se mezcle con éste.
+        Thread.sleep(BT_AFTER_JOB_DELAY_MS)
     }
 
     /**
