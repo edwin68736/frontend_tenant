@@ -3891,7 +3891,9 @@ onChange={(code) =>
           variant="sale"
           currency={form.currency}
           exchangeRate={parsedExchangeRate}
-          onAdd={(p) => void addProductToItems(p, 'form')}
+          // «Ver lista» es el camino rápido: «Agregar» entra directo al detalle con su precio y cantidad 1
+          // (se pueden agregar varios seguidos). El formulario es para quien quiere fijar cantidad/precio.
+          onAdd={(p) => void addProductToItems(p, 'detail')}
           enforceStock={blockStock}
           visible={showProductPicker}
           onClose={() => setShowProductPicker(false)}
