@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Plus, Pencil, Search, ToggleLeft, ToggleRight, ChevronDown, ChevronRight, Package, Upload, Download, Layers, RefreshCw, FileSpreadsheet, ScanBarcode, Barcode, Tags, Trash2, CheckCircle, Eye, EyeOff, Loader2, Tag, SlidersHorizontal, X, Store } from 'lucide-react'
 import { ProductImportModal } from '@/components/products/ProductImportModal'
+import { InitialSerialsModal } from '@/components/products/InitialSerialsModal'
+import { checkSerials, resizeSerials, MAX_INITIAL_SERIALS } from '@/utils/initialSerials'
 import { ProductPriceUpdateModal } from '@/components/products/ProductPriceUpdateModal'
 import { BulkDeleteProductsPinModal } from '@/components/products/BulkDeleteProductsPinModal'
 import { MoneyAmountInput } from '@/components/pos/MoneyAmountInput'
@@ -124,6 +126,7 @@ function emptyForm(pageMode: ProductCatalogType, units: Unit[] = []): CreateProd
     has_modifiers: false,
     modifier_group_ids: [],
     initial_stock: undefined,
+    initial_serials: undefined,
   }
 }
 
@@ -220,6 +223,7 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
   const [showMoreOptions, setShowMoreOptions] = useState(false)
   const [editing, setEditing] = useState<Product | null>(null)
   const [form, setForm] = useState<CreateProductInput>(() => emptyForm(pageMode, units))
+  const [serialsModalOpen, setSerialsModalOpen] = useState(false)
   /** "Disponible en": false = todas las sucursales; true = solo las de form.branch_ids. */
   const [branchRestrict, setBranchRestrict] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -824,6 +828,23 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
       delete payload.initial_stock
     } else if (!payload.manage_stock || !(payload.initial_stock != null && payload.initial_stock > 0)) {
       delete payload.initial_stock
+    }
+    // Producto con series y stock inicial: una serie por unidad (se ingresan en su propio modal).
+    delete payload.initial_serials
+    if (!editing && payload.manage_series && payload.initial_stock != null && payload.initial_stock > 0) {
+      const qty = payload.initial_stock
+      if (qty > MAX_INITIAL_SERIALS) {
+        toast.error(`Para más de ${MAX_INITIAL_SERIALS} unidades con serie registra el ingreso desde una compra`)
+        return null
+      }
+      const serials = resizeSerials(form.initial_serials, qty)
+      const check = checkSerials(serials, qty)
+      if (!check.ok) {
+        toast.error(check.message)
+        setSerialsModalOpen(true)
+        return null
+      }
+      payload.initial_serials = serials.map((s) => s.trim())
     }
     return payload
   }
@@ -2166,15 +2187,35 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
                         }
                         const n = Math.max(0, Number(raw) || 0)
                         const factor = 10 ** QUANTITY_MAX_DECIMALS
-                        setF(
-                          'initial_stock',
-                          unitAllowsDecimals(form.unit ?? '')
-                            ? Math.round(n * factor) / factor
-                            : Math.round(n),
-                        )
+                        // Con series cada unidad lleva su serie: solo cantidades enteras.
+                        const value = unitAllowsDecimals(form.unit ?? '') && !form.manage_series
+                          ? Math.round(n * factor) / factor
+                          : Math.round(n)
+                        setForm((f) => ({ ...f, initial_stock: value, initial_serials: f.manage_series ? resizeSerials(f.initial_serials, value) : undefined }))
+                      }}
+                      onBlur={() => {
+                        // Al indicar el stock inicial de un producto con series se piden las series (una casilla por unidad).
+                        const q = form.initial_stock ?? 0
+                        if (form.manage_series && q > 0 && q <= MAX_INITIAL_SERIALS && !checkSerials(resizeSerials(form.initial_serials, q), q).ok) {
+                          setSerialsModalOpen(true)
+                        }
                       }}
                       placeholder="0"
                     />
+                    {form.manage_series && (form.initial_stock ?? 0) > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setSerialsModalOpen(true)}
+                        className={clsx(
+                          'shrink-0 rounded-lg border px-2.5 py-1.5 text-xs font-semibold',
+                          checkSerials(resizeSerials(form.initial_serials, form.initial_stock), form.initial_stock ?? 0).ok
+                            ? 'border-green-300 bg-green-50 text-green-700'
+                            : 'border-amber-300 bg-amber-50 text-amber-800',
+                        )}
+                      >
+                        Series ({checkSerials(resizeSerials(form.initial_serials, form.initial_stock), form.initial_stock ?? 0).filled}/{form.initial_stock})
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -2272,7 +2313,13 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
                 <input type="checkbox" checked={form.manage_series ?? false} onChange={e => {
                   // Las series se guardan en el inventario: sin control de stock la compra las pierde.
                   const on = e.target.checked
-                  setForm(f => ({ ...f, manage_series: on, manage_stock: on ? true : f.manage_stock }))
+                  setForm(f => ({
+                    ...f,
+                    manage_series: on,
+                    manage_stock: on ? true : f.manage_stock,
+                    // Al quitar las series se descartan las ya escritas; al ponerlas se arma una casilla por unidad.
+                    initial_serials: on ? resizeSerials(f.initial_serials, f.initial_stock) : undefined,
+                  }))
                 }} className="rounded" />
                 <span className="text-sm text-gray-700">Maneja series/lotes</span>
               </label>
@@ -2879,6 +2926,17 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
       />
 
       <ProductLabelsModal open={labelsModalOpen} onClose={() => setLabelsModalOpen(false)} />
+      <InitialSerialsModal
+        open={serialsModalOpen}
+        productName={form.name ?? ''}
+        quantity={form.initial_stock ?? 0}
+        serials={form.initial_serials ?? []}
+        onClose={() => setSerialsModalOpen(false)}
+        onSave={(list) => {
+          setForm((f) => ({ ...f, initial_serials: list }))
+          setSerialsModalOpen(false)
+        }}
+      />
 
       <BarcodeScannerModal
         open={codeBarcodeScan.cameraScannerOpen}

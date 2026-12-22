@@ -245,6 +245,8 @@ export interface CreateProductInput {
   preparation_area?: string
   /** Solo en alta: cantidad inicial de inventario (requiere manage_stock). */
   initial_stock?: number
+  /** Solo en alta de productos con series: una serie por unidad del stock inicial. */
+  initial_serials?: string[]
   category_id?: number | null
   brand_id?: number | null
   modifier_group_ids?: number[]
