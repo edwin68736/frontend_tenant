@@ -6,6 +6,7 @@ import SupportModeBanner from '@/components/SupportModeBanner'
 import ReadOnlyModeBanner from '@/components/branch/ReadOnlyModeBanner'
 import PlanReminderModal from '@/components/PlanReminderModal'
 import WeeklySunatCongratsModal from '@/components/WeeklySunatCongratsModal'
+import GlobalAnnouncementModal from '@/components/GlobalAnnouncementModal'
 import SubscriptionBlockedScreen from '@/components/SubscriptionBlockedScreen'
 import { SubscriptionStatusProvider, useSubscriptionStatus } from '@/contexts/SubscriptionStatusContext'
 import BranchKeyedOutlet from '@/layouts/BranchKeyedOutlet'
@@ -63,6 +64,7 @@ function MainLayoutInner() {
           SubscriptionBlockedScreen más abajo, no este modal. */}
       <PlanReminderModal />
       <WeeklySunatCongratsModal />
+      <GlobalAnnouncementModal product="tukifac" />
       <BranchSwitchConfirmHost />
       <div
         className={clsx(
