@@ -85,6 +85,7 @@ function RestaurantProductsContent() {
       unit: p.unit,
       unit_id: p.unit_id ?? null,
       sale_price: p.sale_price,
+      price_branch_id: p.price_branch_id,
       purchase_price: p.purchase_price ?? 0,
       igv_affectation_type: p.igv_affectation_type,
       price_includes_igv: p.price_includes_igv,

@@ -40,6 +40,8 @@ export interface ComboSelection {
 }
 
 export interface Product {
+  /** Sucursal cuyo precio propio va en sale_price (ausente = precio global). Se devuelve al guardar. */
+  price_branch_id?: number
   id: number
   code: string
   name: string
@@ -217,6 +219,8 @@ export interface ModifierOption {
 }
 
 export interface CreateProductInput {
+  /** Sucursal cuyo precio propio va en sale_price (ausente = precio global). Se devuelve al guardar. */
+  price_branch_id?: number
   code?: string
   name: string
   type?: ProductCatalogType

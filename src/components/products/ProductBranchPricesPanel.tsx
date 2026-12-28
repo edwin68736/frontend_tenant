@@ -43,10 +43,12 @@ export function ProductBranchPricesPanel({
   open,
   productId,
   productName,
-  globalSalePrice,
+  globalSalePrice: fallbackSalePrice,
   onClose,
   onChanged,
 }: Props) {
+  // Quien abre el panel puede pasar el precio de la sucursal activa (listado/formulario): el global se lee aparte.
+  const [globalSalePrice, setGlobalSalePrice] = useState(fallbackSalePrice)
   // Precio por sucursal = dato comercial: products.create/edit/delete (sin products.manage_global). No depende de la
   // sucursal activa de la sesión ni del modo "Todas las sucursales": el backend deja fijar el precio de cualquier
   // sucursal a la que el usuario tenga acceso, así que se puede editar sin cambiar de sucursal.
@@ -64,6 +66,11 @@ export function ProductBranchPricesPanel({
   const load = useCallback(() => {
     if (!productId) return
     setLoading(true)
+    setGlobalSalePrice(fallbackSalePrice)
+    productsService
+      .get(productId)
+      .then((d) => setGlobalSalePrice(Number(d.data.sale_price) || 0))
+      .catch(() => {})
     Promise.all([companyService.listBranches(), productsService.listProductBranchPrices(productId)])
       .then(([b, bp]) => {
         setBranches(Array.isArray(b) ? b : [])
@@ -72,6 +79,7 @@ export function ProductBranchPricesPanel({
       })
       .catch(() => toast.error('Error al cargar los precios por sucursal'))
       .finally(() => setLoading(false))
+    // fallbackSalePrice fuera: cambia al teclear en el formulario y recargaría el panel.
   }, [productId])
 
   useEffect(() => {

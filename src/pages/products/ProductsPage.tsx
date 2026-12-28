@@ -462,6 +462,24 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
     setShow(true)
   }
 
+  /** Tras cambiar algo en «Precio por sucursal»: el formulario debe mostrar el precio vigente, no el que cargó
+   *  al abrir (guardarlo de nuevo pisaría lo recién cambiado). */
+  const refreshFormPrice = async () => {
+    load()
+    if (!editing || branchPricesTarget) return
+    const branchId = form.price_branch_id ?? (activeBranchId > 0 && !showAllBranches && !isAllBranches ? activeBranchId : 0)
+    try {
+      const [detail, rows] = await Promise.all([
+        productsService.get(editing.id),
+        productsService.listProductBranchPrices(editing.id),
+      ])
+      const own = rows.find((r) => r.branch_id === branchId && r.active)
+      setForm((f) => ({ ...f, sale_price: own ? own.sale_price : detail.data.sale_price, price_branch_id: own?.branch_id }))
+    } catch {
+      toast.error('No se pudo actualizar el precio mostrado: cierra y vuelve a abrir el producto')
+    }
+  }
+
   const openEdit = async (p: Product) => {
     clearPendingImage()
     setEditing(p)
@@ -473,6 +491,7 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
       unit: p.unit,
       unit_id: p.unit_id ?? null,
       sale_price: p.sale_price,
+      price_branch_id: p.price_branch_id,
       purchase_price: p.purchase_price ?? 0,
       igv_affectation_type: p.igv_affectation_type,
       price_includes_igv: p.price_includes_igv,
@@ -2090,6 +2109,12 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
               emptyWhenZero
               clearOnFocus
             />
+            {form.price_branch_id ? (
+              <p className="mt-1 text-[11px] text-amber-700">
+                Precio propio de {branches.find((b) => b.id === form.price_branch_id)?.name ?? 'esta sucursal'}: el
+                cambio se guarda solo ahí.
+              </p>
+            ) : null}
             {/* Las presentaciones ya no se ven en General (viven en su pestaña): sin esta nota no
                 se entiende por qué el precio base puede quedar vacío. */}
             {form.has_variants && (
@@ -2635,6 +2660,7 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
         productId={branchPricesTarget?.id ?? editing?.id ?? 0}
         productName={branchPricesTarget?.name ?? editing?.name}
         globalSalePrice={branchPricesTarget ? Number(branchPricesTarget.sale_price ?? 0) : form.sale_price}
+        onChanged={() => void refreshFormPrice()}
         onClose={() => {
           setBranchPricesOpen(false)
           setBranchPricesTarget(null)
