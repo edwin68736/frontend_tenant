@@ -48,12 +48,11 @@ async function printViaCapacitor(cfg: PrinterConfig, data: Uint8Array): Promise<
     if (!status.connected || status.address !== cfg.bluetoothMac.trim()) {
       await TukichefPrinter.connectPrinter({ address: cfg.bluetoothMac.trim() })
     }
-    // Ticketeras Bluetooth: imágenes en franjas, corte según el ajuste y ritmo de envío según la velocidad elegida.
+    // Según el «Tipo de impresión» de la impresora: normal (de una vez) o lenta (integradas).
     const job = prepareBluetoothJob(cfg, data)
     await TukichefPrinter.printTicket({
       dataBase64: uint8ToBase64(job.data),
-      bytesPerSecond: job.bytesPerSecond,
-      beforeCutDelayMs: job.beforeCutDelayMs,
+      slow: job.slow,
     })
     return 'Enviado por Bluetooth'
   }

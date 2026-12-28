@@ -43,11 +43,13 @@ import kotlin.concurrent.thread
 class TukichefPrinterPlugin : Plugin() {
 
     private val sppUuid: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
-    // Las ticketeras Bluetooth integradas suelen recibir por un puerto serie interno (~11 KB/s a 115200 baudios) y
-    // sin control de flujo: enviar más rápido desborda su búfer (se pierde o sale cortado). Se envía a ~8 KB/s.
-    private val BT_CHUNK_SIZE = 256
-    private val BT_BYTES_PER_SECOND = 8000L
-    private val BT_BEFORE_CUT_DELAY_MS = 900L
+    // Pausa antes de una segunda imagen grande (el QR de la boleta), en los dos modos: si llega con
+    // la memoria de la impresora llena se pierden datos y el ticket sale partido o se atora.
+    private val BT_BIG_IMAGE_BYTES = 8 * 1024
+    private val BT_DRAIN_BASE_DELAY_MS = 300L
+    private val BT_DRAIN_BYTES_PER_MS = 24
+    // Solo modo lento: el corte va aparte, tras esperar a que la impresora termine.
+    private val BT_BEFORE_CUT_DELAY_MS = 1000L
     private val BT_AFTER_JOB_DELAY_MS = 400L
     private var bluetoothSocket: BluetoothSocket? = null
     private var connectedName: String? = null
@@ -335,10 +337,7 @@ class TukichefPrinterPlugin : Plugin() {
         executor.execute {
             try {
                 val bytes = Base64.decode(dataBase64, Base64.DEFAULT)
-                // Ritmo y espera antes del corte: los manda la app según la impresora (las integradas, p. ej. iMin, son lentas).
-                val bps = (call.getInt("bytesPerSecond") ?: BT_BYTES_PER_SECOND.toInt()).coerceIn(500, 40000).toLong()
-                val cutDelay = (call.getInt("beforeCutDelayMs") ?: BT_BEFORE_CUT_DELAY_MS.toInt()).coerceIn(0, 10000).toLong()
-                writeBluetooth(bytes, bps, cutDelay)
+                writeBluetooth(bytes, call.getBoolean("slow") == true)
                 val ret = JSObject()
                 ret.put("ok", true)
                 call.resolve(ret)
@@ -379,38 +378,54 @@ class TukichefPrinterPlugin : Plugin() {
         }
     }
 
-    private fun writeBluetooth(bytes: ByteArray, bytesPerSecond: Long = BT_BYTES_PER_SECOND, beforeCutDelayMs: Long = BT_BEFORE_CUT_DELAY_MS) {
+    private fun writeBluetooth(bytes: ByteArray, slow: Boolean) {
         val socket = bluetoothSocket
             ?: throw Exception("Impresora Bluetooth no conectada")
         if (!socket.isConnected) {
             throw Exception("Conexión Bluetooth perdida")
         }
-        // Las impresoras Bluetooth integradas tienen un búfer de entrada chico y sin control de flujo: un ticket con
-        // logo/QR (varios KB de raster) enviado de golpe hace que el corte se interprete antes de terminar de imprimir
-        // (corta primero, imprime después y el corte final se pierde). Se envía en bloques con una pausa corta y el
-        // corte final aparte, cuando el resto ya salió.
-        val (body, cut) = splitTrailingCut(bytes)
         val out = socket.outputStream
-        var offset = 0
-        val startNs = System.nanoTime()
-        while (offset < body.size) {
-            val end = minOf(offset + BT_CHUNK_SIZE, body.size)
-            out.write(body, offset, end - offset)
+        // En lento el corte va aparte: las ticketeras integradas lo ejecutan al recibirlo y cortarían
+        // antes de imprimir. En normal va incluido.
+        val (body, cut) = if (slow) splitTrailingCut(bytes) else Pair(bytes, ByteArray(0))
+        var sent = 0
+        // La pausa cae ENTRE comandos, nunca dentro de una imagen. Sin segunda imagen grande (nota de
+        // venta, comanda) todo sale en una sola escritura.
+        for (stop in drainPoints(body)) {
+            out.write(body, sent, stop - sent)
             out.flush()
-            offset = end
-            // Ritmo constante: lo enviado hasta ahora nunca supera lo que la impresora puede consumir.
-            val dueMs = offset * 1000L / bytesPerSecond
-            val elapsedMs = (System.nanoTime() - startNs) / 1_000_000L
-            if (dueMs > elapsedMs) Thread.sleep(dueMs - elapsedMs)
+            Thread.sleep(BT_DRAIN_BASE_DELAY_MS + (stop - sent) / BT_DRAIN_BYTES_PER_MS)
+            sent = stop
         }
+        out.write(body, sent, body.size - sent)
+        out.flush()
         if (cut.isNotEmpty()) {
-            // El corte espera a que el motor termine de imprimir lo último (la impresora va por detrás del envío).
-            Thread.sleep(beforeCutDelayMs)
+            Thread.sleep(BT_BEFORE_CUT_DELAY_MS)
             out.write(cut)
             out.flush()
         }
-        // Pausa al final para que el siguiente trabajo (otra comanda, la gaveta) no se mezcle con éste.
-        Thread.sleep(BT_AFTER_JOB_DELAY_MS)
+        if (slow) {
+            // Para que el siguiente trabajo (otra comanda, la gaveta) no se mezcle con éste.
+            Thread.sleep(BT_AFTER_JOB_DELAY_MS)
+        }
+    }
+
+    /** Inicio de cada imagen GS v 0 grande que no sea la primera del ticket (ésa llega con la impresora libre). */
+    private fun drainPoints(d: ByteArray): List<Int> {
+        val points = mutableListOf<Int>()
+        var i = 0
+        while (i + 8 <= d.size) {
+            if (d[i] == 0x1D.toByte() && d[i + 1] == 0x76.toByte() && d[i + 2] == 0x30.toByte()) {
+                val width = (d[i + 4].toInt() and 0xFF) + 256 * (d[i + 5].toInt() and 0xFF)
+                val height = (d[i + 6].toInt() and 0xFF) + 256 * (d[i + 7].toInt() and 0xFF)
+                val end = minOf(i + 8 + width * height, d.size)
+                if (end - i >= BT_BIG_IMAGE_BYTES && i > 1024) points.add(i)
+                i = end
+            } else {
+                i += 1
+            }
+        }
+        return points
     }
 
     /**

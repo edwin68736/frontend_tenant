@@ -255,16 +255,14 @@ export function BluetoothPrinterFields({ cfg, onChange }: Props) {
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="block text-xs font-medium text-stone-600">
-          Velocidad de envío
+          Tipo de impresión
           <select
-            value={cfg.btSpeed ?? 'auto'}
-            onChange={(e) => onChange({ btSpeed: e.target.value as PrinterConfig['btSpeed'] })}
+            value={cfg.btPrintMode ?? 'normal'}
+            onChange={(e) => onChange({ btPrintMode: e.target.value as PrinterConfig['btPrintMode'] })}
             className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2 py-2 text-sm text-stone-900"
           >
-            <option value="auto">Automática (lenta en impresoras integradas)</option>
-            <option value="normal">Normal</option>
-            <option value="slow">Lenta</option>
-            <option value="veryslow">Muy lenta</option>
+            <option value="normal">Normal (rápida)</option>
+            <option value="slow">Lenta (impresora integrada)</option>
           </select>
         </label>
         <label className="block text-xs font-medium text-stone-600">
@@ -280,7 +278,7 @@ export function BluetoothPrinterFields({ cfg, onChange }: Props) {
           </select>
         </label>
         <p className="text-[11px] text-stone-500 sm:col-span-2">
-          Si el ticket se corta antes de imprimir o sale incompleto, prueba una velocidad más lenta y luego otro tipo de corte.
+          Usa «Lenta» solo si la impresora corta antes de terminar de imprimir o deja el ticket incompleto.
         </p>
       </div>
     </div>
