@@ -4,6 +4,7 @@ import { formatDisplayDatePeru, getTodayPeru } from '@/utils/datesPeru'
 import { formatSaleMoney, saleCurrencySymbol } from '@/utils/formatMoney'
 import { getCompanyConfigCache } from '@/lib/companyConfig/store'
 import type { ReceivableRow } from '@/services/receivables.service'
+import { formatNumber, formatCount } from '@/utils/formatNumber'
 
 /** Fila de la exportación: el comprobante más los campos derivados que no vienen del backend. */
 type ExportRow = ReceivableRow & {
@@ -48,7 +49,7 @@ function toExportRows(rows: ReceivableRow[]): ExportRow[] {
 
 const n2 = (v: unknown) => {
   const n = Number(v)
-  return Number.isFinite(n) ? n.toFixed(2) : ''
+  return Number.isFinite(n) ? formatNumber(n) : ''
 }
 
 interface Col {
@@ -127,7 +128,7 @@ function footerRows(rows: ExportRow[]): (string | number)[][] {
   return groups.map((g) =>
     COLS.map((c, i) => {
       if (i === 0) return multi ? `TOTAL ${saleCurrencySymbol(g.currency)}` : 'TOTAL'
-      if (c.key === 'contact_name') return `${g.count} comprobante(s)`
+      if (c.key === 'contact_name') return `${formatCount(g.count)} comprobante(s)`
       if (c.key === 'currency_code') return g.currency
       if (c.money || c.key === 'spot_pending') {
         return Math.round((g.sums[c.key] ?? 0) * 100) / 100
@@ -161,7 +162,7 @@ export async function exportReceivablesPdf(rows: ReceivableRow[], ctx: Receivabl
   await exportTableToPdf<ExportRow>('Cuentas por cobrar', pdfCols(), data, `cuentas-por-cobrar-${fileDate()}.pdf`, {
     subtitle: subtitleLines(ctx),
     summary: groups.map((g) => ({
-      label: `Saldo pendiente ${g.currency} (${g.count})`,
+      label: `Saldo pendiente ${g.currency} (${formatCount(g.count)})`,
       value: formatSaleMoney(Math.round(g.sums.direct_due * 100) / 100, g.currency),
     })),
     footerRows: footerRows(data),

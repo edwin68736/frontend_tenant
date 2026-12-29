@@ -32,6 +32,7 @@ import {
   type AdvancedParseResult,
   type AdvancedTotals,
 } from '@/utils/catalogProductAdvancedImport'
+import { formatNumber, formatCount } from '@/utils/formatNumber'
 
 type Props = {
   open: boolean
@@ -145,7 +146,7 @@ export function ProductImportModal({ open, onClose, onImported }: Props) {
       setAdv(parsed)
       setStep('validated')
       if (parsed.errors.length > 0) {
-        toast.warning(`${parsed.errors.length} error(es). Corrige el Excel antes de importar.`)
+        toast.warning(`${formatCount(parsed.errors.length)} error(es). Corrige el Excel antes de importar.`)
       } else if (parsed.items.length === 0) {
         toast.error('No hay productos para importar')
       } else {
@@ -168,15 +169,15 @@ export function ProductImportModal({ open, onClose, onImported }: Props) {
       setAdvResult(result)
       setStep('done')
       void refreshLimits()
-      if (result.limitSkipped > 0) toast.warning(`${result.limitSkipped} fila(s) no se importaron: tu plan llegó a su límite de productos`)
+      if (result.limitSkipped > 0) toast.warning(`${formatCount(result.limitSkipped)} fila(s) no se importaron: tu plan llegó a su límite de productos`)
       if (result.created > 0 || result.updated > 0) {
-        toast.success(`${result.created} creado(s), ${result.updated} actualizado(s)`)
+        toast.success(`${formatCount(result.created)} creado(s), ${formatCount(result.updated)} actualizado(s)`)
         // Si hubo fallidos el modal sigue abierto mostrando el reporte (onImported lo cierra); el
         // listado se refresca al cerrar (ver handleClose).
         if (result.failed.length === 0 && result.limitSkipped === 0) onImported()
         else needsRefresh.current = true
       }
-      if (result.failed.length > 0) toast.error(`${result.failed.length} producto(s) con error`)
+      if (result.failed.length > 0) toast.error(`${formatCount(result.failed.length)} producto(s) con error`)
     } catch {
       toast.error('Error durante la importación')
       setStep('validated')
@@ -209,11 +210,11 @@ export function ProductImportModal({ open, onClose, onImported }: Props) {
       setValidation(result)
       setStep('validated')
       if (result.errors.length > 0) {
-        toast.warning(`${result.errors.length} error(es). Corrige el Excel antes de importar.`)
+        toast.warning(`${formatCount(result.errors.length)} error(es). Corrige el Excel antes de importar.`)
       } else if (result.rows.length === 0) {
         toast.error('No hay filas para importar')
       } else {
-        toast.success(`${result.rows.length} fila(s) validadas`)
+        toast.success(`${formatCount(result.rows.length)} fila(s) validadas`)
       }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'No se pudo leer el archivo')
@@ -241,18 +242,18 @@ export function ProductImportModal({ open, onClose, onImported }: Props) {
       setImportResult(result)
       setStep('done')
       void refreshLimits()
-      if (result.limitSkipped > 0) toast.warning(`${result.limitSkipped} fila(s) no se importaron: tu plan llegó a su límite de productos`)
+      if (result.limitSkipped > 0) toast.warning(`${formatCount(result.limitSkipped)} fila(s) no se importaron: tu plan llegó a su límite de productos`)
       if (result.created > 0 || result.updated > 0) {
         const parts: string[] = []
-        if (result.created > 0) parts.push(`${result.created} creado(s)`)
-        if (result.updated > 0) parts.push(`${result.updated} actualizado(s)`)
-        const stockMsg = result.stockRegistered > 0 ? ` · ${result.stockRegistered} con stock en kardex` : ''
+        if (result.created > 0) parts.push(`${formatCount(result.created)} creado(s)`)
+        if (result.updated > 0) parts.push(`${formatCount(result.updated)} actualizado(s)`)
+        const stockMsg = result.stockRegistered > 0 ? ` · ${formatCount(result.stockRegistered)} con stock en kardex` : ''
         toast.success(`${parts.join(', ')}${stockMsg}`)
         // Con filas omitidas por el plan o con error el modal se queda abierto mostrando el informe; el listado se refresca al cerrarlo.
         if (result.failed.length > 0 || result.limitSkipped > 0) needsRefresh.current = true
         else onImported()
       }
-      if (result.failed.length > 0) toast.error(`${result.failed.length} fila(s) con error`)
+      if (result.failed.length > 0) toast.error(`${formatCount(result.failed.length)} fila(s) con error`)
     } catch {
       toast.error('Error durante la importación')
       setStep('validated')
@@ -468,8 +469,8 @@ export function ProductImportModal({ open, onClose, onImported }: Props) {
                 {importResult.updated > 0 && `${importResult.updated} actualizado(s)`}
                 {(importResult.created > 0 || importResult.updated > 0) && (
                   <>
-                    {importResult.stockRegistered > 0 && `, ${importResult.stockRegistered} con stock (kardex)`}
-                    {importResult.failed.length > 0 && `, ${importResult.failed.length} con error`}.
+                    {importResult.stockRegistered > 0 && `, ${formatCount(importResult.stockRegistered)} con stock (kardex)`}
+                    {importResult.failed.length > 0 && `, ${formatCount(importResult.failed.length)} con error`}.
                   </>
                 )}
               </p>
@@ -502,7 +503,7 @@ export function ProductImportModal({ open, onClose, onImported }: Props) {
                   />
                 </div>
                 <p className="text-xs text-gray-600">
-                  {importProgress.done} / {importProgress.total} ({importPct}%)
+                  {formatCount(importProgress.done)} / {formatCount(importProgress.total)} ({importPct}%)
                 </p>
               </div>
             </div>
@@ -526,8 +527,8 @@ export function ProductImportModal({ open, onClose, onImported }: Props) {
               className="px-4 py-2 rounded-xl text-sm font-medium bg-[rgb(var(--p600))] text-white disabled:opacity-40"
             >
               {mode === 'advanced'
-                ? `Importar ${adv?.items.length ?? 0} producto(s)`
-                : `Importar ${validation?.rows.length ?? 0} producto(s)`}
+                ? `Importar ${formatCount(adv?.items.length ?? 0)} producto(s)`
+                : `Importar ${formatCount(validation?.rows.length ?? 0)} producto(s)`}
             </button>
           )}
         </div>
@@ -653,7 +654,7 @@ function ValidationSummary({ validation }: { validation: ImportValidationResult 
         <p>
           {ok ? (
             <>
-              <strong>{validation.totalRows}</strong> fila(s) listas. Importación en uno o pocos envíos al servidor.
+              <strong>{formatCount(validation.totalRows)}</strong> fila(s) listas. Importación en uno o pocos envíos al servidor.
             </>
           ) : (
             <>
@@ -711,9 +712,9 @@ function PreviewTable({
               <tr key={r.rowNumber} className="border-t border-gray-100">
                 <td className="px-2 py-1.5">{r.rowNumber}</td>
                 <td className="px-2 py-1.5">{r.nombre}</td>
-                <td className="px-2 py-1.5">{r.precio_venta.toFixed(2)}</td>
+                <td className="px-2 py-1.5">{formatNumber(r.precio_venta)}</td>
                 <td className="px-2 py-1.5">
-                  {r.precio_compra != null ? r.precio_compra.toFixed(2) : '—'}
+                  {r.precio_compra != null ? formatNumber(r.precio_compra) : '—'}
                 </td>
                 <td className="px-2 py-1.5 whitespace-nowrap">
                   {r.afectacion_igv}{' '}
@@ -734,7 +735,7 @@ function PreviewTable({
           </tbody>
         </table>
       </div>
-      {total > 12 && <p className="text-xs text-gray-500">Vista previa: 12 de {total} filas.</p>}
+      {total > 12 && <p className="text-xs text-gray-500">Vista previa: 12 de {formatCount(total)} filas.</p>}
     </>
   )
 }

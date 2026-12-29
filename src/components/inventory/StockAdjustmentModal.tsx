@@ -4,6 +4,7 @@ import { Modal } from '@/components/ui/Modal'
 import { productsService, type Product, type ProductPresentation } from '@/services/products.service'
 import { inventoryService } from '@/services/inventory.service'
 import { useBranch } from '@/contexts/BranchContext'
+import { formatQty } from '@/utils/formatNumber'
 
 /** Ajuste manual de stock (entrada/salida) para un producto, con series si aplica. */
 export function StockAdjustmentModal({
@@ -82,7 +83,7 @@ export function StockAdjustmentModal({
       // se deja que el backend lo valide (misma lógica de RecordMovementTx) y muestre el error.
       const stock = await inventoryService.getStock(product.id, branchId)
       const total = (stock.find(s => s.branch_id === branchId)?.quantity ?? 0) || (stock[0]?.quantity ?? 0)
-      if (qty > total) { toast.error(`Stock insuficiente. Disponible: ${total}`); return }
+      if (qty > total) { toast.error(`Stock insuficiente. Disponible: ${formatQty(total)}`); return }
     }
     setLoading(true)
     try {

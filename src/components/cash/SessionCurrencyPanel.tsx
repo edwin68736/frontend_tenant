@@ -1,5 +1,6 @@
 import { formatSaleMoney } from '@/utils/formatMoney'
 import type { SessionCurrencySummary } from '@/services/cashbank.service'
+import { formatCount } from '@/utils/formatNumber'
 
 /**
  * Sesión de caja con documentos en dólares: valor original por moneda y, al final, todo convertido a soles (cada USD al TC de su
@@ -48,8 +49,8 @@ export function SessionCurrencyPanel({ currency }: { currency?: SessionCurrencyS
       </p>
       {(currency.rate_estimated_count > 0 || currency.rate_missing_count > 0) && (
         <p className="text-[11px] text-amber-800">
-          {currency.rate_estimated_count > 0 ? `${currency.rate_estimated_count} movimiento(s) con TC del día de emisión (el documento no guardó TC). ` : ''}
-          {currency.rate_missing_count > 0 ? `${currency.rate_missing_count} sin ningún TC: no están incluidos en los totales en soles.` : ''}
+          {currency.rate_estimated_count > 0 ? `${formatCount(currency.rate_estimated_count)} movimiento(s) con TC del día de emisión (el documento no guardó TC). ` : ''}
+          {currency.rate_missing_count > 0 ? `${formatCount(currency.rate_missing_count)} sin ningún TC: no están incluidos en los totales en soles.` : ''}
         </p>
       )}
     </div>

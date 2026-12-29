@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { AlertTriangle, Loader2 } from 'lucide-react'
 import type { AccountingTable } from '@/services/accounting.service'
+import { formatQty, formatCount } from '@/utils/formatNumber'
 
 /** Contenedor común de las pantallas de Contabilidad. */
 export function AccountingPage({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
@@ -65,7 +66,7 @@ export function TablePreview({ table, limit = 25 }: { table: AccountingTable; li
   const cols = table.columns ?? []
   const rows = table.rows ?? []
   const shown = rows.slice(0, limit)
-  const cell = (v: string | number | null) => (v == null ? '' : typeof v === 'number' ? v.toLocaleString('es-PE', { maximumFractionDigits: 4 }) : v)
+  const cell = (v: string | number | null) => (v == null ? '' : typeof v === 'number' ? formatQty(v, 4) : v)
   return (
     <div className="space-y-2">
       <div className="overflow-x-auto border border-gray-200 rounded-xl">
@@ -104,7 +105,7 @@ export function TablePreview({ table, limit = 25 }: { table: AccountingTable; li
         </table>
       </div>
       <p className="text-xs text-gray-500">
-        {rows.length === 0 ? 'No hay registros en el periodo.' : `Vista previa: ${shown.length} de ${rows.length} fila(s). El Excel trae todas.`}
+        {rows.length === 0 ? 'No hay registros en el periodo.' : `Vista previa: ${formatCount(shown.length)} de ${formatCount(rows.length)} fila(s). El Excel trae todas.`}
       </p>
     </div>
   )

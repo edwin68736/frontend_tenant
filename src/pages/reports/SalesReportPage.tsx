@@ -18,6 +18,7 @@ import {
   isDetractionPaymentMethod,
 } from '@/utils/paymentMethodLabel'
 import { billingStatusLabel, normalizeBillingStatus } from '@/constants/billingStatus'
+import { formatNumber, formatCount } from '@/utils/formatNumber'
 
 type Branch = { id: number; name: string }
 type DocTypeFilter = 'all' | 'notes' | 'facturas_boletas' | 'factura' | 'boleta'
@@ -123,7 +124,7 @@ const fmtMoneyCell = (v: unknown, r?: { currency?: string }) => {
 const rateCell = (r: { currency?: string; exchange_rate?: number | null; rate_effective?: number | null; rate_estimated?: boolean }) => {
   if (String(r.currency || 'PEN').toUpperCase() !== 'USD') return ''
   const n = Number(r.rate_effective ?? r.exchange_rate)
-  return Number.isFinite(n) && n > 0 ? `${n.toFixed(3)}${r.rate_estimated ? '*' : ''}` : 'sin TC'
+  return Number.isFinite(n) && n > 0 ? `${formatNumber(n, { decimals: 3 })}${r.rate_estimated ? '*' : ''}` : 'sin TC'
 }
 
 const currencyCode = (c?: string | null) => String(c || 'PEN').trim().toUpperCase() || 'PEN'
@@ -146,7 +147,7 @@ function buildFooterRows<C extends { key: unknown; excelNumber?: boolean }>(
   const perCurrency = ordered.map(([cur, rs]) =>
     cols.map((col, i) => {
       if (i === 0) return multi ? `TOTAL ${saleCurrencySymbol(cur)}` : 'TOTAL'
-      if (col.key === 'contact_name') return `No anuladas: ${rs.length}/${allRows.filter((r) => currencyCode(r.currency) === cur).length}`
+      if (col.key === 'contact_name') return `No anuladas: ${formatCount(rs.length)}/${formatCount(allRows.filter((r) => currencyCode(r.currency) === cur).length)}`
       if (col.key === 'currency') return cur
       if (!col.excelNumber) return ''
       const sum = rs.reduce((acc, row) => acc + (Number(row[col.key as keyof typeof row]) || 0), 0)
@@ -547,7 +548,7 @@ export default function SalesReportPage() {
       const totalRows = withDoc.filter(countsInTotals)
       const footerRows = [...buildFooterRows(PDF_COLS, totalRows, withDoc), ...summaryBlockRows(PDF_COLS, exportSummary, filters.doc_type_group)]
 
-      const money = (n: number, cur = 'PEN') => `${saleCurrencySymbol(cur)} ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+      const money = (n: number, cur = 'PEN') => formatSaleMoney(n, cur)
       const multiCur = stats.byCurrency.length > 1
       const perCur = (label: string, pick: (c: SaleListCurrencySummary) => number) =>
         stats.byCurrency.map((c) => ({ label: multiCur ? `${label} (${saleCurrencySymbol(c.currency)})` : label, value: money(pick(c), c.currency) }))
@@ -782,23 +783,23 @@ export default function SalesReportPage() {
           {filters.doc_type_group !== 'notes' && (
             <div className="rounded-2xl border border-fuchsia-200 bg-fuchsia-50 px-4 py-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-fuchsia-800">Total SUNAT</p>
-              <p className="text-2xl font-bold text-fuchsia-950">S/ {stats.sunatNet.toFixed(2)}</p>
+              <p className="text-2xl font-bold text-fuchsia-950">S/ {formatNumber(stats.sunatNet)}</p>
               <p className="text-[10px] text-fuchsia-700/80 mt-0.5">
-                Fact. y bol. S/ {stats.sunatGross.toFixed(2)} − notas de crédito S/ {stats.creditNotes.toFixed(2)}
+                Fact. y bol. S/ {formatNumber(stats.sunatGross)} − notas de crédito S/ {formatNumber(stats.creditNotes)}
               </p>
             </div>
           )}
           {(filters.doc_type_group === 'all' || filters.doc_type_group === 'notes') && (
             <div className="rounded-2xl border border-cyan-200 bg-cyan-50 px-4 py-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-cyan-800">Notas de venta</p>
-              <p className="text-2xl font-bold text-cyan-950">S/ {stats.notaVenta.toFixed(2)}</p>
+              <p className="text-2xl font-bold text-cyan-950">S/ {formatNumber(stats.notaVenta)}</p>
               <p className="text-[10px] text-cyan-700/80 mt-0.5">No se envían a SUNAT</p>
             </div>
           )}
           {filters.doc_type_group === 'all' && (
             <div className="rounded-2xl border border-slate-300 bg-slate-100 px-4 py-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-800">Total negocio</p>
-              <p className="text-2xl font-bold text-slate-950">S/ {stats.business.toFixed(2)}</p>
+              <p className="text-2xl font-bold text-slate-950">S/ {formatNumber(stats.business)}</p>
               <p className="text-[10px] text-slate-600 mt-0.5">SUNAT + notas de venta</p>
             </div>
           )}
@@ -809,13 +810,13 @@ export default function SalesReportPage() {
           </div>
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">Neto cobrable</p>
-            <p className="text-2xl font-bold text-emerald-950">S/ {stats.sumNetPayable.toFixed(2)}</p>
+            <p className="text-2xl font-bold text-emerald-950">S/ {formatNumber(stats.sumNetPayable)}</p>
             <p className="text-[10px] text-emerald-700/80 mt-0.5">Pagos directos (1001)</p>
           </div>
           <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">Detracción SPOT</p>
-            <p className="text-2xl font-bold text-amber-950">S/ {stats.sumDetraccion.toFixed(2)}</p>
-            <p className="text-[10px] text-amber-700/80 mt-0.5">{stats.countDetraccion} factura(s) 1001</p>
+            <p className="text-2xl font-bold text-amber-950">S/ {formatNumber(stats.sumDetraccion)}</p>
+            <p className="text-[10px] text-amber-700/80 mt-0.5">{formatCount(stats.countDetraccion)} factura(s) 1001</p>
           </div>
           <div className="rounded-2xl border border-orange-100 bg-orange-50 px-4 py-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-orange-700">Total anuladas</p>
@@ -840,8 +841,8 @@ export default function SalesReportPage() {
               <p className="text-2xl font-bold text-indigo-950">{formatSaleMoney(stats.sumActivePEN, 'PEN')}</p>
               <p className="text-[10px] text-indigo-700/80 mt-0.5">
                 No anuladas; los US$ al TC de cada venta
-                {stats.rateEstimated > 0 ? ` · ${stats.rateEstimated} con TC del día (*)` : ''}
-                {stats.rateMissing > 0 ? ` · ${stats.rateMissing} sin TC, no incluidas` : ''}
+                {stats.rateEstimated > 0 ? ` · ${formatCount(stats.rateEstimated)} con TC del día (*)` : ''}
+                {stats.rateMissing > 0 ? ` · ${formatCount(stats.rateMissing)} sin TC, no incluidas` : ''}
               </p>
             </div>
           )}
@@ -905,7 +906,7 @@ export default function SalesReportPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 py-2 px-1">
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-sm text-gray-600">
-              Mostrando {(page - 1) * perPage + 1}-{Math.min(page * perPage, total)} de {total}
+              Mostrando {formatCount((page - 1) * perPage + 1)}-{formatCount(Math.min(page * perPage, total))} de {formatCount(total)}
             </p>
             <div className="flex items-center gap-2">
               <span className="text-sm text-gray-600 whitespace-nowrap">Mostrar</span>

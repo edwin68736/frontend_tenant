@@ -6,6 +6,7 @@ import { Modal } from '@/components/ui/Modal'
 import { getProductImageUrl } from '@/services/products.service'
 import { ecommerceService, type DiscountMode, type EcommerceAdminProduct } from '@/services/ecommerce.service'
 import { formatMoney } from '@/utils/format'
+import { formatCount } from '@/utils/formatNumber'
 
 const PER_PAGE = 50
 
@@ -275,7 +276,7 @@ export default function EcommerceProductsPage() {
 
         {total > PER_PAGE && (
           <div className="flex items-center justify-between text-sm text-gray-600">
-            <span>{total} productos</span>
+            <span>{formatCount(total)} productos</span>
             <div className="flex items-center gap-2">
               <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="px-3 py-1.5 rounded-lg border border-gray-200 disabled:opacity-40">Anterior</button>
               <span>Página {page} de {lastPage}</span>

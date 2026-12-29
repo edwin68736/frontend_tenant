@@ -13,6 +13,7 @@ import {
   type KardexRow,
   MOVEMENT_TYPE_LABELS,
 } from '@/utils/inventoryKardexLabels'
+import { formatQty } from '@/utils/formatNumber'
 
 type Branch = { id: number; name: string }
 
@@ -145,9 +146,9 @@ export function ProductKardexModal({
                     <td className="py-2 px-2 text-gray-600">
                       {m.reference || formatInventoryDocumentRef(m)}
                     </td>
-                    <td className="py-2 px-2 text-right font-mono text-green-600">{isIn ? `+${m.quantity}` : ''}</td>
-                    <td className="py-2 px-2 text-right font-mono text-red-500">{isOut ? `-${m.quantity}` : ''}</td>
-                    <td className="py-2 px-2 text-right font-mono text-gray-800">{m.balance ?? ''}</td>
+                    <td className="py-2 px-2 text-right font-mono text-green-600">{isIn ? `+${formatQty(m.quantity)}` : ''}</td>
+                    <td className="py-2 px-2 text-right font-mono text-red-500">{isOut ? `-${formatQty(m.quantity)}` : ''}</td>
+                    <td className="py-2 px-2 text-right font-mono text-gray-800">{m.balance == null ? '' : formatQty(m.balance)}</td>
                   </tr>
                 )
               })}

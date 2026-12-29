@@ -1,4 +1,5 @@
 import { roundSunat } from '@/utils/money'
+import { formatNumber } from '@/utils/formatNumber'
 
 export const SUNAT_DETRACCION_THRESHOLD_PEN = 700
 export const DETRACCION_PAYMENT_METHOD_CODE = 'detraccion_bn'
@@ -72,7 +73,7 @@ export function previewDetraccion(input: DetraccionPreviewInput): DetraccionPrev
   }
   const threshold = input.minAmountPen > 0 ? input.minAmountPen : SUNAT_DETRACCION_THRESHOLD_PEN
   if (base <= threshold) {
-    return fail(`${isTransporte ? 'El importe de la operación (o el valor referencial)' : 'El importe gravado'} no supera S/ ${threshold.toFixed(2)}`)
+    return fail(`${isTransporte ? 'El importe de la operación (o el valor referencial)' : 'El importe gravado'} no supera S/ ${formatNumber(threshold)}`)
   }
   const rate = input.goodRatePercent
   // Entero más próximo (0.50 o más sube). Espejo de detraccion.RoundDetractionAmount del backend;
@@ -81,7 +82,7 @@ export function previewDetraccion(input: DetraccionPreviewInput): DetraccionPrev
   const net = roundSunat(Math.max(0, input.saleTotal - amount))
   return {
     applicable: true,
-    reason: `Detracción del ${rate.toFixed(2)}% sobre operaciones gravadas`,
+    reason: `Detracción del ${formatNumber(rate)}% sobre operaciones gravadas`,
     ratePercent: rate,
     detractionAmount: amount,
     netPayable: net,

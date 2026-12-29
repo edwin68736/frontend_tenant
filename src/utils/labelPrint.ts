@@ -8,6 +8,7 @@ import { normalizeSlot } from '@/services/printers/storage'
 import { resolvePrinterConfig } from '@/services/printers/resolve'
 import type { PrinterConfig, PrinterKind, PrinterPaperWidth } from '@/services/printers/types'
 import { paintLabelRow, type LabelItem, type LabelJob } from '@/utils/productLabels'
+import { formatNumber } from '@/utils/formatNumber'
 
 /**
  * Impresión directa de etiquetas por la ticketera (ESC/POS, imagen). Reutiliza el transporte de los comprobantes
@@ -221,7 +222,7 @@ export async function printLabels(
   const rowMm = labelRowWidthMm(job)
   const tspl = choice.language === 'tspl'
   if (!tspl && rowMm > printableWidthMm(paper) + 0.01) {
-    throw new Error(`La fila de etiquetas mide ${rowMm.toFixed(1)} mm y el rollo de ${paper} mm imprime hasta ${printableWidthMm(paper)} mm: reduce el ancho o las columnas`)
+    throw new Error(`La fila de etiquetas mide ${formatNumber(rowMm, { decimals: 1 })} mm y el rollo de ${paper} mm imprime hasta ${printableWidthMm(paper)} mm: reduce el ancho o las columnas`)
   }
 
   const rows = planLabelRows(job)

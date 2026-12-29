@@ -8,6 +8,7 @@
 import { normalizeSunatUnit, unitAllowsDecimals } from '@/constants/sunatUnits'
 import { presentationIdFromSelection } from '@/utils/productModifiers'
 import { catalogLineComboJson, isManualCartLine, type CatalogCartLine, type PosCartLine } from '@/utils/posCart'
+import { formatQty } from '@/utils/formatNumber'
 
 export type PresentationAvailability = {
   presentation_id: number
@@ -66,7 +67,7 @@ const EPSILON = 0.0005
 
 const floor3 = (n: number) => Math.floor(n * 1000 + 0.001) / 1000
 
-export const formatStockQty = (n: number) => String(Math.round(n * 1000) / 1000)
+export const formatStockQty = (n: number) => formatQty(n, 3)
 
 export function isSoldOut(availability: ProductAvailability | undefined): boolean {
   return availability?.sellable === false

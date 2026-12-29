@@ -15,6 +15,7 @@ import { salePaymentMethodLabelEs } from '@/utils/paymentMethodLabels'
 import { formatBankAccountLines, formatWalletAccountLine } from '@/utils/receiptBankAccounts'
 import { getNotaVentaPrintLayout, type NotaVentaPrintLayoutSettings } from '@/services/printers/notaVentaPrintLayout'
 import { issuerContactLines, issueMetaText, customerPayments, PAGE_W, PAGE_H, MARGIN, CONTENT_W, LINE_H, FONT, FONT_SM, FONT_XS, FONT_LG, FONT_TITLE, GRAY, BOX_RADIUS, SUNAT_QR_SIZE, FOOTER_BOTTOM_MARGIN, CLIENT_LABEL_W, formatDocNumber, formatPlainAmount, formatDisplayDate, a4DocTypeTitle, itemLineDiscount, resolveDueDate, primaryPaymentLabel, moneySymbol, qrDataUrl, drawDottedRect, drawLineWithPageBreak, drawLegendAndNotes, drawFooter, setFont, useA4FontFamily, type A4Ctx, type TableCol } from './common'
+import { formatNumber, formatQty } from '@/utils/formatNumber'
 
 /** Tipografía del diseño Clásico: serif, la del PDF A4 anterior al rediseño del 14-oct-2026. */
 export const CLASSIC_FONT_FAMILY = 'times'
@@ -401,7 +402,7 @@ function drawItemsTable(ctx: A4Ctx, data: PrintData): number {
     ensureSpace(h)
     setFont(doc, FONT_SM, 'normal')
     const midY = rowY + rowH - 0.5
-    doc.text(String(it.quantity), colX[0] + cols[0].w / 2, midY, { align: 'center' })
+    doc.text(formatQty(it.quantity), colX[0] + cols[0].w / 2, midY, { align: 'center' })
     doc.text((receiptItemDisplayUnit(it) || 'NIU').slice(0, 8), colX[1] + cols[1].w / 2, midY, { align: 'center' })
     doc.text((it.code || '—').slice(0, 14), colX[2] + 1.5, midY, { maxWidth: cols[2].w - 2 })
     for (let i = 0; i < descLines.length; i++) {
@@ -566,8 +567,8 @@ function drawTotalsRight(ctx: A4Ctx, data: PrintData, startY: number): number {
   for (const row of buildReceiptTotalLines(data)) {
     const lbl = row.label.toUpperCase().replace(/:$/, '')
     const amountOnly = row.negative
-      ? `- ${Math.abs(row.amount).toFixed(2)}`
-      : Math.abs(row.amount).toFixed(2)
+      ? `- ${formatNumber(Math.abs(row.amount))}`
+      : formatNumber(Math.abs(row.amount))
     drawRow(`${lbl}: ${sym}`, amountOnly, row.bold)
   }
 
@@ -833,14 +834,14 @@ function drawDetraccionInfoBox(ctx: A4Ctx, data: PrintData, startY: number): num
   // SUJETA A DETRACCIÓN"), en vez de ir junto a los totales en la columna derecha — ver
   // drawTotalsRight, que ya no dibuja estas dos líneas.
   if (f.detraccion_rate_percent != null) {
-    rows.push({ label: 'P. DETRACCIÓN:', value: `${f.detraccion_rate_percent.toFixed(2)}%` })
+    rows.push({ label: 'P. DETRACCIÓN:', value: `${formatNumber(f.detraccion_rate_percent)}%` })
   }
   if (f.detraccion_amount != null) {
     // A pedido del negocio, este monto se redondea al entero más cercano (10.56 → 11, 10.54 →
     // 10) — a diferencia del resto de importes del comprobante, que siempre llevan 2 decimales.
     rows.push({
       label: 'MONTO DETRACCIÓN:',
-      value: `${moneySymbol(data.currency)} ${Math.round(f.detraccion_amount)}`,
+      value: `${moneySymbol(data.currency)} ${formatNumber(Math.round(f.detraccion_amount), { decimals: 0 })}`,
     })
   }
   if (f.detraccion_pay_constancy_number) {

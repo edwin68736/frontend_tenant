@@ -12,6 +12,7 @@ import {
   planAmountDisplay,
   statusBadgeClass,
 } from './subscriptionUx'
+import { formatCount } from '@/utils/formatNumber'
 
 type Props = { hub: BillingHub }
 
@@ -126,8 +127,8 @@ export default function CurrentSubscriptionCard({ hub }: Props) {
               <div className="rounded-xl border border-gray-100 bg-gray-50/80 px-3 py-2.5 text-sm">
                 <p className="font-semibold text-gray-800">Documentos electrónicos</p>
                 <p className="text-gray-600 mt-0.5">
-                  {hub.documents.total_available} disponibles · {hub.documents.plan_used} usados del plan
-                  {hub.documents.package_remaining > 0 ? ` · ${hub.documents.package_remaining} de paquetes` : ''}
+                  {formatCount(hub.documents.total_available)} disponibles · {formatCount(hub.documents.plan_used)} usados del plan
+                  {hub.documents.package_remaining > 0 ? ` · ${formatCount(hub.documents.package_remaining)} de paquetes` : ''}
                 </p>
               </div>
             ) : hub.documents?.is_unlimited ? (

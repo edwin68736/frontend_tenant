@@ -1,9 +1,10 @@
 import type { PrintFiscalContext } from '@/types/printData'
 import { SUNAT_TIPO_OPERACION, SUNAT_TIPO_OPERACION_DETRACCION } from '@/constants/sunat'
+import { formatNumber } from '@/utils/formatNumber'
 
 function fmtMoney(v: number | undefined): string {
   const n = Number(v)
-  return Number.isFinite(n) ? n.toFixed(2) : '—'
+  return Number.isFinite(n) ? formatNumber(n) : '—'
 }
 
 interface BillingDetractionDetailProps {

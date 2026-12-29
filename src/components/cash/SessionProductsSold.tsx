@@ -4,13 +4,14 @@ import { FileSpreadsheet, Loader2, Package, Search } from 'lucide-react'
 import { writeXlsx, type CellValue } from 'hucre'
 import { cashbankService, type SessionProductSoldRow } from '@/services/cashbank.service'
 import { downloadXlsxBytes } from '@/utils/downloadXlsx'
+import { formatNumber, formatQty } from '@/utils/formatNumber'
 
 type Props = {
   sessionId: number
   formatMoney: (n: number) => string
 }
 
-const fmtQty = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(3).replace(/\.?0+$/, ''))
+const fmtQty = (n: number) => formatQty(n, 3)
 
 /**
  * Productos vendidos durante una sesión de caja (turno). Cuenta todas las ventas de la sesión sin

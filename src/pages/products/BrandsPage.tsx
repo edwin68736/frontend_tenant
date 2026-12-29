@@ -10,6 +10,7 @@ import {
   type Brand,
   type CreateBrandInput,
 } from '@/services/products.service'
+import { formatCount } from '@/utils/formatNumber'
 
 const FORM_INPUT =
   'w-full min-w-0 border border-gray-200 rounded-xl px-3 py-2.5 sm:py-2 text-base sm:text-sm outline-none focus:ring-2 focus:ring-[rgb(var(--p200))] focus:border-[rgb(var(--p400))]'
@@ -243,7 +244,7 @@ function BrandsContent() {
                       {b.description?.trim() || '—'}
                     </td>
                     <td className="px-4 py-3 text-gray-600 tabular-nums w-24">
-                      {b.product_count ?? 0}
+                      {formatCount(b.product_count ?? 0)}
                     </td>
                     <td className="px-4 py-3 w-24">
                       <div className="flex items-center justify-end gap-1">
@@ -263,7 +264,7 @@ function BrandsContent() {
                             onClick={() => {
                               if ((b.product_count ?? 0) > 0) {
                                 toast.error(
-                                  `No se puede eliminar: hay ${b.product_count} producto(s) vinculados`,
+                                  `No se puede eliminar: hay ${formatCount(b.product_count)} producto(s) vinculados`,
                                 )
                                 return
                               }
@@ -361,7 +362,7 @@ function BrandsContent() {
               ¿Eliminar la marca <strong>{deleteTarget.name}</strong>?
               {(deleteTarget.product_count ?? 0) > 0 && (
                 <span className="block mt-2 text-red-700 text-sm">
-                  Tiene {deleteTarget.product_count} producto(s) vinculados. Debes reasignarlos antes de eliminar.
+                  Tiene {formatCount(deleteTarget.product_count)} producto(s) vinculados. Debes reasignarlos antes de eliminar.
                 </span>
               )}
             </>

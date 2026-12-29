@@ -8,6 +8,7 @@ import { formatMoney } from '@/utils/format'
 import { downloadReceiptPdf } from '@/utils/receiptPdf'
 import { normalizePhoneForWhatsApp } from '@/utils/membershipReminders'
 import ConvertOrderModal from './ConvertOrderModal'
+import { formatQty } from '@/utils/formatNumber'
 
 const STATUS_LABEL: Record<EcommerceOrder['status'], string> = {
   nuevo: 'Nuevo',
@@ -204,7 +205,7 @@ function PedidosWebContent() {
                             <ul className="text-xs text-gray-600 space-y-1">
                               {items.map((it, i) => (
                                 <li key={i} className="flex justify-between max-w-md">
-                                  <span>{it.name}{it.detail ? ` (${it.detail})` : ""} × {it.quantity}</span>
+                                  <span>{it.name}{it.detail ? ` (${it.detail})` : ""} × {formatQty(it.quantity)}</span>
                                   <span className="font-mono">{formatMoney(it.quantity * it.unit_price)}</span>
                                 </li>
                               ))}

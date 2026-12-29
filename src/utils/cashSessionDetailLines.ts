@@ -9,6 +9,7 @@ import type {
   SessionProductSoldRow,
 } from '../services/cashbank.service.ts'
 import { normalizeTextForTicketPrint } from './normalizeTextForTicketPrint.ts'
+import { formatNumber, formatQty, formatCount } from '@/utils/formatNumber'
 
 /**
  * Detalle de caja en formato ticket térmico (58/80 mm). La maqueta se resuelve aquí como líneas de
@@ -119,7 +120,7 @@ export function ticketMoney(n: number | null | undefined, currency?: string): st
   const c = String(currency ?? 'PEN').trim().toUpperCase()
   const sym = c === 'USD' ? 'US$' : c === 'EUR' ? 'EUR' : c === '' || c === 'PEN' ? 'S/' : c
   const abs = Number.isFinite(v) ? Math.abs(v) : 0
-  return `${v < 0 && abs >= 0.005 ? "-" : ""}${sym}${abs.toFixed(2)}`
+  return `${v < 0 && abs >= 0.005 ? "-" : ""}${sym}${formatNumber(abs)}`
 }
 
 /** Hora (HH:MM) o, si la sesión abarca varios días, «dd/mm HH:MM» para no confundir el orden. */
@@ -175,7 +176,7 @@ export function ticketPair(left: string, right: string, cols: number): string[] 
 function qtyText(q: number): string {
   const n = Number(q)
   if (!Number.isFinite(n)) return '0'
-  return Number.isInteger(n) ? String(n) : n.toFixed(3).replace(/0+$/, '').replace(/\.$/, '')
+  return formatQty(n, 3)
 }
 
 function defaultMethodLabel(code: string): string {
@@ -327,10 +328,10 @@ export function buildCashSessionDetailLines(data: CashSessionDetailData, cols: n
   pair('Ventas cobradas:', ticketMoney(salesTotal), true)
   const active = totalsByCurrency(activeDocs)
   if (active.length === 0) pair('Vigentes: 0 doc.', ticketMoney(0))
-  for (const t of active) pair(`Vigentes: ${t.count} doc.`, ticketMoney(t.total, t.currency))
+  for (const t of active) pair(`Vigentes: ${formatCount(t.count)} doc.`, ticketMoney(t.total, t.currency))
   const canc = totalsByCurrency(cancelledDocs)
   if (canc.length === 0) pair('Anulados: 0 doc.', ticketMoney(0))
-  for (const t of canc) pair(`Anulados: ${t.count} doc.`, ticketMoney(t.total, t.currency))
+  for (const t of canc) pair(`Anulados: ${formatCount(t.count)} doc.`, ticketMoney(t.total, t.currency))
   sep()
   text('CAJA FISICA (efectivo)')
   pair('Monto inicial', ticketMoney(s.opening_balance))
@@ -366,7 +367,7 @@ export function buildCashSessionDetailLines(data: CashSessionDetailData, cols: n
   for (const kind of inc.documents ? KIND_ORDER : []) {
     const list = byKind.get(kind)
     if (!list?.length) continue
-    center(`${KIND_TITLE[kind]} (${list.length})`, true)
+    center(`${KIND_TITLE[kind]} (${formatCount(list.length)})`, true)
     for (const d of list) {
       const who = clean(d.contact_name) || 'Clientes varios'
       docHead(d.doc_number, stamp(d.created_at), ticketMoney(d.total, d.currency), `${who} - ${label(d.payment_method || 'efectivo')}`)
@@ -382,7 +383,7 @@ export function buildCashSessionDetailLines(data: CashSessionDetailData, cols: n
   for (const kind of inc.cancelled ? KIND_ORDER : []) {
     const list = cancelledDocs.filter((d) => d.kind === kind)
     if (!list.length) continue
-    center(`${KIND_TITLE[kind]} (${list.length})`, true)
+    center(`${KIND_TITLE[kind]} (${formatCount(list.length)})`, true)
     for (const d of list) {
       docHead(d.doc_number, stamp(d.created_at), ticketMoney(d.total, d.currency), d.cancel_reason ? `Motivo: ${d.cancel_reason}` : '')
     }
@@ -423,7 +424,7 @@ export function buildCashSessionDetailLines(data: CashSessionDetailData, cols: n
     sep()
     for (const p of sorted) pair(`${qtyText(p.quantity)} x ${clean(p.description)}`, ticketMoney(p.total))
     sep()
-    pair(`Productos distintos: ${sorted.length}`, ticketMoney(sorted.reduce((a, p) => a + Number(p.total), 0)), true)
+    pair(`Productos distintos: ${formatCount(sorted.length)}`, ticketMoney(sorted.reduce((a, p) => a + Number(p.total), 0)), true)
   }
 
   sep('=')

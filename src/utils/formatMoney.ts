@@ -1,4 +1,6 @@
+import { formatMoney } from '@/utils/format'
 import { formatUnitPrice } from '@/utils/money'
+import {  } from '@/utils/formatNumber'
 
 /** Formatea montos según moneda de la venta (PEN / USD). */
 export function saleCurrencySymbol(currency?: string): string {
@@ -6,8 +8,7 @@ export function saleCurrencySymbol(currency?: string): string {
 }
 
 export function formatSaleMoney(amount: number, currency?: string): string {
-  const sym = saleCurrencySymbol(currency)
-  return `${sym} ${amount.toFixed(2)}`
+  return formatMoney(amount, currency ?? 'PEN')
 }
 
 /**

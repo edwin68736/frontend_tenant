@@ -102,6 +102,7 @@ import {
   type CheckItem,
   type StockShortage,
 } from '@/utils/stockAvailability'
+import { formatNumber } from '@/utils/formatNumber'
 
 /** doc_type legacy → código SUNAT cuando sunat_code no viene en la serie */
 function docTypeToSunatCode(docType: string): string {
@@ -1541,18 +1542,18 @@ function POSContent() {
           <>
             {totalsByAfectacion.gravado.total > 0 && (
               <>
-                <div className="flex justify-between text-xs text-gray-500"><span>Op. gravada – Subtotal</span><span>S/ {totalsByAfectacion.gravado.subtotal.toFixed(2)}</span></div>
-                <div className="flex justify-between text-xs text-gray-500"><span>Op. gravada – IGV</span><span>S/ {totalsByAfectacion.gravado.taxAmount.toFixed(2)}</span></div>
+                <div className="flex justify-between text-xs text-gray-500"><span>Op. gravada – Subtotal</span><span>S/ {formatNumber(totalsByAfectacion.gravado.subtotal)}</span></div>
+                <div className="flex justify-between text-xs text-gray-500"><span>Op. gravada – IGV</span><span>S/ {formatNumber(totalsByAfectacion.gravado.taxAmount)}</span></div>
               </>
             )}
             {totalsByAfectacion.exonerado.total > 0 && (
-              <div className="flex justify-between text-xs text-gray-500"><span>Op. exonerada</span><span>S/ {totalsByAfectacion.exonerado.total.toFixed(2)}</span></div>
+              <div className="flex justify-between text-xs text-gray-500"><span>Op. exonerada</span><span>S/ {formatNumber(totalsByAfectacion.exonerado.total)}</span></div>
             )}
             {totalsByAfectacion.inafecto.total > 0 && (
-              <div className="flex justify-between text-xs text-gray-500"><span>Op. inafecta</span><span>S/ {totalsByAfectacion.inafecto.total.toFixed(2)}</span></div>
+              <div className="flex justify-between text-xs text-gray-500"><span>Op. inafecta</span><span>S/ {formatNumber(totalsByAfectacion.inafecto.total)}</span></div>
             )}
             {totalsByAfectacion.exportacion.total > 0 && (
-              <div className="flex justify-between text-xs text-gray-500"><span>Op. exportación</span><span>S/ {totalsByAfectacion.exportacion.total.toFixed(2)}</span></div>
+              <div className="flex justify-between text-xs text-gray-500"><span>Op. exportación</span><span>S/ {formatNumber(totalsByAfectacion.exportacion.total)}</span></div>
             )}
             {serviceChargeValue > 0 && (
               <div className="flex justify-between text-xs text-gray-500"><span>{serviceChargeLabel(serviceChargeCfg.rate)}</span><span>{formatMoney(serviceChargeValue)}</span></div>
@@ -1599,30 +1600,30 @@ function POSContent() {
                   <>
                     <div className="flex justify-between text-xs text-gray-500">
                       <span>Op. gravada – Subtotal</span>
-                      <span>S/ {totalsByAfectacion.gravado.subtotal.toFixed(2)}</span>
+                      <span>S/ {formatNumber(totalsByAfectacion.gravado.subtotal)}</span>
                     </div>
                     <div className="flex justify-between text-xs text-gray-500">
                       <span>Op. gravada – IGV</span>
-                      <span>S/ {totalsByAfectacion.gravado.taxAmount.toFixed(2)}</span>
+                      <span>S/ {formatNumber(totalsByAfectacion.gravado.taxAmount)}</span>
                     </div>
                   </>
                 )}
                 {totalsByAfectacion.exonerado.total > 0 && (
                   <div className="flex justify-between text-xs text-gray-500">
                     <span>Op. exonerada</span>
-                    <span>S/ {totalsByAfectacion.exonerado.total.toFixed(2)}</span>
+                    <span>S/ {formatNumber(totalsByAfectacion.exonerado.total)}</span>
                   </div>
                 )}
                 {totalsByAfectacion.inafecto.total > 0 && (
                   <div className="flex justify-between text-xs text-gray-500">
                     <span>Op. inafecta</span>
-                    <span>S/ {totalsByAfectacion.inafecto.total.toFixed(2)}</span>
+                    <span>S/ {formatNumber(totalsByAfectacion.inafecto.total)}</span>
                   </div>
                 )}
                 {totalsByAfectacion.exportacion.total > 0 && (
                   <div className="flex justify-between text-xs text-gray-500">
                     <span>Op. exportación</span>
-                    <span>S/ {totalsByAfectacion.exportacion.total.toFixed(2)}</span>
+                    <span>S/ {formatNumber(totalsByAfectacion.exportacion.total)}</span>
                   </div>
                 )}
                 {serviceChargeValue > 0 && (

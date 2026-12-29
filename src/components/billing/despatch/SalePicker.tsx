@@ -3,6 +3,7 @@ import { FileText, Loader2, Search, X } from 'lucide-react'
 import { salesService, type Sale } from '@/services/sales.service'
 import { formatSaleDocumentNumber } from '@/utils/format'
 import { inputCls } from './ui'
+import { formatNumber } from '@/utils/formatNumber'
 
 /**
  * Buscador de facturas o boletas aceptadas por SUNAT. Al elegir una, el formulario trae su
@@ -97,7 +98,7 @@ export function SalePicker({
                   <span className="block text-[11px] text-gray-500 truncate">{s.contact_name || 'Sin cliente'}</span>
                 </span>
                 <span className="text-xs text-gray-600 shrink-0">
-                  {s.currency === 'USD' ? 'US$' : 'S/'} {Number(s.total).toFixed(2)}
+                  {s.currency === 'USD' ? 'US$' : 'S/'} {formatNumber(s.total)}
                 </span>
               </button>
             </li>

@@ -7,6 +7,7 @@ import { companyService } from '@/services/company.service'
 import { inventoryService, type TransferListItem } from '@/services/inventory.service'
 import { useBranch } from '@/contexts/BranchContext'
 import { productsService, type Product, type ProductPresentation } from '@/services/products.service'
+import { formatQty } from '@/utils/formatNumber'
 
 type Branch = { id: number; name: string }
 
@@ -93,7 +94,7 @@ export function ProductTransferModal({
     // Con presentación, "availableStock" es el agregado del producto, no el de esa variante: se
     // deja que el backend valide el saldo real de la presentación.
     if (!presentationId && availableStock != null && qty > availableStock) {
-      toast.error(`Stock insuficiente en origen. Disponible: ${availableStock}`)
+      toast.error(`Stock insuficiente en origen. Disponible: ${formatQty(availableStock)}`)
       return
     }
     setSaving(true)
@@ -170,7 +171,7 @@ export function ProductTransferModal({
                 {branches.find((b) => b.id === fromBranchId)?.name ?? 'Sucursal activa'}
               </div>
               {availableStock != null && (
-                <p className="text-xs text-gray-400 mt-1">Disponible: {availableStock}</p>
+                <p className="text-xs text-gray-400 mt-1">Disponible: {formatQty(availableStock)}</p>
               )}
             </div>
             <div>
@@ -267,7 +268,7 @@ export function ProductTransferModal({
                           <span className="font-medium">{t.to_branch_name}</span>
                         </td>
                         <td className="py-2 px-2 text-right font-mono">
-                          {line?.quantity ?? '—'}
+                          {line?.quantity != null ? formatQty(line.quantity) : '—'}
                           {line?.presentation_name && (
                             <span className="block text-[10px] text-gray-400 font-sans">{line.presentation_name}</span>
                           )}

@@ -84,6 +84,7 @@ import {
   CREDIT_NOTE_AMOUNT_ONLY_REASON_CODES,
 } from '@/constants/sunatnote'
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
+import { formatNumber, formatQty, formatCount } from '@/utils/formatNumber'
 
 const STATUS_COLORS = BILLING_STATUS_COLORS
 const STATUS_LABELS = BILLING_STATUS_LABELS
@@ -573,7 +574,7 @@ function BillingContent() {
       toast.error(
         voidNcAmountNum <= 0
           ? 'Indique el monto a acreditar'
-          : `El monto no puede superar el valor del comprobante (${voidNcCurrencySym} ${voidNcSaleInfo.total.toFixed(2)})`,
+          : `El monto no puede superar el valor del comprobante (${voidNcCurrencySym} ${formatNumber(voidNcSaleInfo.total)})`,
       )
       return
     }
@@ -773,7 +774,7 @@ function BillingContent() {
                 <td className="px-4 py-3 font-mono">{s.correlativo}</td>
                 <td className="px-4 py-3 text-xs">{s.ticket || '—'}</td>
                 <td className="px-4 py-3"><span className={`text-xs px-2 py-0.5 rounded-full font-medium ${(STATUS_COLORS as Record<string, string>)[s.status] ?? 'bg-gray-100 text-gray-600'}`}>{(STATUS_LABELS as Record<string, string>)[s.status] ?? s.status}</span></td>
-                <td className="px-4 py-3">{s.details_count}</td>
+                <td className="px-4 py-3">{formatCount(s.details_count)}</td>
                 <td className="px-4 py-3">{s.ticket ? <button onClick={() => { setSummaryStatusLoading(s.id); billingService.getSummaryStatus(s.id).then(updated => { setSummaries(prev => prev.map(x => x.id === updated.id ? updated : x)); }).catch(() => toast.error('Error')).finally(() => setSummaryStatusLoading(null)) }} disabled={summaryStatusLoading === s.id} className="text-xs px-2 py-1 rounded-lg bg-blue-100 text-blue-800 hover:bg-blue-200 disabled:opacity-50">{summaryStatusLoading === s.id ? <RefreshCw size={12} className="animate-spin inline" /> : <Search size={12} className="inline" />} Consultar estado</button> : null}</td>
               </tr>
             ))}
@@ -798,7 +799,7 @@ function BillingContent() {
                   <div className="font-mono font-medium text-gray-800">{v.correlativo}</div>
                   {v.ticket && <div className="text-[11px] text-gray-400 font-mono truncate max-w-[160px]">Ticket: {v.ticket}</div>}
                 </td>
-                <td className="px-4 py-3 text-center text-gray-600">{v.details_count}</td>
+                <td className="px-4 py-3 text-center text-gray-600">{formatCount(v.details_count)}</td>
                 <td className="px-4 py-3">
                   <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${(STATUS_COLORS as Record<string, string>)[v.status] ?? 'bg-gray-100 text-gray-600'}`}>{(STATUS_LABELS as Record<string, string>)[v.status] ?? v.status}</span>
                   {v.status === 'rejected' && v.sunat_message && (
@@ -831,7 +832,7 @@ function BillingContent() {
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3 text-sm">
                 <div><p className="text-[11px] text-gray-400 uppercase font-medium">Fecha</p><p>{new Date(voidedDetail.fec_comunicacion).toLocaleString()}</p></div>
-                <div><p className="text-[11px] text-gray-400 uppercase font-medium">Comprobantes</p><p>{voidedDetail.details_count}</p></div>
+                <div><p className="text-[11px] text-gray-400 uppercase font-medium">Comprobantes</p><p>{formatCount(voidedDetail.details_count)}</p></div>
                 <div><p className="text-[11px] text-gray-400 uppercase font-medium">Ticket SUNAT</p><p className="font-mono text-xs break-all">{voidedDetail.ticket || '—'}</p></div>
                 <div>
                   <p className="text-[11px] text-gray-400 uppercase font-medium">Estado</p>
@@ -1434,7 +1435,7 @@ function BillingContent() {
       {total > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 py-2 px-1">
           <p className="text-sm text-gray-600">
-            Mostrando {(page - 1) * perPage + 1}-{Math.min(page * perPage, total)} de {total}{' '}
+            Mostrando {formatCount((page - 1) * perPage + 1)}-{formatCount(Math.min(page * perPage, total))} de {formatCount(total)}{' '}
             {viewMode === 'credit_notes' ? `notas de ${noteKind === 'debit' ? 'débito' : 'crédito'}` : 'comprobantes'}
           </p>
           <div className="flex items-center gap-2">
@@ -1880,9 +1881,9 @@ function BillingContent() {
                   }`}
                 />
                 <p className={`text-[11px] mb-3 ${voidNcAmount !== '' && voidNcAmountInvalid ? 'text-red-600' : 'text-gray-500'}`}>
-                  Valor del comprobante: {voidNcCurrencySym} {voidNcSaleInfo.total.toFixed(2)}
+                  Valor del comprobante: {voidNcCurrencySym} {formatNumber(voidNcSaleInfo.total)}
                   {voidNcAmountNum > 0 && !voidNcAmountInvalid
-                    ? ` → con esta nota: ${voidNcCurrencySym} ${(voidNcSaleInfo.total - voidNcAmountNum).toFixed(2)}`
+                    ? ` → con esta nota: ${voidNcCurrencySym} ${formatNumber(voidNcSaleInfo.total - voidNcAmountNum)}`
                     : voidNcAmount !== '' && voidNcAmountInvalid
                       ? ' — el monto debe ser mayor a 0 y no superar ese valor'
                       : ''}
@@ -1909,7 +1910,7 @@ function BillingContent() {
                               </td>
                               <td className="px-2 py-1.5 text-gray-700">{it.description}</td>
                               <td className="px-2 py-1.5 text-right text-gray-500 tabular-nums">
-                                {voidNcCurrencySym} {Number(it.total).toFixed(2)}
+                                {voidNcCurrencySym} {formatNumber(it.total)}
                               </td>
                             </tr>
                           ))}
@@ -1959,7 +1960,7 @@ function BillingContent() {
                               </td>
                               <td className="px-2 py-1.5 text-gray-700">{it.description}</td>
                               <td className="px-2 py-1.5 text-right text-gray-500 tabular-nums">
-                                {it.quantity} {unitLabel}
+                                {formatQty(it.quantity)} {unitLabel}
                               </td>
                               <td className="px-2 py-1.5 text-right">
                                 <input

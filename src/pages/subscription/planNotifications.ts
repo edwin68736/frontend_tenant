@@ -1,5 +1,6 @@
 import type { BillingHub } from '@/services/subscription.service'
 import type { PlanLimits } from '@/contexts/ModulesContext'
+import { formatCount } from '@/utils/formatNumber'
 
 export type PlanNotificationTone = 'info' | 'warning' | 'danger'
 
@@ -87,8 +88,8 @@ function quotaNotification(
     id: `quota:${resource}`,
     tone: over ? 'danger' : 'warning',
     message: over
-      ? `Llegaste al límite de ${label} de tu plan (${limit.used}/${limit.max})`
-      : `Estás cerca del límite de ${label} (${limit.used}/${limit.max})`,
+      ? `Llegaste al límite de ${label} de tu plan (${formatCount(limit.used)}/${formatCount(limit.max)})`
+      : `Estás cerca del límite de ${label} (${formatCount(limit.used)}/${formatCount(limit.max)})`,
     to: '/subscription',
   }
 }

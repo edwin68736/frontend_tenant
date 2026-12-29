@@ -36,6 +36,7 @@ import { useBranchCheckoutSeries } from '@/contexts/BranchCheckoutSeriesContext'
 import { buildTaxConfigFromSunat } from '@/constants/tax'
 import { calcItem } from '@/utils/taxCalc'
 import { usePendingWork } from '@/lib/branchScope/pendingWork'
+import { formatNumber } from '@/utils/formatNumber'
 
 const DOC_TYPES = ['FACTURA', 'BOLETA', 'NOTA DE CRÉDITO', 'TICKET']
 
@@ -527,7 +528,7 @@ function PurchaseRegisterContent() {
       }
       const paid = lines.reduce((s, l) => s + Number(l.amount), 0)
       if (Math.abs(paid - total) > 0.01) {
-        toast.error(`Los pagos suman ${paid.toFixed(2)} y el total de la compra es ${total.toFixed(2)}: deben coincidir`)
+        toast.error(`Los pagos suman ${formatNumber(paid)} y el total de la compra es ${formatNumber(total)}: deben coincidir`)
         return
       }
       const noRef = lines.find(l => purchaseMethods.find(pm => pm.code === l.method)?.requires_reference && !l.reference.trim())
@@ -771,7 +772,7 @@ function PurchaseRegisterContent() {
                     if (total <= 0) return <span className="text-gray-400">Agregue productos para calcular el total</span>
                     return (
                       <span className={Math.abs(diff) < 0.01 ? 'text-green-700' : 'text-amber-700'}>
-                        {Math.abs(diff) < 0.01 ? 'Pagos completos' : diff > 0 ? `Faltan ${sym} ${diff.toFixed(2)}` : `Sobran ${sym} ${(-diff).toFixed(2)}`}
+                        {Math.abs(diff) < 0.01 ? 'Pagos completos' : diff > 0 ? `Faltan ${sym} ${formatNumber(diff)}` : `Sobran ${sym} ${formatNumber(-diff)}`}
                       </span>
                     )
                   })()}
@@ -842,8 +843,8 @@ function PurchaseRegisterContent() {
                 </span>
                 <span className="block text-xs text-gray-500 mt-0.5">
                   {priceIncludesIgv
-                    ? `Se desagregará el IGV del costo que ingrese (ej. ${(118).toFixed(2)} → valor ${(100).toFixed(2)} + IGV ${(18).toFixed(2)}).`
-                    : `Se agregará el IGV sobre el costo que ingrese (ej. ${(100).toFixed(2)} → valor ${(100).toFixed(2)} + IGV ${(18).toFixed(2)}).`}
+                    ? `Se desagregará el IGV del costo que ingrese (ej. ${formatNumber(118)} → valor ${formatNumber(100)} + IGV ${formatNumber(18)}).`
+                    : `Se agregará el IGV sobre el costo que ingrese (ej. ${formatNumber(100)} → valor ${formatNumber(100)} + IGV ${formatNumber(18)}).`}
                   {' '}No aplica a ítems exonerados o inafectos.
                 </span>
                 {items.length > 0 && (
@@ -923,7 +924,7 @@ function PurchaseRegisterContent() {
                             <option value="">Seleccione…</option>
                             {it.presentation_options.map(o => (
                               <option key={o.id} value={o.id}>
-                                {o.name} (S/ {o.sale_price.toFixed(2)})
+                                {o.name} (S/ {formatNumber(o.sale_price)})
                               </option>
                             ))}
                           </select>
@@ -955,7 +956,7 @@ function PurchaseRegisterContent() {
                               <p className="text-xs text-gray-500">
                                 Precio venta actual:{' '}
                                 <span className="tabular-nums font-medium text-gray-700">
-                                  S/ {(it.current_sale_price ?? 0).toFixed(2)}
+                                  S/ {formatNumber(it.current_sale_price ?? 0)}
                                 </span>
                               </p>
                               <div>
@@ -1035,7 +1036,7 @@ function PurchaseRegisterContent() {
                       </td>
                     )}
                     <td className="px-3 py-2.5 text-right font-medium text-gray-700 tabular-nums">
-                      {sym} {lineTotal(it).toFixed(2)}
+                      {sym} {formatNumber(lineTotal(it))}
                     </td>
                     <td className="px-2 py-2.5">
                       <button
@@ -1062,20 +1063,20 @@ function PurchaseRegisterContent() {
           <div className="text-right space-y-1 text-sm sm:ml-auto">
             <div className="flex justify-between gap-8 text-gray-600">
               <span>Subtotal</span>
-              <span className="tabular-nums">{sym} {subtotal.toFixed(2)}</span>
+              <span className="tabular-nums">{sym} {formatNumber(subtotal)}</span>
             </div>
             <div className="flex justify-between gap-8 text-gray-600">
               <span>IGV</span>
-              <span className="tabular-nums">{sym} {igv.toFixed(2)}</span>
+              <span className="tabular-nums">{sym} {formatNumber(igv)}</span>
             </div>
             <div className="flex justify-between gap-8 font-bold text-gray-800 text-base pt-1 border-t border-gray-200">
               <span>Total</span>
-              <span className="tabular-nums">{sym} {total.toFixed(2)}</span>
+              <span className="tabular-nums">{sym} {formatNumber(total)}</span>
             </div>
             {currency === 'USD' && rateNum > 0 && (
               <div className="flex justify-between gap-8 text-xs text-gray-500">
                 <span>Equivalente en soles</span>
-                <span className="tabular-nums">S/ {(total * rateNum).toFixed(2)}</span>
+                <span className="tabular-nums">S/ {formatNumber(total * rateNum)}</span>
               </div>
             )}
           </div>

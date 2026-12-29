@@ -13,6 +13,7 @@ import {
   type TransferPdfFormat,
 } from '@/utils/inventoryTransferPdf'
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
+import { formatQty } from '@/utils/formatNumber'
 
 export default function InventoryTransferHistoryPage() {
   return (
@@ -167,7 +168,7 @@ function InventoryTransferHistoryContent() {
                   <td className="py-2 px-2">
                     {t.lines.map((l, i) => (
                       <span key={i} className="mr-2">
-                        {l.product_name}{l.presentation_name ? ` — ${l.presentation_name}` : ''} × {l.quantity}{l.with_serials ? ' (series)' : ''}
+                        {l.product_name}{l.presentation_name ? ` — ${l.presentation_name}` : ''} × {formatQty(l.quantity)}{l.with_serials ? ' (series)' : ''}
                       </span>
                     ))}
                   </td>

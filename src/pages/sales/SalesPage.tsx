@@ -41,6 +41,7 @@ import { DespatchForm } from '@/components/billing/despatch/DespatchForm'
 import { buildDespatchPrefillFromSaleDetail, type DespatchPrefill } from '@/components/billing/despatch/prefill'
 import { filterAllGuiaSeries, hasGuiaSeriesForCode, GUIA_SERIES_SETTINGS_PATH, guiaSeriesMissingMessage, type GuiaSeriesRow } from '@/utils/despatchSeries'
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
+import { formatNumber, formatCount } from '@/utils/formatNumber'
 
 const PER_PAGE_OPTIONS = [10, 25, 50, 100] as const
 const TABLE_SKELETON_ROWS = 6
@@ -854,7 +855,7 @@ function SalesContent() {
       {total > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 py-2 px-1">
           <p className="text-sm text-gray-600">
-            Mostrando {(page - 1) * perPage + 1}-{Math.min(page * perPage, total)} de {total}
+            Mostrando {formatCount((page - 1) * perPage + 1)}-{formatCount(Math.min(page * perPage, total))} de {formatCount(total)}
           </p>
           <div className="flex items-center gap-2">
             <button
@@ -1037,7 +1038,7 @@ function SalesContent() {
                       <p>
                         <span className="text-gray-400">Tipo de cambio:</span>{' '}
                         {emitDetail.sale.exchange_rate != null && emitDetail.sale.exchange_rate > 0
-                          ? Number(emitDetail.sale.exchange_rate).toFixed(3)
+                          ? formatNumber(emitDetail.sale.exchange_rate, { decimals: 3 })
                           : '— (obligatorio para emitir)'}
                       </p>
                     )}

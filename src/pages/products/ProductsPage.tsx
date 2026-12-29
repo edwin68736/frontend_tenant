@@ -53,6 +53,7 @@ import {
   PRODUCT_IGV_AFFECTATION_OPTIONS,
   isGravadoIgv,
 } from '@/constants/igvAffectation'
+import { formatNumber, formatQty, formatCount } from '@/utils/formatNumber'
 
 /** Código interno de 6 caracteres (letras A–Z y dígitos); el valor se puede sustituir manualmente. */
 function generateRandomProductCode(length = 6): string {
@@ -443,7 +444,7 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
       }))
       const filename = pageMode === 'service' ? 'servicios-catalogo.xlsx' : 'productos-catalogo.xlsx'
       await exportCatalogProductsToExcel(rows, filename)
-      toast.success(`${rows.length} ${pageMode === 'service' ? 'servicio(s)' : 'producto(s)'} exportado(s)`)
+      toast.success(`${formatCount(rows.length)} ${pageMode === 'service' ? 'servicio(s)' : 'producto(s)'} exportado(s)`)
     } catch {
       toast.error('Error al exportar el catálogo')
     } finally {
@@ -654,9 +655,9 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
               <ul className="space-y-1">
                 {named.map((pres, i) => (
                   <li key={pres.id ?? `new-${i}`} className="text-gray-600 text-xs border border-gray-100 bg-white rounded-lg px-2 py-1.5 flex justify-between gap-2">
-                    <span className="truncate">{pres.name} — S/ {Number(pres.sale_price).toFixed(2)}</span>
+                    <span className="truncate">{pres.name} — S/ {formatNumber(pres.sale_price)}</span>
                     {pres.id && (stockByPresentation[pres.id] ?? 0) > 0 && (
-                      <span className="text-amber-700 shrink-0">Stock: {stockByPresentation[pres.id]}</span>
+                      <span className="text-amber-700 shrink-0">Stock: {formatQty(stockByPresentation[pres.id])}</span>
                     )}
                   </li>
                 ))}
@@ -1027,7 +1028,7 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
       const { skipped } = await exportProductBarcodesToPdf(selected)
       if (skipped.length > 0) {
         toast.warning(
-          `${skipped.length} producto(s) sin código no se incluyeron: ${skipped.slice(0, 3).join(', ')}${skipped.length > 3 ? '…' : ''}`,
+          `${formatCount(skipped.length)} producto(s) sin código no se incluyeron: ${skipped.slice(0, 3).join(', ')}${skipped.length > 3 ? '…' : ''}`,
         )
       }
       if (skipped.length < selected.length) {
@@ -1051,9 +1052,9 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
       load()
     }
     if (result.deleted.length > 0 && result.blocked.length === 0) {
-      toast.success(`${result.deleted.length} producto(s) eliminado(s)`)
+      toast.success(`${formatCount(result.deleted.length)} producto(s) eliminado(s)`)
     } else if (result.deleted.length > 0) {
-      toast.success(`${result.deleted.length} eliminado(s), ${result.blocked.length} bloqueado(s)`)
+      toast.success(`${formatCount(result.deleted.length)} eliminado(s), ${formatCount(result.blocked.length)} bloqueado(s)`)
     } else if (result.blocked.length > 0) {
       toast.error('Ningún producto pudo eliminarse')
     }
@@ -1069,7 +1070,7 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
       const mode = bulkBranchMode === 'add' ? 'add' : 'set'
       const ids = bulkBranchMode === 'all' ? [] : bulkBranchIds
       const result = await productsService.bulkBranches([...selectedIds], ids, mode)
-      toast.success(`Sucursales actualizadas en ${result.updated} producto(s)`)
+      toast.success(`Sucursales actualizadas en ${formatCount(result.updated)} producto(s)`)
       setSelectedIds(new Set())
       setBulkBranchesOpen(false)
       load()
@@ -1087,7 +1088,7 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
       const result = await productsService.bulkUpdate([...selectedIds], updates)
       if (result.success) {
         const verb = action === 'activate' ? 'activado(s)' : 'desactivado(s)'
-        toast.success(`${result.updated} producto(s) ${verb}`)
+        toast.success(`${formatCount(result.updated)} producto(s) ${verb}`)
         setSelectedIds(new Set())
         load()
       }
@@ -1112,7 +1113,7 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
             return k
           })
           .join(', ')
-        toast.success(`${result.updated} producto(s) ${updateDesc}`)
+        toast.success(`${formatCount(result.updated)} producto(s) ${updateDesc}`)
         setSelectedIds(new Set())
         load()
       }
@@ -1731,10 +1732,10 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
                   {p.has_variants && p.min_presentation_price !== undefined && !(Number(p.sale_price) > 0) ? (
                     <>
                       <span className="block text-[10px] font-normal text-gray-400">Desde</span>
-                      S/ {Number(p.min_presentation_price).toFixed(2)}
+                      S/ {formatNumber(p.min_presentation_price)}
                     </>
                   ) : (
-                    <>S/ {Number(p.sale_price).toFixed(2)}</>
+                    <>S/ {formatNumber(p.sale_price)}</>
                   )}
                 </td>
                 <td className="px-4 py-3"><span className="text-xs bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded font-mono">{p.igv_affectation_type}</span></td>
@@ -1836,7 +1837,7 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
       {total > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 py-2 px-1">
           <p className="text-sm text-gray-600">
-            Mostrando {(page - 1) * perPage + 1}-{Math.min(page * perPage, total)} de {total}{' '}
+            Mostrando {formatCount((page - 1) * perPage + 1)}-{formatCount(Math.min(page * perPage, total))} de {formatCount(total)}{' '}
             {pageMode === 'service' ? 'servicios' : 'productos'}
           </p>
           <div className="flex items-center gap-2">
@@ -2412,7 +2413,7 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
                           <span className="min-w-0">
                             <span className="block font-medium text-gray-800">{g.name}</span>
                             <span className="block text-xs text-gray-500">
-                              Opciones: {(g.options ?? []).map(o => o.name + (o.extra_price ? ` (+S/ ${Number(o.extra_price).toFixed(2)})` : '')).join(', ') || '—'}
+                              Opciones: {(g.options ?? []).map(o => o.name + (o.extra_price ? ` (+S/ ${formatNumber(o.extra_price)})` : '')).join(', ') || '—'}
                             </span>
                           </span>
                         </label>
@@ -2492,12 +2493,12 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
                       <tr key={i} className="border-b border-gray-50">
                         <td className="py-2">{branchName(s.branch_id)}</td>
                         {editing?.has_variants && <td className="py-2">{s.presentation_name || '—'}</td>}
-                        <td className="text-right py-2 font-mono">{Number(s.quantity)}</td>
+                        <td className="text-right py-2 font-mono">{formatQty(s.quantity)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-                <p className="text-gray-500 mt-2">Total: {stockRows.reduce((a, s) => a + Number(s.quantity), 0)}</p>
+                <p className="text-gray-500 mt-2">Total: {formatQty(stockRows.reduce((a, s) => a + Number(s.quantity), 0))}</p>
                 <div className="flex gap-2 mt-3 flex-wrap">
                   <Link to={`/inventory/kardex?product_id=${editing?.id}`} className="text-xs text-[rgb(var(--p600))] hover:underline">Ver Kardex completo</Link>
                   <Link to="/inventory/transfers" className="text-xs text-[rgb(var(--p600))] hover:underline">Ir a Transferencias</Link>
@@ -2608,7 +2609,7 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
                   <div className="min-w-0">
                     <span className="font-medium text-gray-800">{g.name}</span>
                     <p className="text-xs text-gray-500 truncate">
-                      {(g.options ?? []).map(o => o.name + (o.extra_price ? ` (+S/ ${Number(o.extra_price).toFixed(2)})` : '')).join(', ') || 'Sin opciones'}
+                      {(g.options ?? []).map(o => o.name + (o.extra_price ? ` (+S/ ${formatNumber(o.extra_price)})` : '')).join(', ') || 'Sin opciones'}
                       {g.required ? ' · Obligatorio' : ''}
                     </p>
                   </div>
@@ -2882,7 +2883,7 @@ export function ProductsContent({ pageMode }: { pageMode: ProductCatalogType }) 
             <h2 className="text-lg font-semibold text-gray-900 mb-4">Control de stock</h2>
             <div className="space-y-4">
               <p className="text-sm text-gray-600">
-                ¿Deseas controlar el stock de los {selectedCount} producto(s)?
+                ¿Deseas controlar el stock de los {formatCount(selectedCount)} producto(s)?
               </p>
               <div className="flex gap-3">
                 <button

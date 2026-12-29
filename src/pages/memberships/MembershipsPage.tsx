@@ -34,6 +34,7 @@ import {
   daysUntilNextPayment,
   membershipPaymentTrafficClass,
 } from '@/utils/membershipReminders'
+import { formatNumber, formatCount } from '@/utils/formatNumber'
 
 const IGV_TYPES = [
   { code: '10', label: '10 - Gravado IGV' },
@@ -52,7 +53,7 @@ const CYCLES: { value: BillingCycle; label: string }[] = [
 ]
 
 function formatMoney(n: number, cur: string) {
-  return `${cur || 'PEN'} ${Number(n).toFixed(2)}`
+  return `${cur || 'PEN'} ${formatNumber(n)}`
 }
 
 function formatDate(s: string) {
@@ -559,7 +560,7 @@ function MembershipsContent() {
 
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
         <div className="px-4 py-3 border-b border-gray-100 text-xs text-gray-500">
-          Total: <strong className="text-gray-800">{total}</strong>
+          Total: <strong className="text-gray-800">{formatCount(total)}</strong>
         </div>
         {loading ? (
           <div className="py-16 text-center text-gray-500 text-sm">Cargando…</div>

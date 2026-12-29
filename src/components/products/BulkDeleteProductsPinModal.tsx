@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { CheckCircle2, X, XCircle } from 'lucide-react'
 import { PortalModal } from '@/components/ui/PortalModal'
 import type { BulkDeleteProductsResult } from '@/services/products.service'
+import { formatCount } from '@/utils/formatNumber'
 
 type Props = {
   open: boolean
@@ -84,7 +85,7 @@ export function BulkDeleteProductsPinModal({
               <section>
                 <h4 className="text-sm font-semibold text-emerald-800 flex items-center gap-1.5 mb-2">
                   <CheckCircle2 size={16} />
-                  Eliminados ({result.deleted.length})
+                  Eliminados ({formatCount(result.deleted.length)})
                 </h4>
                 <ul className="space-y-1 text-sm text-gray-700">
                   {result.deleted.map((p) => (
@@ -99,7 +100,7 @@ export function BulkDeleteProductsPinModal({
               <section>
                 <h4 className="text-sm font-semibold text-red-800 flex items-center gap-1.5 mb-2">
                   <XCircle size={16} />
-                  Bloqueados ({result.blocked.length})
+                  Bloqueados ({formatCount(result.blocked.length)})
                 </h4>
                 <ul className="space-y-2 text-sm">
                   {result.blocked.map((p) => (

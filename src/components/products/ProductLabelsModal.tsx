@@ -34,6 +34,7 @@ import {
   type LabelLanguage,
   type LabelPrinterChoice,
 } from '@/utils/labelPrint'
+import { formatNumber } from '@/utils/formatNumber'
 
 /** `qtyText` es lo que se está escribiendo (puede estar vacío mientras se borra); `quantity` es el valor válido vigente. */
 type Line = { product: Product; item: LabelItem; quantity: number; qtyText?: string }
@@ -353,7 +354,7 @@ export function ProductLabelsModal({ open, onClose }: { open: boolean; onClose: 
             <p className="mt-1.5 text-xs text-gray-500">
               {!dimsOk
                 ? `Las medidas se ajustan entre ${LABEL_MIN_MM} y ${LABEL_MAX_MM} mm.`
-                : `Cada página del PDF mide ${(columns * width + (columns - 1) * gap).toFixed(1).replace(/\.0$/, '')} × ${height} mm y lleva ${columns} ${columns === 1 ? 'etiqueta' : 'etiquetas'} por fila.`}
+                : `Cada página del PDF mide ${formatNumber(columns * width + (columns - 1) * gap, { decimals: 1 }).replace(/\.0$/, '')} × ${height} mm y lleva ${columns} ${columns === 1 ? 'etiqueta' : 'etiquetas'} por fila.`}
             </p>
           </section>
 
@@ -574,9 +575,9 @@ export function ProductLabelsModal({ open, onClose }: { open: boolean; onClose: 
                   {!printerCfg
                     ? 'Esa impresora no está configurada. Configúrala en Ajustes → Impresoras o elige otra.'
                     : tooWide
-                      ? `La fila mide ${rowMm.toFixed(1)} mm y el rollo de ${printerCfg.paperWidthMm} mm imprime hasta ${printableWidthMm(printerCfg.paperWidthMm)} mm: reduce el ancho o las columnas.`
+                      ? `La fila mide ${formatNumber(rowMm, { decimals: 1 })} mm y el rollo de ${printerCfg.paperWidthMm} mm imprime hasta ${printableWidthMm(printerCfg.paperWidthMm)} mm: reduce el ancho o las columnas.`
                       : tspl
-                        ? `Se imprimirá en ${describePrinter(printerCfg)} con etiquetas de ${rowMm.toFixed(1).replace(/\.0$/, '')} × ${height} mm (la impresora debe estar en modo etiqueta).`
+                        ? `Se imprimirá en ${describePrinter(printerCfg)} con etiquetas de ${formatNumber(rowMm, { decimals: 1 }).replace(/\.0$/, '')} × ${height} mm (la impresora debe estar en modo etiqueta).`
                         : `Se imprimirá en ${describePrinter(printerCfg)} (rollo de ${printerCfg.paperWidthMm} mm). ${LABEL_AFTER_OPTIONS.find((o) => o.id === printer.after)?.hint ?? ''}`}
                 </p>
                 <div>

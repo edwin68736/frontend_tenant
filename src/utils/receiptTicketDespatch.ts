@@ -3,6 +3,7 @@ import type { PrintData } from '@/types/printData'
 import { getTipoDocIdentidadShortLabel } from '@/constants/sunat'
 import { receiptItemDisplayUnit } from '@/utils/receiptBonificacion'
 import { qrDataUrl } from '@/utils/receiptA4/common'
+import { formatNumber, formatQty } from '@/utils/formatNumber'
 
 export type TicketDespatchCtx = {
   doc: jsPDF
@@ -76,7 +77,7 @@ export async function renderTicketDespatch(c: TicketDespatchCtx, data: PrintData
   field('Inicio de traslado', d.fecha_traslado)
   field('Motivo de traslado', d.motivo_traslado)
   field('Modalidad', d.modalidad)
-  field('Peso bruto total', d.peso_total ? `${d.peso_total.toFixed(2)} ${d.und_peso || 'KGM'}` : '')
+  field('Peso bruto total', d.peso_total ? `${formatNumber(d.peso_total)} ${d.und_peso || 'KGM'}` : '')
   field('N° de bultos', d.num_bultos ? String(d.num_bultos) : '')
   field('P. Partida', partida)
   field('P. Llegada', llegada)
@@ -121,7 +122,7 @@ export async function renderTicketDespatch(c: TicketDespatchCtx, data: PrintData
     const desc = [it.code ? `[${it.code}]` : '', it.description || '—'].filter(Boolean).join(' ')
     const lines: string[] = doc.splitTextToSize(desc, wDesc)
     const unit = (doc.splitTextToSize(receiptItemDisplayUnit(it) || 'NIU', wUnit - 0.5)[0] as string) ?? ''
-    doc.text(String(it.quantity), xQty, y, { maxWidth: wQty - 0.5 })
+    doc.text(formatQty(it.quantity), xQty, y, { maxWidth: wQty - 0.5 })
     doc.text(unit, xUnit, y, { maxWidth: wUnit - 0.5 })
     doc.text(lines[0] ?? '—', xDesc, y, { maxWidth: wDesc })
     y += lineH

@@ -3,6 +3,7 @@ import type { CashSessionReport, IncomeDetailRow } from '@/services/cashbank.ser
 import { formatPaymentMethodLabel, isDetractionPaymentMethod } from '@/utils/paymentMethodLabel'
 import { DETRACCION_PAYMENT_METHOD_NAME } from '@/utils/fiscalDetraction'
 import { downloadJsPdf } from '@/utils/downloadBlob'
+import { formatNumber, formatCount } from '@/utils/formatNumber'
 
 const PAGE_W = 210
 const MARGIN = 12
@@ -38,7 +39,7 @@ const C_ROW_ALT = [248, 250, 252] as const
 const C_ACCENT = [22, 101, 52] as const
 
 function money(n: number): string {
-  return `S/ ${Number(n).toFixed(2)}`
+  return `S/ ${formatNumber(n)}`
 }
 
 function fmtDate(d: string | undefined): string {
@@ -333,7 +334,7 @@ export function generateCashSessionReportPdf(report: CashSessionReport, opts?: {
     doc.text('Cada documento en dólares entra a los saldos con su equivalente en soles al tipo de cambio con el que se registró.', MARGIN, y.v)
     y.v += 5
     const sym = (c: string) => (c === 'USD' ? 'US$' : 'S/')
-    const amt = (n: number, c: string) => `${sym(c)} ${Number(n).toFixed(2)}`
+    const amt = (n: number, c: string) => `${sym(c)} ${formatNumber(n)}`
     const rows = (fx.by_currency ?? []).map((r) => [
       r.currency,
       amt(r.sum_income, r.currency),
@@ -354,8 +355,8 @@ export function generateCashSessionReportPdf(report: CashSessionReport, opts?: {
       doc.setFontSize(7.2)
       doc.setTextColor(...C_MUTED)
       const note = [
-        fx.rate_estimated_count > 0 ? `${fx.rate_estimated_count} movimiento(s) con TC del día de emisión (el documento no guardó TC).` : '',
-        fx.rate_missing_count > 0 ? `${fx.rate_missing_count} sin ningún TC: no incluidos en los totales en soles.` : '',
+        fx.rate_estimated_count > 0 ? `${formatCount(fx.rate_estimated_count)} movimiento(s) con TC del día de emisión (el documento no guardó TC).` : '',
+        fx.rate_missing_count > 0 ? `${formatCount(fx.rate_missing_count)} sin ningún TC: no incluidos en los totales en soles.` : '',
       ].filter(Boolean).join(' ')
       for (const ln of doc.splitTextToSize(note, INNER_W)) {
         ensureSpace(doc, y, 5)

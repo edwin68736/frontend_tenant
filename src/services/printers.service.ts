@@ -50,6 +50,7 @@ import type {
   PrinterKind,
   PrinterPaperWidth,
 } from '@/services/printers/types'
+import { formatNumber, formatQty } from '@/utils/formatNumber'
 
 export type {
   BluetoothDeviceInfo,
@@ -350,7 +351,7 @@ export function buildComandaEscPos(input: {
   out.push(...Array.from(textBytes(`${'-'.repeat(cols)}\n`)))
 
   for (const it of input.items) {
-    const qty = String(it.quantity ?? 0).replace(/\.0+$/, '')
+    const qty = formatQty(it.quantity ?? 0)
     const head = `${qty}x `
     const wrapped = wrapText(String(it.productName ?? '').trim(), Math.max(6, bigCols - head.length))
 
@@ -415,7 +416,7 @@ export function buildPrecuentaEscPos(input: {
   detailLines.push('-'.repeat(cols))
 
   for (const it of input.items) {
-    const qty = String(it.quantity ?? 0).replace(/\.0+$/, '')
+    const qty = formatQty(it.quantity ?? 0)
     let desc = normalizeTextForTicketPrint(String(it.productName ?? '').trim())
     for (const mod of it.modifierLines ?? []) {
       const m = normalizeTextForTicketPrint(String(mod).trim())
@@ -455,7 +456,7 @@ export function buildPrecuentaEscPos(input: {
 
 function moneyEsc(currency: string, n: number): string {
   const sym = currency === 'USD' ? 'US$' : 'S/'
-  return `${sym}${Number(n ?? 0).toFixed(2)}`
+  return `${sym}${formatNumber(n ?? 0)}`
 }
 
 /** Línea compacta etiqueta + monto (sin relleno); alinear a la derecha en impresora. */
@@ -492,6 +493,18 @@ function itemDetailRows(
 ): string[] {
   const { wCant, wMoney, wDesc } = itemDetailColWidths(cols, narrow)
   const rows: string[] = []
+  // Un valor que no cabe en su columna corría la fila y el recorte final se comía dígitos del importe.
+  // Con miles tampoco puede llenar la columna justa: quedaría pegado al de al lado.
+  const overflows = (v: string, w: number) => v.length > w || (v.includes(',') && v.length >= w)
+  if (overflows(cant, wCant) || overflows(pu, wMoney) || overflows(imp, wMoney)) {
+    const indent = ' '.repeat(cant.length + 1)
+    const lines = String(desc ?? '').split('\n').flatMap((part) => wrapText(part, cols - indent.length))
+    lines.forEach((l, i) => rows.push(`${i === 0 ? `${cant} ` : indent}${l}`))
+    const amounts = `${pu}  ${imp}`
+    if (amounts.length <= cols) rows.push(amounts.padStart(cols))
+    else rows.push(pu.padStart(cols), imp.padStart(cols))
+    return rows
+  }
   // La descripción trae renglones (nombre, precio base, extras, nota): cada uno se ajusta por separado.
   const descLines = String(desc ?? '').split('\n').flatMap((part) => wrapText(part, wDesc))
   for (let i = 0; i < descLines.length; i++) {
@@ -605,7 +618,7 @@ function despatchEscPosLines(printData: PrintData, cols: number): string[] {
   field('Inicio de traslado', d.fecha_traslado)
   field('Motivo de traslado', d.motivo_traslado)
   field('Modalidad', d.modalidad)
-  if (d.peso_total) field('Peso bruto total', `${d.peso_total.toFixed(2)} ${d.und_peso || 'KGM'}`)
+  if (d.peso_total) field('Peso bruto total', `${formatNumber(d.peso_total)} ${d.und_peso || 'KGM'}`)
   if (d.num_bultos) field('N de bultos', d.num_bultos)
   field('P. Partida', [d.partida.ubigueo, d.partida.address].filter(Boolean).join(' - '))
   field('P. Llegada', [d.llegada.ubigueo, d.llegada.address].filter(Boolean).join(' - '))
@@ -631,7 +644,7 @@ function despatchEscPosLines(printData: PrintData, cols: number): string[] {
   }
   section('BIENES A TRANSPORTAR')
   for (const it of printData.items ?? []) {
-    const qty = String(it.quantity ?? 0).replace(/\.0+$/, '')
+    const qty = formatQty(it.quantity ?? 0)
     const unit = (receiptItemDisplayUnit(it) || 'NIU').trim()
     const desc = normalizeTextForTicketPrint([it.code ? `[${it.code}]` : '', it.description || '-'].filter(Boolean).join(' '))
     wrapText(`${qty} ${unit}  ${desc}`, cols).forEach((x) => lines.push(x))
@@ -707,7 +720,7 @@ export async function buildSaleDocumentEscPos(
     }
 
     for (const it of printData.items ?? []) {
-      const qty = String(it.quantity ?? 0).replace(/\.0+$/, '')
+      const qty = formatQty(it.quantity ?? 0)
       let desc = receiptItemDisplayDescription(it)
       if (printData.fiscal?.has_prepayment_emit) {
         desc = `${desc} *** Pago Anticipado ***`

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { receivablesService } from '@/services/receivables.service'
+import { formatNumber } from '@/utils/formatNumber'
 
 type DetraccionBlock = {
   detraction_amount_pen?: number
@@ -27,7 +28,7 @@ export function BnConfirmationPanel({ saleId, detraccion, onUpdated }: Props) {
       <div className="rounded-lg border border-amber-100 bg-amber-50/60 p-3 text-sm">
         <p className="text-xs font-semibold text-amber-900 uppercase mb-1">Autodetracción</p>
         <p className="text-amber-950">
-          El cliente paga el total al proveedor; la detracción (S/ {detraccion.detraction_amount_pen.toFixed(2)}) la
+          El cliente paga el total al proveedor; la detracción (S/ {formatNumber(detraccion.detraction_amount_pen)}) la
           deposita el proveedor en su propia cuenta BN. No hay acreditación del cliente que confirmar.
         </p>
       </div>
@@ -74,7 +75,7 @@ export function BnConfirmationPanel({ saleId, detraccion, onUpdated }: Props) {
     <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
       <p className="text-xs font-semibold text-amber-800 uppercase mb-1">Detracción SPOT — pendiente BN</p>
       <p className="text-amber-900 mb-2">
-        Monto SPOT: S/ {Number(detraccion.detraction_amount_pen).toFixed(2)}. Confirme cuando el banco acredite la detracción.
+        Monto SPOT: S/ {formatNumber(detraccion.detraction_amount_pen)}. Confirme cuando el banco acredite la detracción.
       </p>
       <div className="flex gap-2">
         <button

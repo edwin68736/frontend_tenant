@@ -2,6 +2,7 @@ import { jsPDF } from 'jspdf'
 import type { MovementReportRow } from '@/services/cashbank.service'
 import { DETRACCION_PAYMENT_METHOD_NAME } from '@/utils/fiscalDetraction'
 import { downloadJsPdf } from '@/utils/downloadBlob'
+import { formatNumber, formatCount } from '@/utils/formatNumber'
 
 const PAGE_W = 210
 const MARGIN = 12
@@ -18,7 +19,7 @@ const C_ROW_ALT = [248, 250, 252] as const
 const C_ACCENT = [22, 101, 52] as const
 
 function money(n: number): string {
-  return `S/ ${Number(n).toFixed(2)}`
+  return `S/ ${formatNumber(n)}`
 }
 
 function fmtDate(d: string | undefined): string {
@@ -184,7 +185,7 @@ export async function downloadCashMovementsReportPdf(input: CashMovementsPdfInpu
   ])
 
   if (input.detractionMovements.length > 0) {
-    drawSectionTitle(doc, y, `${DETRACCION_PAYMENT_METHOD_NAME} (${input.detractionMovements.length})`)
+    drawSectionTitle(doc, y, `${DETRACCION_PAYMENT_METHOD_NAME} (${formatCount(input.detractionMovements.length)})`)
     ensureSpace(doc, y, 8)
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(7.5)

@@ -21,6 +21,7 @@ import {
   downloadCashMovementsReportExcel,
   downloadCashSessionReportExcel,
 } from '@/utils/cashReportExcel'
+import { formatNumber } from '@/utils/formatNumber'
 
 type Branch = { id: number; name: string }
 
@@ -175,7 +176,7 @@ function CashReportsContent() {
     else loadMovements()
   }
 
-  const formatMoney = (n: number) => `S/ ${Number(n).toFixed(2)}`
+  const formatMoney = (n: number) => `S/ ${formatNumber(n)}`
   const methodLabel = (m: string) => formatPaymentMethodLabel(m)
   const directIncomeRows = (report?.income_detail ?? []).filter(
     (row) => (row.type === 'venta' || row.type === 'cobro_cxc') && !isDetractionPaymentMethod(row.payment_method),

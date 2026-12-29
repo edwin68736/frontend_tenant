@@ -9,6 +9,7 @@ import { exportTableToExcel } from '@/utils/exportExcel'
 import type { ExportColumn } from '@/utils/exportPdf'
 import { formatDisplayDatePeru, getTodayPeru } from '@/utils/datesPeru'
 import { formatUnitPrice } from '@/utils/money'
+import { formatNumber, formatQty, formatCount } from '@/utils/formatNumber'
 
 type Branch = { id: number; name: string }
 
@@ -23,13 +24,13 @@ const getCurrentMonthRange = () => {
 function fmtMoney(n: unknown): string {
   const x = typeof n === 'number' ? n : Number(n)
   const safe = Number.isFinite(x) ? x : 0
-  return `S/ ${safe.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  return `S/ ${formatNumber(safe)}`
 }
 
 function fmtQty(n: unknown): string {
   const x = typeof n === 'number' ? n : Number(n)
   const safe = Number.isFinite(x) ? x : 0
-  return safe.toLocaleString('es-PE', { maximumFractionDigits: 3 })
+  return formatQty(safe, 3)
 }
 
 /** "F002" + "F002-00000366" → "F002-00000366" (el backend ya devuelve `number` con la serie
@@ -49,11 +50,11 @@ const EXPORT_COLS: ExportColumn<ProfitDetailRow>[] = [
   { key: 'contact_doc_number', label: 'Ruc/Dni', format: (v: unknown) => String(v ?? '') || '—' },
   { key: 'contact_name', label: 'Comercial' },
   { key: 'product_name', label: 'Detalle' },
-  { key: 'quantity', label: 'Cantidad', format: (v: unknown) => fmtQty(v) },
-  { key: 'purchase_price', label: 'Precio compra', format: (v: unknown) => formatUnitPrice(Number(v)) },
-  { key: 'sale_price', label: 'Precio venta', format: (v: unknown) => formatUnitPrice(Number(v)) },
-  { key: 'profit_unit', label: 'Ganancia unidad', format: (v: unknown) => formatUnitPrice(Number(v)) },
-  { key: 'profit_total', label: 'Ganancia total', format: (v: unknown) => Number(v).toFixed(2) },
+  { key: 'quantity', label: 'Cantidad', format: (v: unknown) => fmtQty(v), excelNumber: true },
+  { key: 'purchase_price', label: 'Precio compra', format: (v: unknown) => formatUnitPrice(Number(v)), excelNumber: true },
+  { key: 'sale_price', label: 'Precio venta', format: (v: unknown) => formatUnitPrice(Number(v)), excelNumber: true },
+  { key: 'profit_unit', label: 'Ganancia unidad', format: (v: unknown) => formatUnitPrice(Number(v)), excelNumber: true },
+  { key: 'profit_total', label: 'Ganancia total', format: (v: unknown) => formatNumber(v), excelNumber: true },
 ]
 
 export default function ProfitDetailReportPage() {
@@ -269,11 +270,11 @@ export default function ProfitDetailReportPage() {
             </div>
             <div className="rounded-2xl border border-teal-100 bg-teal-50 px-4 py-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">Comprobantes</p>
-              <p className="text-xl font-bold text-teal-950">{summary.distinct_sales ?? 0}</p>
+              <p className="text-xl font-bold text-teal-950">{formatCount(summary.distinct_sales ?? 0)}</p>
             </div>
             <div className="rounded-2xl border border-amber-100 bg-amber-50 px-4 py-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">Líneas de detalle</p>
-              <p className="text-xl font-bold text-amber-950">{summary.line_items ?? 0}</p>
+              <p className="text-xl font-bold text-amber-950">{formatCount(summary.line_items ?? 0)}</p>
             </div>
           </div>
         </>
@@ -353,8 +354,8 @@ export default function ProfitDetailReportPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-3 py-3 bg-gray-50/50">
               <div className="flex flex-wrap items-center gap-3">
                 <p className="text-sm text-gray-600">
-                  Mostrando {(effectivePage - 1) * perPage + 1}-{Math.min(effectivePage * perPage, totalRows)} de{' '}
-                  {totalRows}
+                  Mostrando {formatCount((effectivePage - 1) * perPage + 1)}-{formatCount(Math.min(effectivePage * perPage, totalRows))} de{' '}
+                  {formatCount(totalRows)}
                 </p>
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-gray-600 whitespace-nowrap">Mostrar</span>

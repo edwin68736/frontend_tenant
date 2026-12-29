@@ -4,6 +4,7 @@ import {
   isDetractionPaymentMethod,
 } from '@/utils/paymentMethodLabel'
 import { DETRACCION_PAYMENT_METHOD_NAME } from '@/utils/fiscalDetraction'
+import { formatNumber } from '@/utils/formatNumber'
 
 type Props = {
   payments?: SalePayment[]
@@ -15,7 +16,7 @@ type Props = {
 
 function fmt(n: number, currency = 'PEN') {
   const sym = currency === 'USD' ? 'US$' : 'S/'
-  return `${sym} ${n.toFixed(2)}`
+  return `${sym} ${formatNumber(n)}`
 }
 
 /** Desglose de pagos directos vs línea SPOT (detracción BN). */

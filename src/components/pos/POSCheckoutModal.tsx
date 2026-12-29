@@ -12,6 +12,7 @@ import { MoneyAmountInput } from '@/components/pos/MoneyAmountInput'
 import { formatMoney } from '@/utils/format'
 import {
   formatAmountDisplay,
+  formatAmountInput,
   paidCoversTotal,
   roundDisplay,
   roundSunat,
@@ -25,6 +26,7 @@ import { CheckoutCartBillingFields } from '@/components/pos/CheckoutCartBillingF
 import { SearchableSelect } from '@/components/SearchableSelect'
 import { normalizeDocTypeKey } from '@/utils/paymentMethodVisual'
 import { serviceChargeLabel } from '@/utils/serviceCharge'
+import {  } from '@/utils/formatNumber'
 
 export type CheckoutPaymentLine = {
   method: string
@@ -255,7 +257,7 @@ export function POSCheckoutModal({
     ? discountDraft
     : discountMode === 'percent'
       ? String(discountValue ?? 0)
-      : formatAmountDisplay(discountValue ?? 0)
+      : formatAmountInput(discountValue ?? 0)
 
   const handleDiscountFocus = () => {
     discountPrevRef.current = discountValue ?? 0

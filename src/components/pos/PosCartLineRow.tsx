@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Package, AlertTriangle } from 'lucide-react'
 import { clsx } from 'clsx'
-import { formatUnitPrice, roundSunat } from '@/utils/money'
+import { formatUnitPriceInput, roundSunat } from '@/utils/money'
 import { getProductImageUrl } from '@/services/products.service'
 import type { PosCartLine } from '@/utils/posCart'
 import {
@@ -20,6 +20,7 @@ import {
   unitAllowsDecimals,
 } from '@/constants/sunatUnits'
 import { useRoundedQuantityBadge } from '@/components/ui/UnitQuantityInput'
+import { formatQty } from '@/utils/formatNumber'
 
 type Props = {
   line: PosCartLine
@@ -40,14 +41,14 @@ type Props = {
 }
 
 // Hasta 6 decimales: el precio de una unidad de venta (gramo, mililitro) puede ser S/ 0.0045.
-function formatUnitPriceInput(n: number): string {
+function cartPriceInputText(n: number): string {
   const v = roundSunat(n)
-  return Number.isInteger(v) ? String(v) : formatUnitPrice(v)
+  return Number.isInteger(v) ? String(v) : formatUnitPriceInput(v)
 }
 
 /** Equivalente en unidad base (250 g con factor 0.001 → "0.25"): lo que se descuenta del stock. */
 function baseQuantityLabel(quantity: number, factor: number): string {
-  return String(Math.round(quantity * factor * 1e6) / 1e6)
+  return formatQty(quantity * factor)
 }
 
 function CartUnitPriceInput({
@@ -91,7 +92,7 @@ function CartUnitPriceInput({
       type="text"
       inputMode="decimal"
       readOnly={disabled}
-      value={editing ? draft : formatUnitPriceInput(unitPrice)}
+      value={editing ? draft : cartPriceInputText(unitPrice)}
       onFocus={() => {
         if (disabled) return
         savedRef.current = unitPrice
@@ -286,7 +287,7 @@ export function PosCartLineRow({
               <span className="block text-[10px] text-gray-500 font-mono">Serie: {line.serials.join(', ')}</span>
             ) : null}
             <div className="text-[11px] text-stone-400 mt-0.5">
-              x{line.quantity}
+              x{formatQty(line.quantity)}
               {saleUnit?.unit ? ` ${saleUnit.unit}` : ''} · {subtotalLabel}
             </div>
             {saleUnit && saleUnit.conversion_factor !== 1 && (
@@ -319,7 +320,7 @@ export function PosCartLineRow({
                   onCommit={(qty) => onQtySet!(qty)}
                 />
               ) : (
-                <span className="w-5 text-center text-xs font-bold tabular-nums">{line.quantity}</span>
+                <span className="w-5 text-center text-xs font-bold tabular-nums">{formatQty(line.quantity)}</span>
               )}
               <button
                 type="button"

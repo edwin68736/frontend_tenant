@@ -14,6 +14,7 @@ import { formatUnitPrice } from '@/utils/money'
 import type { ExportColumn } from '@/utils/exportPdf'
 import { formatDisplayDatePeru, getTodayPeru } from '@/utils/datesPeru'
 import { resolveSaleUnitNames, saleLineUnitLabel } from '@/utils/saleUnitNames'
+import { formatNumber, formatQty, formatCount } from '@/utils/formatNumber'
 
 type Branch = { id: number; name: string }
 
@@ -58,22 +59,22 @@ const EXPORT_COLS: ExportColumn<Row>[] = [
   { key: 'product_code', label: 'Código' },
   { key: 'product_name', label: 'Producto' },
   { key: 'unit', label: 'Unidad de venta', format: (_v: unknown, row: Row) => unitCellLabel(row) },
-  { key: 'quantity_sold', label: 'Cantidad', format: (v: unknown) => Number(v).toFixed(3) },
-  { key: 'sales_count', label: 'Comprobantes', format: (v: unknown) => String(v ?? '') },
-  { key: 'total_amount', label: 'Total (S/)', format: (v: unknown) => Number(v).toFixed(2) },
-  { key: 'avg_unit_price', label: 'Precio prom. (S/)', format: (v: unknown) => formatUnitPrice(Number(v)) },
+  { key: 'quantity_sold', label: 'Cantidad', format: (v: unknown) => formatNumber(v, { decimals: 3 }), excelNumber: true },
+  { key: 'sales_count', label: 'Comprobantes', format: (v: unknown) => formatCount(v), excelNumber: true },
+  { key: 'total_amount', label: 'Total (S/)', format: (v: unknown) => formatNumber(v), excelNumber: true },
+  { key: 'avg_unit_price', label: 'Precio prom. (S/)', format: (v: unknown) => formatUnitPrice(Number(v)), excelNumber: true },
 ]
 
 function fmtMoney(n: unknown): string {
   const x = typeof n === 'number' ? n : Number(n)
   const safe = Number.isFinite(x) ? x : 0
-  return `S/ ${safe.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  return `S/ ${formatNumber(safe)}`
 }
 
 function fmtQty(n: unknown): string {
   const x = typeof n === 'number' ? n : Number(n)
   const safe = Number.isFinite(x) ? x : 0
-  return safe.toLocaleString('es-PE', { maximumFractionDigits: 3 })
+  return formatQty(safe, 3)
 }
 
 export default function SalesByProductReportPage() {
@@ -316,17 +317,17 @@ export default function SalesByProductReportPage() {
             </div>
             <div className="rounded-2xl border border-teal-100 bg-teal-50 px-4 py-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">Comprobantes</p>
-              <p className="text-xl font-bold text-teal-950">{summary.distinct_sales ?? 0}</p>
+              <p className="text-xl font-bold text-teal-950">{formatCount(summary.distinct_sales ?? 0)}</p>
               <p className="text-[11px] text-teal-800/80 mt-0.5">Ventas distintas en el período</p>
             </div>
             <div className="rounded-2xl border border-amber-100 bg-amber-50 px-4 py-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">Líneas de detalle</p>
-              <p className="text-xl font-bold text-amber-950">{summary.line_items ?? 0}</p>
+              <p className="text-xl font-bold text-amber-950">{formatCount(summary.line_items ?? 0)}</p>
               <p className="text-[11px] text-amber-900/80 mt-0.5">Ítems en todas las ventas</p>
             </div>
             <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-700">Productos</p>
-              <p className="text-xl font-bold text-slate-900">{summary.products_count ?? 0}</p>
+              <p className="text-xl font-bold text-slate-900">{formatCount(summary.products_count ?? 0)}</p>
               <p className="text-[11px] text-slate-600 mt-0.5">En este ranking</p>
             </div>
           </div>
@@ -376,7 +377,7 @@ export default function SalesByProductReportPage() {
                           <td className="px-4 py-2 text-gray-900">{row.product_name}</td>
                           <td className="px-4 py-2 text-gray-600">{unitCellLabel(row)}</td>
                           <td className="px-4 py-2 text-right tabular-nums">{fmtQty(row.quantity_sold)}</td>
-                          <td className="px-4 py-2 text-right tabular-nums text-gray-700">{row.sales_count ?? 0}</td>
+                          <td className="px-4 py-2 text-right tabular-nums text-gray-700">{formatCount(row.sales_count ?? 0)}</td>
                           <td className="px-4 py-2 text-right tabular-nums font-medium text-gray-900">
                             {fmtMoney(row.total_amount)}
                           </td>
@@ -401,8 +402,8 @@ export default function SalesByProductReportPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-3 py-3 bg-gray-50/50">
               <div className="flex flex-wrap items-center gap-3">
                 <p className="text-sm text-gray-600">
-                  Mostrando {(effectivePage - 1) * perPage + 1}-{Math.min(effectivePage * perPage, totalRows)} de{' '}
-                  {totalRows}
+                  Mostrando {formatCount((effectivePage - 1) * perPage + 1)}-{formatCount(Math.min(effectivePage * perPage, totalRows))} de{' '}
+                  {formatCount(totalRows)}
                 </p>
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-gray-600 whitespace-nowrap">Mostrar</span>

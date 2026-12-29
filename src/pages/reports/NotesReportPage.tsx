@@ -13,6 +13,7 @@ import {
   billingStatusLabel,
   normalizeBillingStatus,
 } from '@/constants/billingStatus'
+import { formatCount } from '@/utils/formatNumber'
 
 type NoteKind = 'all' | 'credit' | 'debit'
 
@@ -198,7 +199,7 @@ export default function NotesReportPage() {
           <p className="text-lg font-bold text-blue-700">{formatSaleMoney(totals.debit)}</p>
         </div>
         <div className="bg-white border border-gray-200 rounded-2xl p-4">
-          <p className="text-xs text-gray-500">Total del período ({totals.count} notas)</p>
+          <p className="text-xs text-gray-500">Total del período ({formatCount(totals.count)} notas)</p>
           <p className="text-lg font-bold text-gray-800">{formatSaleMoney(totals.total)}</p>
         </div>
       </div>
@@ -225,7 +226,7 @@ export default function NotesReportPage() {
                   </span>
                 </td>
                 <td className="px-4 py-2 text-gray-700">{m.code} - {m.label}</td>
-                <td className="px-4 py-2 text-gray-600">{m.count}</td>
+                <td className="px-4 py-2 text-gray-600">{formatCount(m.count)}</td>
                 <td className="px-4 py-2 font-medium text-gray-800">{formatSaleMoney(m.total)}</td>
               </tr>
             ))}

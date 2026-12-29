@@ -1,3 +1,4 @@
+import { formatNumber, formatCount } from '@/utils/formatNumber'
 // Arqueo de caja (conteo de efectivo por denominación) — compartido entre CashPage.tsx (registrar/
 // corregir apertura, arqueo con caja abierta, arqueo del historial) y CashSessionDetailPage.tsx
 // (mostrarlo de solo lectura dentro del detalle completo de una sesión).
@@ -84,11 +85,11 @@ export function ArqueoTable({
               onChange={e => onChange({ ...arqueo, [d.value]: Math.max(0, Math.floor(Number(e.target.value) || 0)) })}
             />
           ) : (
-            <span className="text-right block">{qty}</span>
+            <span className="text-right block">{formatCount(qty)}</span>
           )}
         </td>
         <td className={`${cellClass} text-gray-600`}>{denomDisplay}</td>
-        <td className={`${cellClass} text-right font-medium`}>{importe.toFixed(2)}</td>
+        <td className={`${cellClass} text-right font-medium`}>{formatNumber(importe)}</td>
       </tr>
     )
   }
@@ -109,7 +110,7 @@ export function ArqueoTable({
           {ARQUEO_DENOMINATIONS.map(renderRow)}
           <tr>
             <td colSpan={3} className="px-2 py-2 font-semibold border-t border-gray-200 bg-amber-50/80 text-gray-800">TOTAL EFECTIVO</td>
-            <td className={`px-2 py-2 text-right border-t border-gray-200 bg-amber-50/80 font-semibold ${totalColorClass ?? 'text-gray-800'}`}>{total.toFixed(2)}</td>
+            <td className={`px-2 py-2 text-right border-t border-gray-200 bg-amber-50/80 font-semibold ${totalColorClass ?? 'text-gray-800'}`}>{formatNumber(total)}</td>
           </tr>
         </tbody>
       </table>

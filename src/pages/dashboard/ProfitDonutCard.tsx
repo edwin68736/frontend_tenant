@@ -3,9 +3,10 @@ import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts'
 import { X } from 'lucide-react'
 import { dashboardService, type DashboardProfit } from '@/services/dashboard.service'
 import { productsService } from '@/services/products.service'
+import { formatMoney } from '@/utils/format'
+import {  } from '@/utils/formatNumber'
 
-const fmtMoney = (n: number) =>
-  new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN', minimumFractionDigits: 2 }).format(n || 0)
+const fmtMoney = (n: number) => formatMoney(n || 0)
 
 // Colores del gráfico y de la lista: el mismo para que se lea sin leyenda.
 const INCOME_COLOR = '#2563eb'

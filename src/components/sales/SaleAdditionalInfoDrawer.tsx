@@ -22,6 +22,7 @@ import {
   PrepaymentDeductionSection,
   type PrepaymentDeductionSectionProps,
 } from '@/components/prepayment/PrepaymentDeductionSection'
+import { formatNumber } from '@/utils/formatNumber'
 
 export type { FiscalGuiaKind, FiscalGuiaRow } from '@/utils/fiscalRetention'
 
@@ -254,8 +255,8 @@ export function SaleAdditionalInfoDrawer({
                 {preview.applicable && (
                   <>
                     {' '}
-                    — Retención: S/ {preview.retentionAmount.toFixed(2)} · Neto: S/{' '}
-                    {preview.netCollectible.toFixed(2)}
+                    — Retención: S/ {formatNumber(preview.retentionAmount)} · Neto: S/{' '}
+                    {formatNumber(preview.netCollectible)}
                   </>
                 )}
               </p>

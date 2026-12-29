@@ -4,6 +4,7 @@ import type { ProductReportRow } from '@/services/products.service'
 import { publicEcommerceService, type PublicProductOptions } from '@/services/ecommerce.service'
 import type { StoreLineSelection } from './storeCart'
 import ProductGallery from './ProductGallery'
+import { formatNumber, formatQty } from '@/utils/formatNumber'
 
 /** Producto que obliga a elegir algo antes de agregarlo al carrito. */
 export function productNeedsOptions(p: ProductReportRow): boolean {
@@ -18,12 +19,12 @@ export interface ChosenLine {
 }
 
 function formatSoles(n: number): string {
-  return `S/ ${Number(n).toFixed(2)}`
+  return `S/ ${formatNumber(n)}`
 }
 
 /** Entero tal cual; con decimales (ej. productos por peso) recorta ceros de más. */
 function formatStockQty(n: number): string {
-  return Number.isInteger(n) ? String(n) : Number(n.toFixed(2)).toString()
+  return formatQty(n, 2)
 }
 
 export default function ProductDetailModal({
@@ -280,7 +281,7 @@ export default function ProductDetailModal({
             {!outOfStock && (
               <div className="vs-qty">
                 <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Menos"><Minus size={17} /></button>
-                <span aria-live="polite">{qty}</span>
+                <span aria-live="polite">{formatQty(qty)}</span>
                 <button type="button" onClick={() => setQty((q) => q + 1)} aria-label="Más"><Plus size={17} /></button>
               </div>
             )}

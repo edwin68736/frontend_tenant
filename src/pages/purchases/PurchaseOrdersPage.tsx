@@ -23,6 +23,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useAuth } from '@/contexts/AuthContext'
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
 import { formatDisplayDatePeru } from '@/utils/datesPeru'
+import { formatNumber, formatQty } from '@/utils/formatNumber'
 
 export const currencySymbol = (c: string) => (c === 'USD' ? 'US$' : 'S/')
 
@@ -201,10 +202,10 @@ function PurchaseOrdersContent() {
                     {o.expected_date ? formatDisplayDatePeru(o.expected_date) : '—'}
                   </td>
                   <td className="px-4 py-3 font-semibold text-gray-800">
-                    {currencySymbol(o.currency)} {Number(o.total).toFixed(2)}
+                    {currencySymbol(o.currency)} {formatNumber(o.total)}
                     {o.currency === 'USD' && o.exchange_rate ? (
                       <span className="block text-xs font-normal text-gray-400">
-                        ≈ S/ {(Number(o.total) * Number(o.exchange_rate)).toFixed(2)} (TC {Number(o.exchange_rate).toFixed(3)})
+                        ≈ S/ {formatNumber(Number(o.total) * Number(o.exchange_rate))} (TC {formatNumber(o.exchange_rate, { decimals: 3 })})
                       </span>
                     ) : null}
                   </td>
@@ -278,7 +279,7 @@ function PurchaseOrdersContent() {
             <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
               <div><dt className="text-xs text-gray-500">Emisión</dt><dd>{formatDisplayDatePeru(detail.order.issue_date)}</dd></div>
               <div><dt className="text-xs text-gray-500">Entrega</dt><dd>{detail.order.expected_date ? formatDisplayDatePeru(detail.order.expected_date) : '—'}</dd></div>
-              <div><dt className="text-xs text-gray-500">Moneda</dt><dd>{detail.order.currency}{detail.order.exchange_rate ? ` · TC ${Number(detail.order.exchange_rate).toFixed(3)}` : ''}</dd></div>
+              <div><dt className="text-xs text-gray-500">Moneda</dt><dd>{detail.order.currency}{detail.order.exchange_rate ? ` · TC ${formatNumber(detail.order.exchange_rate, { decimals: 3 })}` : ''}</dd></div>
               <div><dt className="text-xs text-gray-500">Condición de pago</dt><dd>{detail.order.payment_condition || '—'}</dd></div>
             </dl>
             <div className="overflow-x-auto rounded-xl border border-gray-200">
@@ -295,18 +296,18 @@ function PurchaseOrdersContent() {
                   {detail.items.map(it => (
                     <tr key={it.id} className="border-t border-gray-50">
                       <td className="px-3 py-2">{it.description}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{it.quantity} {it.unit}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{Number(it.unit_cost).toFixed(2)}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{Number(it.total ?? 0).toFixed(2)}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{formatQty(it.quantity)} {it.unit}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{formatNumber(it.unit_cost)}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{formatNumber(it.total ?? 0)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
             <div className="text-right text-sm space-y-0.5">
-              <p className="text-gray-600">Subtotal {currencySymbol(detail.order.currency)} {Number(detail.order.subtotal).toFixed(2)}</p>
-              <p className="text-gray-600">IGV {currencySymbol(detail.order.currency)} {Number(detail.order.tax_amount).toFixed(2)}</p>
-              <p className="font-bold text-gray-800 text-base">Total {currencySymbol(detail.order.currency)} {Number(detail.order.total).toFixed(2)}</p>
+              <p className="text-gray-600">Subtotal {currencySymbol(detail.order.currency)} {formatNumber(detail.order.subtotal)}</p>
+              <p className="text-gray-600">IGV {currencySymbol(detail.order.currency)} {formatNumber(detail.order.tax_amount)}</p>
+              <p className="font-bold text-gray-800 text-base">Total {currencySymbol(detail.order.currency)} {formatNumber(detail.order.total)}</p>
             </div>
             {detail.order.notes && <p className="text-sm text-gray-600 whitespace-pre-wrap">{detail.order.notes}</p>}
             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100">

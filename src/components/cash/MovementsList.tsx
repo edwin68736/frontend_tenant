@@ -1,6 +1,7 @@
 import { TrendingUp, TrendingDown, RotateCcw } from 'lucide-react'
 import type { CashMovement } from '@/services/cashbank.service'
 import { categoryLabel } from '@/utils/cashMovementCategories'
+import { formatNumber } from '@/utils/formatNumber'
 
 /** Lista de movimientos de una sesión — usada en CashSessionDetailPage.tsx. `onReverse` solo se
  *  pasa cuando la sesión está abierta (una cerrada no admite revertir movimientos manuales, el
@@ -48,7 +49,7 @@ export function MovementsList({
             </div>
             <div className="flex items-center gap-1.5 flex-shrink-0 self-end sm:self-auto">
               <p className={`font-bold text-sm ${m.type === 'income' ? 'text-green-600' : 'text-red-500'}`}>
-                {m.type === 'income' ? '+' : '-'} S/ {Number(m.amount).toFixed(2)}
+                {m.type === 'income' ? '+' : '-'} S/ {formatNumber(m.amount)}
               </p>
               {canReverse && (
                 <button

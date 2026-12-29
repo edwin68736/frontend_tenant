@@ -1,5 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { UnitQuantityInput } from '@/components/ui/UnitQuantityInput'
+import { formatNumber } from '@/utils/formatNumber'
 
 export interface InventoryDocumentLineRow {
   tempId: number
@@ -85,7 +86,7 @@ export function InventoryDocumentLines({
                   />
                 </td>
                 <td className="px-3 py-2 font-mono text-sm text-gray-700">
-                  S/ {(line.quantity * (line.unit_cost || 0)).toFixed(2)}
+                  S/ {formatNumber(line.quantity * (line.unit_cost || 0))}
                 </td>
                 <td className="px-3 py-2">
                   {!disabled && (

@@ -8,6 +8,7 @@ import { exportTableToPdf } from '@/utils/exportPdf'
 import { exportTableToExcel } from '@/utils/exportExcel'
 import type { ExportColumn } from '@/utils/exportPdf'
 import { formatDisplayDatePeru, getTodayPeru } from '@/utils/datesPeru'
+import { formatNumber, formatCount } from '@/utils/formatNumber'
 
 const PER_PAGE_OPTIONS = [10, 25, 50, 100] as const
 
@@ -21,11 +22,11 @@ const COLS: ExportColumn<Purchase>[] = [
   {
     key: 'exchange_rate',
     label: 'TC',
-    format: (v: unknown, r: Purchase) => (r.currency === 'USD' && v ? Number(v).toFixed(3) : ''),
+    format: (v: unknown, r: Purchase) => (r.currency === 'USD' && v ? formatNumber(v, { decimals: 3 }) : ''),
   },
-  { key: 'subtotal', label: 'Subtotal', format: (v: unknown, r: Purchase) => formatSaleMoney(Number(v), r.currency) },
-  { key: 'tax_amount', label: 'IGV', format: (v: unknown, r: Purchase) => formatSaleMoney(Number(v), r.currency) },
-  { key: 'total', label: 'Total', format: (v: unknown, r: Purchase) => formatSaleMoney(Number(v), r.currency) },
+  { key: 'subtotal', label: 'Subtotal', format: (v: unknown, r: Purchase) => formatSaleMoney(Number(v), r.currency), excelNumber: true },
+  { key: 'tax_amount', label: 'IGV', format: (v: unknown, r: Purchase) => formatSaleMoney(Number(v), r.currency), excelNumber: true },
+  { key: 'total', label: 'Total', format: (v: unknown, r: Purchase) => formatSaleMoney(Number(v), r.currency), excelNumber: true },
   {
     key: 'total_pen',
     label: 'Total en soles',
@@ -239,7 +240,7 @@ export default function PurchasesReportPage() {
           {totals.map(t => (
             <div key={t.currency} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
               <p className="text-xs text-gray-500">
-                {t.currency === 'USD' ? 'Compras en dólares' : 'Compras en soles'} · {t.count} comprobante{t.count === 1 ? '' : 's'}
+                {t.currency === 'USD' ? 'Compras en dólares' : 'Compras en soles'} · {formatCount(t.count)} comprobante{t.count === 1 ? '' : 's'}
               </p>
               <p className="text-xl font-bold text-gray-800 tabular-nums">{formatSaleMoney(t.total, t.currency)}</p>
               <p className="text-xs text-gray-400">
@@ -305,8 +306,8 @@ export default function PurchasesReportPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-3 py-3 bg-gray-50/50">
               <div className="flex flex-wrap items-center gap-3">
                 <p className="text-sm text-gray-600">
-                  Mostrando {(effectivePage - 1) * perPage + 1}-{Math.min(effectivePage * perPage, totalRows)} de{' '}
-                  {totalRows}
+                  Mostrando {formatCount((effectivePage - 1) * perPage + 1)}-{formatCount(Math.min(effectivePage * perPage, totalRows))} de{' '}
+                  {formatCount(totalRows)}
                 </p>
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-gray-600 whitespace-nowrap">Mostrar</span>

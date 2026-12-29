@@ -18,6 +18,7 @@ import { contactsService } from '@/services/contacts.service'
 import { formatTipoDocIdentidadDisplay } from '@/constants/sunat'
 import { formatPaymentMethodLabel } from '@/utils/paymentMethodLabel'
 import type { Purchase, PurchaseDetail, PurchaseItem } from '@/services/purchases.service'
+import { formatNumber, formatQty } from '@/utils/formatNumber'
 
 /**
  * PDF de una compra (A4 y ticket). Es un documento de CONTROL INTERNO del comprobante del proveedor (no es un
@@ -74,9 +75,8 @@ const ROW_ALT: [number, number, number] = [248, 250, 252]
 const BODY_BOTTOM = PAGE_H - 16
 
 const symbol = (c: string) => (c === 'USD' ? 'US$' : 'S/')
-const money = (n: number | undefined) =>
-  Number(n ?? 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const qtyText = (n: number) => Number(n).toLocaleString('es-PE', { maximumFractionDigits: 3 })
+const money = (n: number | undefined) => formatNumber(n ?? 0)
+const qtyText = (n: number) => formatQty(n, 3)
 
 function fmtDate(d?: string | null): string {
   if (!d) return '—'
@@ -300,7 +300,7 @@ async function generateA4({ purchase: p, lines, supplier, paymentLabel, preview 
     ['Tipo de documento:', String(p.doc_type || '—')],
     ['N° comprobante:', purchaseDocNumber(p)],
     ['Fecha de emisión:', fmtDate(p.issue_date)],
-    ['Moneda:', p.currency === 'USD' ? `Dólares (USD)${p.exchange_rate ? ` · TC ${Number(p.exchange_rate).toFixed(3)}` : ''}` : 'Soles (PEN)'],
+    ['Moneda:', p.currency === 'USD' ? `Dólares (USD)${p.exchange_rate ? ` · TC ${formatNumber(p.exchange_rate, { decimals: 3 })}` : ''}` : 'Soles (PEN)'],
     ['Forma de pago:', paymentLabel],
     ['Estado:', statusLabel(p)],
   ]
@@ -378,7 +378,7 @@ async function generateA4({ purchase: p, lines, supplier, paymentLabel, preview 
   line('TOTAL:', `${sym} ${money(p.total)}`, true)
   if (p.currency === 'USD' && p.exchange_rate) {
     font(8)
-    doc.text(`Equivalente en soles (TC ${Number(p.exchange_rate).toFixed(3)}):`, totalsX - 6, y)
+    doc.text(`Equivalente en soles (TC ${formatNumber(p.exchange_rate, { decimals: 3 })}):`, totalsX - 6, y)
     doc.text(`S/ ${money(Number(p.total) * Number(p.exchange_rate))}`, MARGIN + CONTENT_W - 1.5, y, { align: 'right' })
     y += LINE_H
   }
@@ -509,7 +509,7 @@ async function generateTicket(
   row('Fecha:', fmtDate(p.issue_date))
   row('Proveedor:', supplier.name || '—')
   if (supplier.docLabel) row('Doc.:', supplier.docLabel)
-  row('Moneda:', p.currency === 'USD' ? `USD${p.exchange_rate ? ` · TC ${Number(p.exchange_rate).toFixed(3)}` : ''}` : 'Soles (PEN)')
+  row('Moneda:', p.currency === 'USD' ? `USD${p.exchange_rate ? ` · TC ${formatNumber(p.exchange_rate, { decimals: 3 })}` : ''}` : 'Soles (PEN)')
   row('Pago:', paymentLabel)
   y += 1
   rule()

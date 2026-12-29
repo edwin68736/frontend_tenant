@@ -15,6 +15,7 @@ import { salePaymentMethodLabelEs } from '@/utils/paymentMethodLabels'
 import { formatBankAccountLines, formatWalletAccountLine } from '@/utils/receiptBankAccounts'
 import { getNotaVentaPrintLayout, type NotaVentaPrintLayoutSettings } from '@/services/printers/notaVentaPrintLayout'
 import { PAGE_W, PAGE_H, MARGIN, CONTENT_W, LINE_H, FONT, FONT_SM, FONT_XS, FONT_TITLE, GRAY, CLIENT_LABEL_W, SUNAT_QR_SIZE, formatDocNumber, formatPlainAmount, formatDisplayDate, a4DocTypeTitle, itemLineDiscount, resolveDueDate, customerPayments, primaryPaymentLabel, moneySymbol, qrDataUrl, type A4Ctx, drawTransportDetailBox, drawLineWithPageBreak, drawLegendAndNotes, drawFooter, setFont, useA4FontFamily , currencyLabel, issuerContactLines } from './common'
+import { formatNumber, formatQty } from '@/utils/formatNumber'
 
 /** Tipografía del diseño Moderno: sans-serif, pedida por el cliente el 14-oct-2026. */
 export const MODERN_FONT_FAMILY = 'helvetica'
@@ -387,7 +388,7 @@ function drawItemsTable(ctx: A4Ctx, data: PrintData): number {
     if (data.fiscal?.has_prepayment_emit) desc = `${desc}\n*** Pago Anticipado ***`
     renderRow({
       code: it.code || '—',
-      qty: String(it.quantity),
+      qty: formatQty(it.quantity),
       unit: (receiptItemDisplayUnit(it) || 'NIU').slice(0, 8),
       desc,
       pu: receiptItemDisplayUnitPrice(it, formatPlainAmount),
@@ -464,12 +465,12 @@ function postLeftRows(data: PrintData): InfoRow[] {
       })
     }
     if (f.detraccion_rate_percent != null) {
-      rows.push({ label: 'Porcentaje detracción', value: `${f.detraccion_rate_percent.toFixed(2)}%` })
+      rows.push({ label: 'Porcentaje detracción', value: `${formatNumber(f.detraccion_rate_percent)}%` })
     }
     if (f.detraccion_amount != null) {
       // A pedido del negocio, este monto se redondea al entero más cercano (10.56 → 11, 10.54 →
       // 10) — a diferencia del resto de importes del comprobante, que siempre llevan 2 decimales.
-      rows.push({ label: 'Monto detracción', value: `${moneySymbol(data.currency)} ${Math.round(f.detraccion_amount)}` })
+      rows.push({ label: 'Monto detracción', value: `${moneySymbol(data.currency)} ${formatNumber(Math.round(f.detraccion_amount), { decimals: 0 })}` })
     }
     if (f.detraccion_payment_method_code || f.detraccion_payment_method_label) {
       // Solo la descripción del catálogo 59 ("Depósito en cuenta"), no el código.
@@ -488,7 +489,7 @@ function postTotalRows(data: PrintData): TotalRow[] {
   const sym = moneySymbol(data.currency)
   const rows: TotalRow[] = buildReceiptTotalLines(data).map((row) => ({
     label: `${row.label.toUpperCase().replace(/:$/, '')} ${sym}`,
-    amount: row.negative ? `- ${Math.abs(row.amount).toFixed(2)}` : Math.abs(row.amount).toFixed(2),
+    amount: row.negative ? `- ${formatNumber(Math.abs(row.amount))}` : formatNumber(Math.abs(row.amount)),
     bold: row.bold,
   }))
   const f = data.fiscal

@@ -8,6 +8,7 @@ import {
   parsePriceUpdateExcel,
   type ParsedPriceUpdateRow,
 } from '@/utils/productPriceUpdateImport'
+import { formatNumber, formatCount } from '@/utils/formatNumber'
 
 type Props = {
   open: boolean
@@ -67,7 +68,7 @@ export function ProductPriceUpdateModal({ open, onClose, branchId, branchName, o
         return
       }
       await exportPriceUpdateList(all, 'actualizar-precios.xlsx')
-      toast.success(`${all.length} producto(s) exportado(s)`)
+      toast.success(`${formatCount(all.length)} producto(s) exportado(s)`)
     } catch {
       toast.error('Error al descargar la lista')
     } finally {
@@ -90,9 +91,9 @@ export function ProductPriceUpdateModal({ open, onClose, branchId, branchName, o
       setParseErrors(parsed.errors)
       setStep('validated')
       if (parsed.errors.length > 0) {
-        toast.warning(`${parsed.errors.length} fila(s) con error. Corrige el Excel antes de actualizar.`)
+        toast.warning(`${formatCount(parsed.errors.length)} fila(s) con error. Corrige el Excel antes de actualizar.`)
       } else {
-        toast.success(`${parsed.rows.length} fila(s) listas`)
+        toast.success(`${formatCount(parsed.rows.length)} fila(s) listas`)
       }
     } catch {
       toast.error('No se pudo leer el archivo Excel')
@@ -188,8 +189,8 @@ export function ProductPriceUpdateModal({ open, onClose, branchId, branchName, o
           {step === 'done' && result && (
             <div className="space-y-2">
               <div className={`rounded-xl border p-3 text-sm ${result.errors === 0 ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
-                <strong>{result.updated}</strong> precio(s) actualizado(s)
-                {result.errors > 0 && <>, <strong>{result.errors}</strong> con error</>}.
+                <strong>{formatCount(result.updated)}</strong> precio(s) actualizado(s)
+                {result.errors > 0 && <>, <strong>{formatCount(result.errors)}</strong> con error</>}.
               </div>
               {result.errors > 0 && (
                 <ul className="text-xs text-red-700 max-h-40 overflow-y-auto border border-red-100 rounded-xl p-2 space-y-1">
@@ -262,8 +263,8 @@ function ValidationSummary({ rows, errors }: { rows: ParsedPriceUpdateRow[]; err
                 <tr key={r.rowNumber} className="border-t border-gray-100">
                   <td className="px-2 py-1.5">{r.rowNumber}</td>
                   <td className="px-2 py-1.5 font-mono">{r.code}</td>
-                  <td className="px-2 py-1.5">{r.salePrice != null ? r.salePrice.toFixed(2) : '—'}</td>
-                  <td className="px-2 py-1.5">{r.purchasePrice != null ? r.purchasePrice.toFixed(2) : '—'}</td>
+                  <td className="px-2 py-1.5">{r.salePrice != null ? formatNumber(r.salePrice) : '—'}</td>
+                  <td className="px-2 py-1.5">{r.purchasePrice != null ? formatNumber(r.purchasePrice) : '—'}</td>
                 </tr>
               ))}
             </tbody>

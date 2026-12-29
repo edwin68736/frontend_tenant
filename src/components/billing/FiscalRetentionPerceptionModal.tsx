@@ -32,6 +32,7 @@ import { useExchangeRate } from '@/hooks/useExchangeRate'
 import { useBranch } from '@/contexts/BranchContext'
 import { toISOStringPeru, toDateTimeLocalPeru, fromDateTimeLocalToISOPeru } from '@/utils/datesPeru'
 import { toTipoDocIdentidadCode } from '@/constants/sunat'
+import { formatNumber } from '@/utils/formatNumber'
 
 type Mode = 'retention' | 'perception'
 
@@ -520,8 +521,8 @@ export function FiscalRetentionPerceptionModal({ mode, open, onClose, onCreated,
                   + Pago parcial
                 </button>
                 <div className="text-xs text-gray-600 grid grid-cols-2 gap-2 pt-1 border-t">
-                  <span>{obligationLabel}: S/ {d.imp_obligacion.toFixed(2)}</span>
-                  <span>{netLabel}: S/ {d.imp_neto.toFixed(2)}</span>
+                  <span>{obligationLabel}: S/ {formatNumber(d.imp_obligacion)}</span>
+                  <span>{netLabel}: S/ {formatNumber(d.imp_neto)}</span>
                 </div>
               </div>
             ))}
@@ -533,8 +534,8 @@ export function FiscalRetentionPerceptionModal({ mode, open, onClose, onCreated,
           </div>
 
           <div className="grid grid-cols-2 gap-3 bg-gray-50 rounded-xl p-3 font-medium">
-            <div>{obligationLabel}: S/ {totals.obligation.toFixed(2)}</div>
-            <div>{netLabel}: S/ {totals.net.toFixed(2)}</div>
+            <div>{obligationLabel}: S/ {formatNumber(totals.obligation)}</div>
+            <div>{netLabel}: S/ {formatNumber(totals.net)}</div>
           </div>
         </div>
 

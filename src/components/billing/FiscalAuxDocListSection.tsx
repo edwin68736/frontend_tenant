@@ -23,6 +23,7 @@ import {
   normalizeBillingStatus,
 } from '@/constants/billingStatus'
 import { FiscalDocumentTimeline } from '@/components/billing/FiscalDocumentTimeline'
+import { formatNumber } from '@/utils/formatNumber'
 
 type AuxKind = 'retention' | 'perception'
 type AuxDoc = SunatRetention | SunatPerception
@@ -32,8 +33,8 @@ function docBillingStatus(d: AuxDoc): string {
 }
 
 function amountLabel(kind: AuxKind, d: AuxDoc): string {
-  if (kind === 'retention') return `S/ ${Number((d as SunatRetention).imp_retenido).toFixed(2)}`
-  return `S/ ${Number((d as SunatPerception).imp_percibido).toFixed(2)}`
+  if (kind === 'retention') return `S/ ${formatNumber((d as SunatRetention).imp_retenido)}`
+  return `S/ ${formatNumber((d as SunatPerception).imp_percibido)}`
 }
 
 function reversionTipo(kind: AuxKind): string {

@@ -1,4 +1,5 @@
 import type { BillingContextView, BillingHub, TenantSubscriptionView } from '@/services/subscription.service'
+import { formatNumber } from '@/utils/formatNumber'
 
 export type UrgencyTier =
   | 'normal'
@@ -101,7 +102,7 @@ export function paymentStatusUI(status: string) {
 }
 
 export function formatMoney(n: number, c = 'PEN') {
-  return `${c === 'PEN' ? 'S/' : `${c} `}${n.toFixed(2)}`
+  return `${c === 'PEN' ? 'S/' : `${c} `}${formatNumber(n)}`
 }
 
 export function formatDate(iso: string) {

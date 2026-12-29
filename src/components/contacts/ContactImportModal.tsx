@@ -10,6 +10,7 @@ import {
   type ParsedContactRow,
 } from '@/utils/contactImport'
 import type { ContactBulkImportResult } from '@/services/contacts.service'
+import { formatCount } from '@/utils/formatNumber'
 
 type Props = {
   open: boolean
@@ -207,11 +208,11 @@ export function ContactImportModal({ open, onClose, onImported }: Props) {
           <div className="grid grid-cols-3 gap-3 text-center">
             <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
               <p className="text-xs text-emerald-700">Creados</p>
-              <p className="text-xl font-bold text-emerald-800">{result.created}</p>
+              <p className="text-xl font-bold text-emerald-800">{formatCount(result.created)}</p>
             </div>
             <div className="rounded-xl border border-sky-200 bg-sky-50 p-3">
               <p className="text-xs text-sky-700">Actualizados</p>
-              <p className="text-xl font-bold text-sky-800">{result.updated}</p>
+              <p className="text-xl font-bold text-sky-800">{formatCount(result.updated)}</p>
             </div>
             <div className="rounded-xl border border-gray-200 bg-gray-50 p-3">
               <p className="text-xs text-gray-500">Omitidos</p>

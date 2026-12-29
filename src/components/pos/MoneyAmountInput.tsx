@@ -1,5 +1,6 @@
 ﻿import { useRef, useState, type InputHTMLAttributes } from 'react'
-import { formatAmountDisplay, formatUnitPrice, parseMoneyInput, roundDisplay, roundSunat } from '@/utils/money'
+import { formatAmountInput, formatUnitPriceInput, parseMoneyInput, roundDisplay, roundSunat } from '@/utils/money'
+import {  } from '@/utils/formatNumber'
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'> & {
   value: number
@@ -29,7 +30,7 @@ export function MoneyAmountInput({
   const [draft, setDraft] = useState('')
   const prevOnFocusRef = useRef(0)
 
-  const format = fullPrecision ? formatUnitPrice : formatAmountDisplay
+  const format = fullPrecision ? formatUnitPriceInput : formatAmountInput
   const isZero = fullPrecision ? roundSunat(value) === 0 : roundDisplay(value) === 0
   const blurredDisplay = emptyWhenZero && isZero ? '' : format(value)
 

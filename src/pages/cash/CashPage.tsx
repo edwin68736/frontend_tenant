@@ -24,6 +24,7 @@ import {
 } from '@/components/cash/ArqueoTable'
 import { INCOME_CATEGORIES, EXPENSE_CATEGORIES } from '@/utils/cashMovementCategories'
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
+import { formatNumber, formatCount } from '@/utils/formatNumber'
 
 const HISTORY_PER_PAGE_OPTIONS = [20, 50, 100] as const
 
@@ -330,13 +331,13 @@ function CashContent() {
                     <td className="px-3 sm:px-4 py-2 text-xs whitespace-nowrap">{s.opened_by_name || `#${s.opened_by}`}</td>
                     <td className="px-3 sm:px-4 py-2 text-xs whitespace-nowrap">{new Date(s.opened_at).toLocaleString()}</td>
                     <td className="px-3 sm:px-4 py-2 text-xs whitespace-nowrap">{s.closed_at ? new Date(s.closed_at).toLocaleString() : '-'}</td>
-                    <td className="px-3 sm:px-4 py-2 font-medium whitespace-nowrap">S/ {Number(s.opening_balance).toFixed(2)}</td>
-                    <td className="px-3 sm:px-4 py-2 font-medium">{s.closing_balance != null ? `S/ ${Number(s.closing_balance).toFixed(2)}` : '-'}</td>
+                    <td className="px-3 sm:px-4 py-2 font-medium whitespace-nowrap">S/ {formatNumber(s.opening_balance)}</td>
+                    <td className="px-3 sm:px-4 py-2 font-medium">{s.closing_balance != null ? `S/ ${formatNumber(s.closing_balance)}` : '-'}</td>
                     {/* Saldo con TODOS los métodos de pago (efectivo + Yape/Plin/transferencia/
                         tarjeta) — "Balance cierre" es solo lo declarado en el arqueo (solo
                         efectivo), no alcanza para ver de un vistazo el total real de una sesión
                         con ventas electrónicas. */}
-                    <td className="px-3 sm:px-4 py-2 font-medium whitespace-nowrap">S/ {Number(s.total ?? 0).toFixed(2)}</td>
+                    <td className="px-3 sm:px-4 py-2 font-medium whitespace-nowrap">S/ {formatNumber(s.total ?? 0)}</td>
                     <td className="px-3 sm:px-4 py-2"><span className={`text-xs px-2 py-0.5 rounded-full font-medium ${s.status === 'open' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}>{s.status === 'open' ? 'Abierta' : 'Cerrada'}</span></td>
                     <td className="px-3 sm:px-4 py-2 whitespace-nowrap">
                       {s.status === 'closed' ? (
@@ -445,7 +446,7 @@ function CashContent() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-3 sm:px-4 py-3 bg-gray-50/50">
               <div className="flex flex-wrap items-center gap-3">
                 <p className="text-xs text-gray-600">
-                  Mostrando {(historyPage - 1) * historyPerPage + 1}-{Math.min(historyPage * historyPerPage, historyTotal)} de {historyTotal}
+                  Mostrando {formatCount((historyPage - 1) * historyPerPage + 1)}-{formatCount(Math.min(historyPage * historyPerPage, historyTotal))} de {formatCount(historyTotal)}
                 </p>
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-gray-600 whitespace-nowrap">Mostrar</span>
@@ -668,19 +669,19 @@ function CashContent() {
         <div className="bg-gray-50 rounded-xl p-3 space-y-1 text-sm">
           <div className="flex justify-between">
             <span className="text-gray-500">Balance apertura</span>
-            <span>S/ {Number(session?.opening_balance ?? 0).toFixed(2)}</span>
+            <span>S/ {formatNumber(session?.opening_balance ?? 0)}</span>
           </div>
           <div className="flex justify-between text-green-600">
             <span>Ingresos</span>
-            <span>+ S/ {totalIncome.toFixed(2)}</span>
+            <span>+ S/ {formatNumber(totalIncome)}</span>
           </div>
           <div className="flex justify-between text-red-500">
             <span>Egresos</span>
-            <span>- S/ {totalExpense.toFixed(2)}</span>
+            <span>- S/ {formatNumber(totalExpense)}</span>
           </div>
           <div className="flex justify-between font-bold border-t border-gray-200 pt-1">
             <span>Balance final</span>
-            <span>S/ {balance.toFixed(2)}</span>
+            <span>S/ {formatNumber(balance)}</span>
           </div>
         </div>
         <div className="flex items-start gap-2">
@@ -696,7 +697,7 @@ function CashContent() {
         {closeWithArqueo && (
           <div className="space-y-2">
             <p className="text-xs text-gray-500">
-              El arqueo cuenta solo efectivo físico — efectivo esperado: <span className="font-semibold">S/ {cashExpected.toFixed(2)}</span> (Yape/Plin/transferencia/tarjeta no llevan arqueo).
+              El arqueo cuenta solo efectivo físico — efectivo esperado: <span className="font-semibold">S/ {formatNumber(cashExpected)}</span> (Yape/Plin/transferencia/tarjeta no llevan arqueo).
               {balanceSummary?.has_foreign ? ' Hay documentos en dólares: el esperado está en soles (cada US$ al TC de su documento).' : ''}
             </p>
             <ArqueoTable
@@ -707,7 +708,7 @@ function CashContent() {
             />
             {Math.abs(sumArqueo(closeArqueo) - cashExpected) > 0.01 && (
               <p className={`text-xs ${sumArqueo(closeArqueo) > cashExpected ? 'text-orange-600' : 'text-red-600'}`}>
-                Diferencia con efectivo esperado: S/ {(sumArqueo(closeArqueo) - cashExpected).toFixed(2)}
+                Diferencia con efectivo esperado: S/ {formatNumber(sumArqueo(closeArqueo) - cashExpected)}
               </p>
             )}
           </div>
@@ -763,7 +764,7 @@ function CashContent() {
       <Modal open={showArqueoModal && !!session} onClose={() => setShowArqueoModal(false)} contentClassName="max-w-xl w-full mx-2 sm:mx-0 max-h-[90vh] overflow-y-auto">
         <h3 className="font-bold text-gray-800">Arqueo de caja</h3>
         <p className="text-xs text-gray-500 mb-3">Actualiza las cantidades por denominación. Al cerrar la caja podrás registrar el arqueo de forma opcional.</p>
-        <p className="text-xs text-gray-500 mb-2">Efectivo esperado: <span className="font-semibold">S/ {cashExpected.toFixed(2)}</span></p>
+        <p className="text-xs text-gray-500 mb-2">Efectivo esperado: <span className="font-semibold">S/ {formatNumber(cashExpected)}</span></p>
         <ArqueoTable
           arqueo={arqueoDraft}
           editable
@@ -789,7 +790,7 @@ function CashContent() {
         {arqueoModalSession && (
           <>
             <p className="text-xs text-gray-500 mb-2">
-              Sesión cerrada {arqueoModalSession.closed_at ? new Date(arqueoModalSession.closed_at).toLocaleString() : ''}. Efectivo esperado: S/ {(arqueoModalSession.expected_balance ?? 0).toFixed(2)}
+              Sesión cerrada {arqueoModalSession.closed_at ? new Date(arqueoModalSession.closed_at).toLocaleString() : ''}. Efectivo esperado: S/ {formatNumber(arqueoModalSession.expected_balance ?? 0)}
             </p>
             <ArqueoTable
               arqueo={arqueoForm}

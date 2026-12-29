@@ -12,6 +12,7 @@ import { SupplyBadge } from '@/components/products/SupplyBadge'
 import { inventoryService, type TransferInput } from '@/services/inventory.service'
 import { useBranch } from '@/contexts/BranchContext'
 import { usePendingWork } from '@/lib/branchScope/pendingWork'
+import { formatQty } from '@/utils/formatNumber'
 
 const PER_PAGE = 10
 
@@ -161,17 +162,17 @@ function InventoryTransfersContent() {
       const newQty = existing.quantity + 1
       const maxAllowed = fromBranchId ? (stockByProduct[p.id] ?? 0) : 99999
       if (p.manage_series && newQty > maxAllowed) {
-        toast.error(`Stock en origen: ${maxAllowed}. No se puede sumar más.`)
+        toast.error(`Stock en origen: ${formatQty(maxAllowed)}. No se puede sumar más.`)
         setAddingProductId(null)
         return
       }
       if (!p.manage_series && newQty > maxAllowed) {
-        toast.error(`Stock en origen: ${maxAllowed}. No se puede sumar más.`)
+        toast.error(`Stock en origen: ${formatQty(maxAllowed)}. No se puede sumar más.`)
         setAddingProductId(null)
         return
       }
       updateRow(existing.tempId, { quantity: newQty })
-      toast.success(`Cantidad actualizada: ${existing.product_name} ahora ${newQty}`)
+      toast.success(`Cantidad actualizada: ${existing.product_name} ahora ${formatQty(newQty)}`)
     } else {
       setItems(prev => [
         ...prev,

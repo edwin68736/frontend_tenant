@@ -26,6 +26,7 @@ import {
   parseAdjustmentImportExcel,
   type ParsedAdjustmentImportRow,
 } from '@/utils/inventoryAdjustmentImport'
+import { formatNumber, formatQty, formatCount } from '@/utils/formatNumber'
 
 interface BranchOption {
   id: number
@@ -51,14 +52,12 @@ function statusClass(status: string): string {
 }
 
 function formatDelta(delta: number): string {
-  if (delta > 0) return `+${delta}`
-  if (delta < 0) return String(delta)
-  return '0'
+  return `${delta > 0 ? '+' : ''}${formatQty(delta || 0)}`
 }
 
 function stockFinalDisplay(row: { status: string; new_stock: number; product_id?: number }): string {
   if (row.status === 'Error' && !row.product_id) return '—'
-  return String(row.new_stock)
+  return formatQty(row.new_stock)
 }
 
 function productsUpdated(summary: ImportAdjustmentPreviewSummary): number {
@@ -339,16 +338,16 @@ function ImportAdjustmentContent() {
       {summary && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
-            { label: 'Productos leídos', value: summary.total_rows, sub: 'filas del archivo' },
+            { label: 'Productos leídos', value: formatCount(summary.total_rows), sub: 'filas del archivo' },
             {
               label: 'Productos actualizados',
               value: productsUpdated(summary),
-              sub: `${summary.valid_in_rows} ing. · ${summary.valid_out_rows} egr.`,
+              sub: `${formatCount(summary.valid_in_rows)} ing. · ${formatCount(summary.valid_out_rows)} egr.`,
             },
-            { label: 'Sin cambios', value: summary.skipped_rows, sub: 'stock igual al sistema' },
+            { label: 'Sin cambios', value: formatCount(summary.skipped_rows), sub: 'stock igual al sistema' },
             {
               label: 'Con error',
-              value: summary.error_rows,
+              value: formatCount(summary.error_rows),
               sub: summary.error_rows ? 'Corrija antes de confirmar' : 'Listo',
             },
           ].map(card => (
@@ -402,18 +401,18 @@ function ImportAdjustmentContent() {
                       {row.error && <p className="text-xs text-red-600 mt-0.5">{row.error}</p>}
                     </td>
                     <td className="px-3 py-2">
-                      {row.status === 'Error' && !row.product_id ? '—' : row.current_stock}
+                      {row.status === 'Error' && !row.product_id ? '—' : formatQty(row.current_stock)}
                     </td>
-                    <td className="px-3 py-2">{row.new_stock}</td>
+                    <td className="px-3 py-2">{formatQty(row.new_stock)}</td>
                     <td className="px-3 py-2 font-medium">
                       {row.status === 'Error' && !row.product_id ? '—' : formatDelta(row.delta)}
                     </td>
                     <td className="px-3 py-2 font-medium text-gray-800">{stockFinalDisplay(row)}</td>
                     <td className="px-3 py-2">
-                      {row.status === 'Actualizar' ? `S/ ${Number(row.unit_cost).toFixed(2)}` : '—'}
+                      {row.status === 'Actualizar' ? `S/ ${formatNumber(row.unit_cost)}` : '—'}
                     </td>
                     <td className="px-3 py-2 font-mono">
-                      {row.status === 'Actualizar' ? `S/ ${Number(row.line_total).toFixed(2)}` : '—'}
+                      {row.status === 'Actualizar' ? `S/ ${formatNumber(row.line_total)}` : '—'}
                     </td>
                     <td className="px-3 py-2">
                       <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusClass(row.status)}`}>

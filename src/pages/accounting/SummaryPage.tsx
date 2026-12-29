@@ -6,6 +6,7 @@ import { currentMonth, downloadSimpleSheet, errMessage, money, monthRange } from
 import {
   AccountingPage, Card, Field, Spinner, Warnings, btnPrimary, btnSecondary, inputCls,
 } from '@/components/accounting/AccountingUi'
+import { formatQty } from '@/utils/formatNumber'
 
 /** Reporte resumido – Ventas: por serie, comprobantes confirmados (aceptados por SUNAT) e invalidados. */
 export default function SummaryPage() {
@@ -106,7 +107,7 @@ export default function SummaryPage() {
                       <td className={td}>{r.series}</td>
                       <td className={td}>{r.first_number}</td>
                       <td className={td}>{r.last_number}</td>
-                      <td className={td}>{r.quantity}</td>
+                      <td className={td}>{formatQty(r.quantity)}</td>
                       <td className={td}>{money(r.taxable_base)}</td>
                       <td className={td}>{money(r.igv)}</td>
                       <td className={td}>{money(r.icbper)}</td>
@@ -116,7 +117,7 @@ export default function SummaryPage() {
                   ))}
                   <tr className="border-t-2 border-gray-300 bg-gray-50 font-semibold">
                     <td className={td} colSpan={4}>Total</td>
-                    <td className={td}>{rep.confirmed_totals.quantity}</td>
+                    <td className={td}>{formatQty(rep.confirmed_totals.quantity)}</td>
                     <td className={td}>{money(rep.confirmed_totals.taxable_base)}</td>
                     <td className={td}>{money(rep.confirmed_totals.igv)}</td>
                     <td className={td}>{money(rep.confirmed_totals.icbper)}</td>
@@ -147,7 +148,7 @@ export default function SummaryPage() {
                       <td className={td}>{r.type}</td>
                       <td className={td}>{r.series}</td>
                       <td className="px-2 py-1.5">{r.numbers}</td>
-                      <td className={td}>{r.quantity}</td>
+                      <td className={td}>{formatQty(r.quantity)}</td>
                       <td className={td}>{money(r.total)}</td>
                     </tr>
                   ))}

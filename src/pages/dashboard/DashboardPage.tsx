@@ -57,6 +57,8 @@ import {
 } from '@/utils/productExpiry'
 import { resolveSaleUnitNames, saleLineUnitLabel } from '@/utils/saleUnitNames'
 import { chartColor } from '@/utils/chartColors'
+import { formatNumber, formatQty, formatCount } from '@/utils/formatNumber'
+import { formatMoney } from '@/utils/format'
 
 const ZONE = 'America/Lima'
 
@@ -91,8 +93,7 @@ function getRangePreset(key: string): { from: string; to: string } {
   }
 }
 
-const fmtMoney = (n: number) =>
-  new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN', minimumFractionDigits: 2 }).format(n || 0)
+const fmtMoney = (n: number) => formatMoney(n || 0)
 
 /**
  * Fila del widget "Productos más vendidos" con el nombre comercial de la SaleUnit ya resuelto
@@ -288,7 +289,7 @@ function KpiCard({
             >
               {trend.pct >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
               {trend.pct >= 0 ? '+' : ''}
-              {trend.pct.toFixed(1)}% {trend.label ?? ''}
+              {formatNumber(trend.pct, { decimals: 1 })}% {trend.label ?? ''}
             </div>
           )}
         </div>
@@ -538,7 +539,7 @@ export default function DashboardPage() {
           className="col-span-2 xl:col-span-1"
           title="Ventas del período"
           value={fmtMoney(s?.sales_total ?? 0)}
-          subtitle={`${s?.sales_count ?? 0} operaciones · Ticket ${fmtMoney(s?.avg_ticket ?? 0)}`}
+          subtitle={`${formatCount(s?.sales_count ?? 0)} operaciones · Ticket ${fmtMoney(s?.avg_ticket ?? 0)}`}
           icon={<ShoppingCart size={20} />}
           tone="brand"
           trend={
@@ -552,7 +553,7 @@ export default function DashboardPage() {
           className="col-span-2 xl:col-span-1"
           title="Ventas hoy"
           value={fmtMoney(s?.sales_today ?? 0)}
-          subtitle={`${s?.sales_today_count ?? 0} docs. · Mes calendario ${fmtMoney(s?.sales_month_calendar ?? 0)}`}
+          subtitle={`${formatCount(s?.sales_today_count ?? 0)} docs. · Mes calendario ${fmtMoney(s?.sales_month_calendar ?? 0)}`}
           icon={<TrendingUp size={20} />}
           tone="emerald"
           trend={
@@ -587,7 +588,7 @@ export default function DashboardPage() {
           <KpiCard
             title="Detracción SPOT (1001)"
             value={fmtMoney(s?.sum_detraccion ?? 0)}
-            subtitle={`${s?.count_detraccion ?? 0} factura(s) · Sin impacto en caja`}
+            subtitle={`${formatCount(s?.count_detraccion ?? 0)} factura(s) · Sin impacto en caja`}
             icon={<PiggyBank size={20} />}
             tone="amber"
             loading={loading}
@@ -690,7 +691,7 @@ export default function DashboardPage() {
                     yAxisId="left"
                     width={34}
                     tick={{ fontSize: 10, fill: '#94a3b8' }}
-                    tickFormatter={(v) => (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : String(v))}
+                    tickFormatter={(v) => (v >= 1000 ? `${formatCount(v / 1000)}k` : formatQty(v))}
                   />
                   <YAxis
                     yAxisId="right"
@@ -698,10 +699,11 @@ export default function DashboardPage() {
                     width={28}
                     tick={{ fontSize: 10, fill: '#94a3b8' }}
                     allowDecimals={false}
+                    tickFormatter={(v) => formatCount(v)}
                   />
                   <Tooltip
                     formatter={(val: number, name: string) =>
-                      name === 'Ventas' ? [fmtMoney(val), name] : [val, 'Documentos']
+                      name === 'Ventas' ? [fmtMoney(val), name] : [formatCount(val), 'Documentos']
                     }
                     labelFormatter={(l) => String(l)}
                     contentStyle={{ borderRadius: 12, border: '1px solid #e2e8f0' }}
@@ -741,7 +743,7 @@ export default function DashboardPage() {
                 <BarChart data={analytics!.sales_by_branch} margin={{ left: 8, right: 16 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                   <XAxis dataKey="name" tick={{ fontSize: 9 }} interval={0} angle={-25} textAnchor="end" height={70} />
-                  <YAxis tick={{ fontSize: 10 }} tickFormatter={(v) => (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : String(v))} />
+                  <YAxis tick={{ fontSize: 10 }} tickFormatter={(v) => (v >= 1000 ? `${formatCount(v / 1000)}k` : formatQty(v))} />
                   <Tooltip formatter={(v: number) => fmtMoney(v)} />
                   <Bar dataKey="total" radius={[6, 6, 0, 0]} fill="rgb(var(--p600, 37 99 235))" />
                 </BarChart>
@@ -765,7 +767,7 @@ export default function DashboardPage() {
                 <BarChart data={(analytics?.sales_by_seller ?? []).slice(0, 8)}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                   <XAxis dataKey="name" tick={{ fontSize: 9 }} interval={0} angle={-25} textAnchor="end" height={70} />
-                  <YAxis tick={{ fontSize: 10 }} tickFormatter={(v) => (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : String(v))} />
+                  <YAxis tick={{ fontSize: 10 }} tickFormatter={(v) => (v >= 1000 ? `${formatCount(v / 1000)}k` : formatQty(v))} />
                   <Tooltip formatter={(v: number) => fmtMoney(v)} />
                   <Bar dataKey="total" radius={[6, 6, 0, 0]} fill="#7c3aed" />
                 </BarChart>
@@ -893,7 +895,7 @@ export default function DashboardPage() {
                 {(analytics?.top_clients ?? []).map((r) => (
                   <tr key={r.id} className="transition hover:bg-slate-50/80">
                     <td className="px-5 py-2.5 font-medium text-slate-800">{r.name}</td>
-                    <td className="px-5 py-2.5 text-right text-slate-600">{r.sales_count}</td>
+                    <td className="px-5 py-2.5 text-right text-slate-600">{formatCount(r.sales_count)}</td>
                     <td className="px-5 py-2.5 text-right font-semibold text-slate-900">{fmtMoney(r.total)}</td>
                   </tr>
                 ))}
@@ -934,7 +936,7 @@ export default function DashboardPage() {
                         <div className="text-[11px] font-normal text-slate-400">{r.sale_unit_label}</div>
                       )}
                     </td>
-                    <td className="px-5 py-2.5 text-right text-slate-600">{r.quantity.toFixed(2)}</td>
+                    <td className="px-5 py-2.5 text-right text-slate-600">{formatNumber(r.quantity)}</td>
                     <td className="px-5 py-2.5 text-right font-semibold text-slate-900">{fmtMoney(r.total)}</td>
                   </tr>
                 ))}
@@ -963,7 +965,7 @@ export default function DashboardPage() {
               <li key={p.product_id} className="flex justify-between gap-2 rounded-xl bg-white/80 px-3 py-2 ring-1 ring-amber-100">
                 <span className="truncate font-medium text-slate-800">{p.product_name}</span>
                 <span className="shrink-0 font-semibold text-amber-700">
-                  {p.status === 'out' || p.quantity <= 0 ? 'Agotado' : `${p.quantity} / mín. ${p.min_stock}`}
+                  {p.status === 'out' || p.quantity <= 0 ? 'Agotado' : `${formatQty(p.quantity)} / mín. ${formatQty(p.min_stock)}`}
                 </span>
               </li>
             ))}
@@ -1056,7 +1058,7 @@ export default function DashboardPage() {
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">vs período anterior</p>
             <p className="text-2xl font-bold text-emerald-950">
-              {p ? `${p.sales_change_pct >= 0 ? '+' : ''}${p.sales_change_pct.toFixed(1)}%` : '—'}
+              {p ? `${p.sales_change_pct >= 0 ? '+' : ''}${formatNumber(p.sales_change_pct, { decimals: 1 })}%` : '—'}
             </p>
             <p className="text-xs text-emerald-800/80">
               {p?.compare_label ? `Contra ${p.compare_label}` : 'Variación de ventas en el rango seleccionado'}

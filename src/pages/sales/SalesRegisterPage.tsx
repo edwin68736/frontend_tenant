@@ -138,6 +138,7 @@ import {
   splitIntoInstallments,
   sumInstallmentAmounts,
 } from '@/utils/saleCreditPayment'
+import { formatNumber } from '@/utils/formatNumber'
 
 /** Tipo de serie de venta (desde API). */
 type SeriesRow = SalePreviewSeries & {
@@ -2043,7 +2044,7 @@ function SalesRegisterContent({
       // El tope es en soles: un documento en USD se compara con su equivalente (total × TC), igual que el servidor.
       const totalPenForCap = form.currency === 'USD' && parsedExchangeRate ? totalGlobal * parsedExchangeRate : totalGlobal
       if (totalPenForCap > SUNAT_MAX_MONTO_CLIENTE_SIN_RUC) {
-        toast.error(`Con cliente sin RUC el monto máximo en boleta es S/ ${SUNAT_MAX_MONTO_CLIENTE_SIN_RUC}. Total: S/ ${totalPenForCap.toFixed(2)}`)
+        toast.error(`Con cliente sin RUC el monto máximo en boleta es S/ ${SUNAT_MAX_MONTO_CLIENTE_SIN_RUC}. Total: S/ ${formatNumber(totalPenForCap)}`)
         return
       }
     }

@@ -2,6 +2,7 @@ import { writeXlsx, type CellValue } from 'hucre'
 import { downloadXlsxBytes } from '@/utils/downloadXlsx'
 import { downloadBlob } from '@/utils/downloadBlob'
 import type { AccountingTable } from '@/services/accounting.service'
+import { formatNumber } from '@/utils/formatNumber'
 
 /** Convierte la tabla del backend a Excel: líneas de encabezado, fila de títulos (salvo no_header), datos y pie. */
 export async function downloadAccountingTable(t: AccountingTable, fileName?: string): Promise<void> {
@@ -36,8 +37,7 @@ export async function downloadSimpleSheet(
   )
 }
 
-export const money = (n: number | null | undefined) =>
-  (n ?? 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+export const money = (n: number | null | undefined) => formatNumber(n ?? 0)
 
 export function currentMonth(): string {
   const d = new Date()

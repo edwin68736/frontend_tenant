@@ -4,6 +4,7 @@ import { getTipoDocIdentidadShortLabel, isElectronicSunatCode } from '@/constant
 import { receiptItemDisplayUnit } from '@/utils/receiptBonificacion'
 import { PAGE_W, MARGIN, CONTENT_W, LINE_H, FONT_SM, FONT_XS, GRAY, formatDisplayDate, qrDataUrl, type A4Ctx, type TableCol, setFont } from './common'
 import { drawHeader } from './modern'
+import { formatNumber, formatQty } from '@/utils/formatNumber'
 
 const BOX_FONT = FONT_SM
 
@@ -96,7 +97,7 @@ function drawDespatchInfoBoxes(ctx: A4Ctx, data: PrintData) {
     ])
   }
 
-  const peso = d.peso_total ? `${d.peso_total.toFixed(2)} ${d.und_peso || 'KGM'}` : '—'
+  const peso = d.peso_total ? `${formatNumber(d.peso_total)} ${d.und_peso || 'KGM'}` : '—'
   const partida = [d.partida.ubigueo, d.partida.address].filter(Boolean).join(' — ')
   const llegada = [d.llegada.ubigueo, d.llegada.address].filter(Boolean).join(' — ')
   const envioRows: BoxRow[] = [
@@ -194,7 +195,7 @@ function drawDespatchItemsTable(ctx: A4Ctx, data: PrintData): number {
       doc.text(descLines[i], colX[2] + 1.5, rowY + rowH - 0.6 + i * rowH, { maxWidth: cols[2].w - 3 })
     }
     doc.text((receiptItemDisplayUnit(it) || 'NIU').slice(0, 8), colX[3] + cols[3].w / 2, midY, { align: 'center' })
-    doc.text(String(it.quantity), colX[4] + cols[4].w / 2, midY, { align: 'center' })
+    doc.text(formatQty(it.quantity), colX[4] + cols[4].w / 2, midY, { align: 'center' })
     rowY += h
   })
 

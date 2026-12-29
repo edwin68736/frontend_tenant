@@ -3,6 +3,7 @@ import { loadBranchPrintIdentity } from '@/lib/branchIdentity/store'
 import { fitReceiptLogoMm, resolveReceiptLogoForPdf } from '@/utils/receiptLogoPdf'
 import { downloadJsPdf } from '@/utils/downloadBlob'
 import api from '@/services/api'
+import { formatNumber } from '@/utils/formatNumber'
 
 /**
  * PDF del comprobante de retención (CRE) y de percepción (CPE), armado en el navegador con lo que se envió a SUNAT
@@ -39,7 +40,7 @@ const MARGIN = 12
 const CW = PAGE_W - 2 * MARGIN
 const GRAY: [number, number, number] = [214, 214, 214]
 
-const money = (n: number | undefined) => Number(n ?? 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const money = (n: number | undefined) => formatNumber(n ?? 0)
 const sym = (c?: string) => (c === 'USD' ? 'US$' : 'S/')
 const fmtDate = (d?: string) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d ?? '')

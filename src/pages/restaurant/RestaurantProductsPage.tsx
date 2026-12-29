@@ -6,6 +6,7 @@ import { useBranch } from '@/contexts/BranchContext'
 import RequireModule from '@/components/ui/RequireModule'
 import { Modal } from '@/components/ui/Modal'
 import { SearchSelect, MIN_OPTIONS_FOR_SEARCH } from '@/components/ui/SearchSelect'
+import { formatNumber } from '@/utils/formatNumber'
 
 const IGV_TYPES = [
   { code: '10', label: '10 - Gravado IGV' },
@@ -205,7 +206,7 @@ function RestaurantProductsContent() {
               {p.has_modifiers && <span className="text-xs bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">Modificadores</span>}
               {p.manage_stock && <span className="text-xs bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded">Inventario</span>}
             </div>
-            <p className="text-base font-bold text-[rgb(var(--p600))] mt-2">S/ {Number(p.sale_price).toFixed(2)}</p>
+            <p className="text-base font-bold text-[rgb(var(--p600))] mt-2">S/ {formatNumber(p.sale_price)}</p>
           </div>
         ))}
         </div>

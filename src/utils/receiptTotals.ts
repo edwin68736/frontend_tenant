@@ -3,6 +3,7 @@ import type { PrintData } from '@/types/printData'
 import { calcPaymentChange, roundDisplay, roundSunat, sumMoney } from '@/utils/money'
 import { serviceChargeLabel } from '@/utils/serviceCharge'
 import { receiptTotalDiscount, lineSubtotalDiscount, lineGlobalSubtotalDiscount } from '@/utils/receiptDiscount'
+import { formatNumber } from '@/utils/formatNumber'
 
 /** Descuento por línea agregado desde print_data persistido. */
 export function receiptLineDiscountTotal(data: Pick<PrintData, 'line_discount_total' | 'items'>): number {
@@ -188,7 +189,7 @@ export function formatReceiptTotalAmount(
 ): string {
   const sym = currency === 'USD' ? 'US$' : 'S/'
   const n = Math.abs(amount)
-  const formatted = `${sym} ${n.toFixed(2)}`
+  const formatted = `${sym} ${formatNumber(n)}`
   return opts?.negative ? `- ${formatted}` : formatted
 }
 

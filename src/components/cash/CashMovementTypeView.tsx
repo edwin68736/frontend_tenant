@@ -21,6 +21,7 @@ import {
   type CashMovementReceiptInput,
 } from '@/utils/cashMovementReceiptPdf'
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
+import { formatNumber, formatCount } from '@/utils/formatNumber'
 
 type MovementType = 'income' | 'expense'
 
@@ -288,7 +289,7 @@ export function CashMovementTypeView({ type }: { type: MovementType }) {
         </div>
         <div className="flex items-center gap-2">
           <div className={`px-3 py-2 rounded-xl text-sm font-semibold ${type === 'income' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-600'}`}>
-            {copy.amountLabel}: S/ {totalAmount.toFixed(2)}
+            {copy.amountLabel}: S/ {formatNumber(totalAmount)}
           </div>
           {canMovements && (
           <button
@@ -308,7 +309,7 @@ export function CashMovementTypeView({ type }: { type: MovementType }) {
         <div className="px-3 sm:px-4 py-3 border-b border-gray-100 flex items-center gap-2">
           {type === 'income' ? <TrendingUp size={14} className="text-green-500" /> : <TrendingDown size={14} className="text-red-400" />}
           <p className="text-sm font-semibold text-gray-700">Historial</p>
-          <span className="ml-auto text-xs text-gray-400">{total} registros</span>
+          <span className="ml-auto text-xs text-gray-400">{formatCount(total)} registros</span>
         </div>
 
         {loading ? (
@@ -366,9 +367,9 @@ export function CashMovementTypeView({ type }: { type: MovementType }) {
                           )}
                         </td>
                         <td className={`px-3 sm:px-4 py-2 font-semibold whitespace-nowrap ${type === 'income' ? 'text-green-600' : 'text-red-500'} ${m.voided ? 'line-through' : ''}`}>
-                          {type === 'income' ? '+' : '-'} {m.currency === 'USD' ? `US$ ${Math.abs(m.amount).toFixed(2)}` : `S/ ${Math.abs(m.amount).toFixed(2)}`}
+                          {type === 'income' ? '+' : '-'} {m.currency === 'USD' ? `US$ ${formatNumber(Math.abs(m.amount))}` : `S/ ${formatNumber(Math.abs(m.amount))}`}
                           {m.currency === 'USD' && m.amount_pen != null ? (
-                            <span className="block text-[10px] font-normal text-gray-400">≈ S/ {Math.abs(m.amount_pen).toFixed(2)}</span>
+                            <span className="block text-[10px] font-normal text-gray-400">≈ S/ {formatNumber(Math.abs(m.amount_pen))}</span>
                           ) : null}
                         </td>
                         <td className="px-3 sm:px-4 py-2">
@@ -425,7 +426,7 @@ export function CashMovementTypeView({ type }: { type: MovementType }) {
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-3 sm:px-4 py-3 bg-gray-50/50">
                 <div className="flex flex-wrap items-center gap-3">
                   <p className="text-xs text-gray-600">
-                    Mostrando {(page - 1) * perPage + 1}-{Math.min(page * perPage, total)} de {total}
+                    Mostrando {formatCount((page - 1) * perPage + 1)}-{formatCount(Math.min(page * perPage, total))} de {formatCount(total)}
                   </p>
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-gray-600 whitespace-nowrap">Mostrar</span>
@@ -595,7 +596,7 @@ export function CashMovementTypeView({ type }: { type: MovementType }) {
       <Modal open={Boolean(voiding)} onClose={() => setVoiding(null)} contentClassName="max-w-sm w-full mx-2 sm:mx-0">
         <h3 className="font-bold text-gray-800 text-base">Anular egreso</h3>
         <p className="text-sm text-gray-600">
-          Se anulará el egreso de {voiding?.currency === 'USD' ? 'US$' : 'S/'} {voiding ? Math.abs(voiding.manual_amount ?? voiding.amount).toFixed(2) : ''} y el dinero volverá a {voiding?.account_name || 'la caja'}.
+          Se anulará el egreso de {voiding?.currency === 'USD' ? 'US$' : 'S/'} {voiding ? formatNumber(Math.abs(voiding.manual_amount ?? voiding.amount)) : ''} y el dinero volverá a {voiding?.account_name || 'la caja'}.
         </p>
         <div className="flex flex-col-reverse sm:flex-row gap-2 pt-1">
           <button type="button" onClick={() => setVoiding(null)} className="flex-1 py-2 border border-gray-200 rounded-xl text-sm text-gray-600 hover:bg-gray-50">

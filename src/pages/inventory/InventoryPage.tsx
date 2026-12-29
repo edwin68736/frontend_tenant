@@ -20,6 +20,7 @@ import {
   expiryStatusLabel,
 } from '@/utils/productExpiry'
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
+import { formatQty, formatCount } from '@/utils/formatNumber'
 
 const PER_PAGE_OPTIONS = [10, 25, 50, 100] as const
 /** Con filtros "solo cliente" (bajo mínimo / por vencer) se trae todo el catálogo filtrado por
@@ -338,10 +339,10 @@ function InventoryContent() {
                           <td className="px-4 py-2 text-gray-600">{row.category_name || '—'}</td>
                           <td className="px-4 py-2 text-right">
                             <span className={`inline-block min-w-[2.5rem] px-2 py-0.5 rounded-full text-xs font-semibold font-mono border ${STATUS_BADGE[status]}`}>
-                              {stockNum(row.stock_total)}
+                              {formatQty(stockNum(row.stock_total))}
                             </span>
                           </td>
-                          <td className="px-4 py-2 text-right font-mono text-gray-500">{stockNum(row.min_stock) || '—'}</td>
+                          <td className="px-4 py-2 text-right font-mono text-gray-500">{stockNum(row.min_stock) ? formatQty(stockNum(row.min_stock)) : '—'}</td>
                           <td className="px-4 py-2">
                             {expiryStatus ? (
                               <span
@@ -402,7 +403,7 @@ function InventoryContent() {
                                       {pr.presentation_name}
                                       <span className="text-gray-400"> · {pr.branch_name}</span>:{' '}
                                       <strong className={Number(pr.quantity) <= 0 ? 'text-red-600' : 'text-gray-800'}>
-                                        {pr.quantity}
+                                        {formatQty(pr.quantity)}
                                       </strong>
                                     </span>
                                   ))}
@@ -411,7 +412,7 @@ function InventoryContent() {
                                 <div className="flex flex-wrap gap-2">
                                   {(row.stock_by_branch ?? []).map((b) => (
                                     <span key={`${row.id}-${b.branch_id}`} className="text-xs px-2 py-1 rounded-lg bg-white border border-gray-200 text-gray-600">
-                                      {b.branch_name}: <strong className="text-gray-800">{b.quantity}</strong>
+                                      {b.branch_name}: <strong className="text-gray-800">{formatQty(b.quantity)}</strong>
                                     </span>
                                   ))}
                                 </div>
@@ -440,7 +441,7 @@ function InventoryContent() {
         <div className="flex flex-wrap items-center justify-between gap-3 py-2 px-1">
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-sm text-gray-600">
-              Mostrando {(page - 1) * perPage + 1}-{Math.min(page * perPage, total)} de {total}
+              Mostrando {formatCount((page - 1) * perPage + 1)}-{formatCount(Math.min(page * perPage, total))} de {formatCount(total)}
             </p>
             <div className="flex items-center gap-2">
               <span className="text-sm text-gray-600 whitespace-nowrap">Mostrar</span>

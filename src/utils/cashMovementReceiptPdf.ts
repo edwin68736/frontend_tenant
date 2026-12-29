@@ -15,6 +15,7 @@ import { formatPaymentMethodLabel } from '@/utils/paymentMethodLabel'
 import { downloadJsPdf } from '@/utils/downloadBlob'
 import { openPdfViewer } from '@/components/pdf/pdfViewerStore'
 import { TUKIFAC_APP_NAME } from '@/lib/appVersion'
+import { formatNumber } from '@/utils/formatNumber'
 
 /** Alto de "hoja de rollo" holgado; se recorta al contenido real al final (igual que
  *  receiptPdf.ts) para no dejar un PDF con medio metro de página en blanco. */
@@ -48,7 +49,7 @@ export interface CashMovementReceiptContext {
 }
 
 function money(n: number): string {
-  return `S/ ${Number(n).toFixed(2)}`
+  return `S/ ${formatNumber(n)}`
 }
 
 /**

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Modal } from '@/components/ui/Modal'
 import type { Product } from '@/services/products.service'
 import { createCatalogCartLine, type CatalogCartLine } from '@/utils/posCart'
+import { formatNumber, formatQty } from '@/utils/formatNumber'
 
 /**
  * Venta por peso/volumen de un producto cuya unidad base es KGM (kilo) o LTR (litro).
@@ -49,7 +50,7 @@ const CONFIG = {
 
 const round3 = (n: number) => Math.round((n + Number.EPSILON) * 1000) / 1000
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
-const fmtQty = (n: number) => n.toFixed(3).replace(/\.?0+$/, '')
+const fmtQty = (n: number) => formatQty(n, 3)
 
 type Props = {
   product: Product | null
@@ -143,13 +144,13 @@ function WeightForm({
         <div>
           <p className="text-xs text-gray-500">{shownStock != null ? 'Stock disponible' : 'Unidad'}</p>
           <p className="text-sm font-semibold text-gray-800 tabular-nums">
-            {shownStock != null ? `${shownStock.toFixed(3)} ${cfg.big}` : cfg.bigName}
+            {shownStock != null ? `${formatNumber(shownStock, { decimals: 3 })} ${cfg.big}` : cfg.bigName}
           </p>
         </div>
         <div className="text-right">
           <p className="text-xs text-gray-500">Precio</p>
           <p className="text-sm font-bold text-[rgb(var(--p700))] tabular-nums">
-            S/ {price.toFixed(2)}/{cfg.big}
+            S/ {formatNumber(price)}/{cfg.big}
           </p>
         </div>
       </div>
@@ -250,14 +251,14 @@ function WeightForm({
         <p className="text-sm text-red-600">Agotado.</p>
       ) : overStock ? (
         <p className="text-sm text-red-600">
-          {shownStock != null ? `Supera el stock disponible (${shownStock.toFixed(3)} ${cfg.big}).` : 'No alcanza el stock.'}
+          {shownStock != null ? `Supera el stock disponible (${formatNumber(shownStock, { decimals: 3 })} ${cfg.big}).` : 'No alcanza el stock.'}
         </p>
       ) : null}
       {price <= 0 && <p className="text-sm text-red-600">El producto no tiene precio de venta.</p>}
 
       <div className="flex items-center justify-between rounded-xl bg-emerald-50 px-4 py-3">
         <span className="font-semibold text-gray-800">Total</span>
-        <span className="text-2xl font-bold text-[rgb(var(--p700))] tabular-nums">S/ {total.toFixed(2)}</span>
+        <span className="text-2xl font-bold text-[rgb(var(--p700))] tabular-nums">S/ {formatNumber(total)}</span>
       </div>
 
       <div className="flex items-center justify-end gap-3 pt-1">

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
+import { formatNumber } from '@/utils/formatNumber'
 
 function formatSoles(n: number): string {
-  return `S/ ${Number(n).toFixed(0)}`
+  return `S/ ${formatNumber(n, { decimals: 0 })}`
 }
 
 export default function PriceRangeSlider({

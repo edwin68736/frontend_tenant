@@ -1,5 +1,6 @@
 import { downloadXlsxBytes } from '@/utils/downloadXlsx'
 import { writeXlsx, type CellValue } from 'hucre'
+import {  } from '@/utils/formatNumber'
 
 export interface ExportColumn<T = Record<string, unknown>> {
   key: keyof T | string
@@ -7,6 +8,9 @@ export interface ExportColumn<T = Record<string, unknown>> {
   format?: (val: unknown, row: T) => string | number
   /** Si true, Excel recibe el valor numérico en bruto (útil para columnas monetarias). */
   excelNumber?: boolean
+  /** Valor de la celda de Excel cuando no sale directo de `row[key]` (calculado o con texto de respaldo).
+   *  `format` es para pantalla y PDF (lleva coma de miles); aquí va el número sin formatear. */
+  excelValue?: (val: unknown, row: T) => number | string
 }
 
 export async function exportTableToExcel<T extends object>(
@@ -23,6 +27,7 @@ export async function exportTableToExcel<T extends object>(
   const body: CellValue[][] = data.map(row =>
     columns.map(col => {
       const raw = row[col.key as keyof T]
+      if (col.excelValue) return col.excelValue(raw, row)
       if (col.excelNumber) {
         const n = Number(raw)
         return Number.isFinite(n) ? n : ''

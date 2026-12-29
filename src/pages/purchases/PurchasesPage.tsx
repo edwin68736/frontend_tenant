@@ -23,6 +23,7 @@ import { formatDisplayDatePeru } from '@/utils/datesPeru'
 import { formatSaleMoney } from '@/utils/formatMoney'
 import { resolveSaleUnitNames, saleLineUnitLabel } from '@/utils/saleUnitNames'
 import { buildPurchasePdfInput, downloadPurchasePdf, openPurchasePdfViewer, purchasePaymentLabel, type PurchasePdfFormat } from '@/utils/purchasePdf'
+import { formatNumber, formatQty } from '@/utils/formatNumber'
 
 export default function PurchasesPage() {
   return (
@@ -210,7 +211,7 @@ function PurchasesContent() {
                     {formatSaleMoney(Number(p.total), p.currency)}
                     {p.currency === 'USD' && p.exchange_rate ? (
                       <span className="block text-xs font-normal text-gray-400">
-                        ≈ S/ {(Number(p.total) * Number(p.exchange_rate)).toFixed(2)} (TC {Number(p.exchange_rate).toFixed(3)})
+                        ≈ S/ {formatNumber(Number(p.total) * Number(p.exchange_rate))} (TC {formatNumber(p.exchange_rate, { decimals: 3 })})
                       </span>
                     ) : null}
                   </td>
@@ -351,7 +352,7 @@ function PurchasesContent() {
                         <div>
                           <p className="font-medium text-gray-800">{item.description}</p>
                           <p className="text-xs text-gray-400">
-                            {item.quantity}
+                            {formatQty(item.quantity)}
                             {saleUnitLabel ? ` ${saleUnitLabel}` : ''} × {formatSaleMoney(Number(item.unit_cost), detail.purchase.currency)}
                           </p>
                           {(item.serials ?? []).length > 0 && (
@@ -383,8 +384,8 @@ function PurchasesContent() {
                   </div>
                   {detail.purchase.currency === 'USD' && detail.purchase.exchange_rate ? (
                     <div className="flex justify-between text-xs text-gray-500">
-                      <span>Equivalente en soles (TC {Number(detail.purchase.exchange_rate).toFixed(3)})</span>
-                      <span>S/ {(Number(detail.purchase.total) * Number(detail.purchase.exchange_rate)).toFixed(2)}</span>
+                      <span>Equivalente en soles (TC {formatNumber(detail.purchase.exchange_rate, { decimals: 3 })})</span>
+                      <span>S/ {formatNumber(Number(detail.purchase.total) * Number(detail.purchase.exchange_rate))}</span>
                     </div>
                   ) : null}
                 </div>

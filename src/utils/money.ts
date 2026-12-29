@@ -1,3 +1,4 @@
+import { formatNumber } from '@/utils/formatNumber'
 ﻿/** Precisión interna alineada con backend pkg/money (SUNAT / BD). */
 export const SUNAT_DECIMALS = 6
 export const DISPLAY_DECIMALS = 2
@@ -28,11 +29,16 @@ export function sumMoney(...values: number[]): number {
 }
 
 /**
- * Texto para UI: siempre 2 decimales (no usar en payloads ni antes de guardar).
- * Ej: 96.99000000001 → "96.99", 12 → "12.00"
+ * Texto para UI: siempre 2 decimales y coma de miles (no usar en inputs, payloads ni antes de guardar).
+ * Ej: 96.99000000001 → "96.99", 1234 → "1,234.00"
  */
 export function formatAmountDisplay(n: number): string {
-  return roundDisplay(n).toFixed(DISPLAY_DECIMALS)
+  return formatNumber(roundDisplay(n), { decimals: DISPLAY_DECIMALS })
+}
+
+/** Igual que formatAmountDisplay pero sin coma de miles: para el `value` de un input. */
+export function formatAmountInput(n: number): string {
+  return formatNumber(roundDisplay(n), { decimals: DISPLAY_DECIMALS, grouping: false })
 }
 
 /**
@@ -41,10 +47,12 @@ export function formatAmountDisplay(n: number): string {
  * se vería "0.00". Ej: 4.5 → "4.50", 0.0045 → "0.0045", 12 → "12.00".
  */
 export function formatUnitPrice(n: number): string {
-  const v = roundSunat(n)
-  const trimmed = v.toFixed(SUNAT_DECIMALS).replace(/0+$/, '')
-  const decimals = trimmed.includes('.') ? trimmed.split('.')[1].length : 0
-  return decimals >= DISPLAY_DECIMALS ? trimmed : v.toFixed(DISPLAY_DECIMALS)
+  return formatNumber(roundSunat(n), { decimals: DISPLAY_DECIMALS, maxDecimals: SUNAT_DECIMALS })
+}
+
+/** Igual que formatUnitPrice pero sin coma de miles: para el `value` de un input. */
+export function formatUnitPriceInput(n: number): string {
+  return formatNumber(roundSunat(n), { decimals: DISPLAY_DECIMALS, maxDecimals: SUNAT_DECIMALS, grouping: false })
 }
 
 /**

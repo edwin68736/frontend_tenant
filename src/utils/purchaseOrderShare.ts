@@ -7,6 +7,7 @@ import {
   purchaseOrderFileName,
   type PurchaseOrderPdfInput,
 } from '@/utils/purchaseOrderPdf'
+import { formatNumber } from '@/utils/formatNumber'
 
 /**
  * Envío de la orden de compra al proveedor. WhatsApp y el correo no permiten adjuntar un archivo desde un enlace, así que el
@@ -14,7 +15,7 @@ import {
  * el PDF y abrir el chat/correo ya redactado para que el usuario lo adjunte.
  */
 
-const money = (n: number) => Number(n).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const money = (n: number) => formatNumber(n)
 const sym = (c: string) => (c === 'USD' ? 'US$' : 'S/')
 
 function fmtDate(d?: string | null): string {

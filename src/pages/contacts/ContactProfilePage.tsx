@@ -12,6 +12,7 @@ import { CollectPaymentModal } from '@/components/receivables/CollectPaymentModa
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
 import { formatDisplayDatePeru } from '@/utils/datesPeru'
 import { formatSaleMoney } from '@/utils/formatMoney'
+import { formatQty, formatCount } from '@/utils/formatNumber'
 
 type Tab = 'resumen' | 'compras' | 'deudas' | 'cobros' | 'documentos' | 'datos'
 
@@ -252,7 +253,7 @@ function SummaryTab({ profile, activity, onGoDebts }: { profile: ContactProfile;
                 <tr key={`${t.product_id ?? 0}-${i}`} className="border-t border-gray-100">
                   <td className="py-1.5">{t.description}</td>
                   <td className="py-1.5 text-right">{t.purchases}</td>
-                  <td className="py-1.5 text-right">{t.quantity} {t.unit}</td>
+                  <td className="py-1.5 text-right">{formatQty(t.quantity)} {t.unit}</td>
                   <td className="py-1.5 text-right">{t.last_date.startsWith('0001') ? '—' : formatDisplayDatePeru(t.last_date)}</td>
                 </tr>
               ))}
@@ -367,7 +368,7 @@ function PurchasesTab({ contactId, branchId }: { contactId: number; branchId: nu
         </tbody>
       </table>
       <div className="flex items-center justify-between border-t border-gray-100 px-4 py-2 text-xs text-gray-500">
-        <span>{total} comprobantes (incluye anulados y notas)</span>
+        <span>{formatCount(total)} comprobantes (incluye anulados y notas)</span>
         <div className="flex items-center gap-2">
           <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="px-2 py-1 rounded border border-gray-200 disabled:opacity-40">Anterior</button>
           <span>{page} / {pages}</span>

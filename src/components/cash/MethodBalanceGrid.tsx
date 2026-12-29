@@ -1,4 +1,5 @@
 import type { MethodBalance } from '@/services/cashbank.service'
+import { formatNumber } from '@/utils/formatNumber'
 
 /** Saldos por método de pago — Efectivo, Yape, Plin, Transferencia, Tarjeta, otros. Efectivo
  *  se distingue con un badge "arqueo" (es el único que lo requiere), pero es una tarjeta más:
@@ -19,10 +20,10 @@ export function MethodBalanceGrid({ byMethod }: { byMethod: MethodBalance[] }) {
             {m.label}
             {m.is_cash && <span className="text-[10px] leading-none px-1.5 py-0.5 rounded-full bg-[rgb(var(--p100))] text-[rgb(var(--p700))]">arqueo</span>}
           </p>
-          <p className={`text-lg sm:text-xl font-bold mt-1 truncate ${m.net < 0 ? 'text-red-600' : 'text-gray-800'}`}>S/ {m.net.toFixed(2)}</p>
+          <p className={`text-lg sm:text-xl font-bold mt-1 truncate ${m.net < 0 ? 'text-red-600' : 'text-gray-800'}`}>S/ {formatNumber(m.net)}</p>
           <p className="text-[11px] text-gray-400 mt-0.5 flex gap-2">
-            <span className="text-emerald-600">+S/ {m.income.toFixed(2)}</span>
-            <span className="text-red-500">-S/ {m.expense.toFixed(2)}</span>
+            <span className="text-emerald-600">+S/ {formatNumber(m.income)}</span>
+            <span className="text-red-500">-S/ {formatNumber(m.expense)}</span>
           </p>
         </div>
       ))}

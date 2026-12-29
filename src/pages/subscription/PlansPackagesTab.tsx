@@ -8,6 +8,7 @@ import {
   formatMoney,
   statusBadgeClass,
 } from './subscriptionUx'
+import { formatCount } from '@/utils/formatNumber'
 
 type Props = {
   hub: BillingHub
@@ -76,10 +77,10 @@ export default function PlansPackagesTab({ hub, onBuyPackage, onRenew }: Props) 
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {[
-                  { label: 'Cupo del mes', value: docs.plan_limit, sub: `${docs.plan_remaining} restantes` },
+                  { label: 'Cupo del mes', value: formatCount(docs.plan_limit), sub: `${formatCount(docs.plan_remaining)} restantes` },
                   { label: 'Usados', value: docs.plan_used, sub: 'este mes' },
-                  { label: 'Paquetes', value: docs.package_remaining, sub: `+${docs.package_bonus} bonus` },
-                  { label: 'Disponibles', value: docs.total_available, sub: 'total', highlight: true },
+                  { label: 'Paquetes', value: formatCount(docs.package_remaining), sub: `+${formatCount(docs.package_bonus)} bonus` },
+                  { label: 'Disponibles', value: formatCount(docs.total_available), sub: 'total', highlight: true },
                 ].map(c => (
                   <div
                     key={c.label}
@@ -108,7 +109,7 @@ export default function PlansPackagesTab({ hub, onBuyPackage, onRenew }: Props) 
               <div className="mt-2 space-y-0.5">
                 {docs.quota_period_end && (
                   <p className="text-xs text-gray-600">
-                    Tu cupo de {docs.plan_limit} documentos se renueva el{' '}
+                    Tu cupo de {formatCount(docs.plan_limit)} documentos se renueva el{' '}
                     <span className="font-semibold">{formatDate(docs.quota_period_end)}</span>.
                   </p>
                 )}

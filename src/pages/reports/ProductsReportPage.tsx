@@ -7,6 +7,7 @@ import { companyService } from '@/services/company.service'
 import { exportTableToPdf } from '@/utils/exportPdf'
 import { exportTableToExcel } from '@/utils/exportExcel'
 import type { ExportColumn } from '@/utils/exportPdf'
+import { formatNumber, formatQty, formatCount } from '@/utils/formatNumber'
 
 const PER_PAGE_OPTIONS = [10, 25, 50, 100] as const
 
@@ -14,7 +15,7 @@ function formatStockByBranch(row: ProductReportRow): string {
   if (!row.manage_stock) return '—'
   const branches = row.stock_by_branch ?? []
   if (!branches.length) return String(row.stock_total ?? 0)
-  return branches.map(b => `${b.branch_name}: ${b.quantity}`).join('; ')
+  return branches.map(b => `${b.branch_name}: ${formatQty(b.quantity)}`).join('; ')
 }
 
 function formatSerials(row: ProductReportRow): string {
@@ -23,12 +24,12 @@ function formatSerials(row: ProductReportRow): string {
   const list = row.serials ?? []
   const preview = list.join(', ')
   if (n > list.length) {
-    return `${preview}${preview ? ' ' : ''}(+${n - list.length} más)`
+    return `${preview}${preview ? ' ' : ''}(+${formatCount(n - list.length)} más)`
   }
   return preview || '0'
 }
 
-const money = (n: number) => `S/ ${n.toFixed(2)}`
+const money = (n: number) => `S/ ${formatNumber(n)}`
 
 /** Ganancia por unidad = precio de venta − costo unitario (tal como están registrados en el producto). */
 const unitProfit = (r: ProductReportRow) => Number(r.sale_price) - Number(r.purchase_price)
@@ -43,14 +44,14 @@ const COLS: ExportColumn<ProductReportRow>[] = [
   { key: 'name', label: 'Nombre' },
   { key: 'category_name', label: 'Categoría', format: (v: unknown) => String(v || '—') },
   { key: 'unit', label: 'Unidad' },
-  { key: 'sale_price', label: 'Precio venta', format: (v: unknown) => money(Number(v)) },
-  { key: 'purchase_price', label: 'Costo unitario', format: (v: unknown) => money(Number(v)) },
-  { key: 'profit_unit', label: 'Ganancia/unidad', format: (_v: unknown, r) => money(unitProfit(r as ProductReportRow)) },
+  { key: 'sale_price', label: 'Precio venta', format: (v: unknown) => money(Number(v)), excelNumber: true },
+  { key: 'purchase_price', label: 'Costo unitario', format: (v: unknown) => money(Number(v)), excelNumber: true },
+  { key: 'profit_unit', label: 'Ganancia/unidad', format: (_v: unknown, r) => money(unitProfit(r as ProductReportRow)), excelValue: (_v: unknown, r) => unitProfit(r as ProductReportRow) },
   { key: 'manage_stock', label: 'Control stock', format: (v: unknown) => (v ? 'Sí' : 'No') },
-  { key: 'stock_total', label: 'Stock total', format: (v: unknown, r) => (r.manage_stock ? String(v ?? 0) : '—') },
-  { key: 'min_stock', label: 'Stock mínimo', format: (v: unknown, r) => (r.manage_stock ? String(v ?? 0) : '—') },
-  { key: 'cost_total', label: 'Costo total', format: (_v: unknown, r) => ((r as ProductReportRow).manage_stock ? money(totalCost(r as ProductReportRow)) : '—') },
-  { key: 'profit_total', label: 'Ganancia total', format: (_v: unknown, r) => ((r as ProductReportRow).manage_stock ? money(totalProfit(r as ProductReportRow)) : '—') },
+  { key: 'stock_total', label: 'Stock total', format: (v: unknown, r) => (r.manage_stock ? formatQty(v ?? 0) : '—'), excelValue: (v: unknown, r) => (r.manage_stock ? Number(v ?? 0) : '—') },
+  { key: 'min_stock', label: 'Stock mínimo', format: (v: unknown, r) => (r.manage_stock ? formatQty(v ?? 0) : '—'), excelValue: (v: unknown, r) => (r.manage_stock ? Number(v ?? 0) : '—') },
+  { key: 'cost_total', label: 'Costo total', format: (_v: unknown, r) => ((r as ProductReportRow).manage_stock ? money(totalCost(r as ProductReportRow)) : '—'), excelValue: (_v: unknown, r) => ((r as ProductReportRow).manage_stock ? totalCost(r as ProductReportRow) : '—') },
+  { key: 'profit_total', label: 'Ganancia total', format: (_v: unknown, r) => ((r as ProductReportRow).manage_stock ? money(totalProfit(r as ProductReportRow)) : '—'), excelValue: (_v: unknown, r) => ((r as ProductReportRow).manage_stock ? totalProfit(r as ProductReportRow) : '—') },
   {
     key: 'stock_by_branch',
     label: 'Stock por sucursal',
@@ -69,7 +70,11 @@ const COLS: ExportColumn<ProductReportRow>[] = [
  * Costo total y ganancia total suman solo productos que llevan inventario (igual que cada fila);
  * el resto de columnas queda vacío porque sumar precios o stocks de unidades distintas no tiene sentido.
  */
-function buildFooterRow(columns: ExportColumn<ProductReportRow>[], rows: ProductReportRow[]): string[] {
+function buildFooterRow(
+  columns: ExportColumn<ProductReportRow>[],
+  rows: ProductReportRow[],
+  amount: (n: number) => string | number = money,
+): (string | number)[] {
   const stocked = rows.filter((r) => r.manage_stock)
   const sumCost = stocked.reduce((acc, r) => acc + totalCost(r), 0)
   const sumProfit = stocked.reduce((acc, r) => acc + totalProfit(r), 0)
@@ -78,11 +83,11 @@ function buildFooterRow(columns: ExportColumn<ProductReportRow>[], rows: Product
       case 'code':
         return 'TOTALES'
       case 'name':
-        return `${rows.length} producto(s)`
+        return `${formatCount(rows.length)} producto(s)`
       case 'cost_total':
-        return money(sumCost)
+        return amount(sumCost)
       case 'profit_total':
-        return money(sumProfit)
+        return amount(sumProfit)
       default:
         return ''
     }
@@ -209,7 +214,7 @@ export default function ProductsReportPage() {
         toast.error('No hay datos para exportar')
         return
       }
-      await exportTableToExcel<ProductReportRow>('Productos', cols, rows, 'reporte-productos.xlsx', buildFooterRow(cols, rows))
+      await exportTableToExcel<ProductReportRow>('Productos', cols, rows, 'reporte-productos.xlsx', buildFooterRow(cols, rows, (n) => Math.round(n * 100) / 100))
       toast.success('Excel descargado')
     } catch {
       toast.error('Error al exportar')
@@ -338,7 +343,7 @@ export default function ProductsReportPage() {
                       <td className="px-4 py-2">{row.name}</td>
                       <td className="px-4 py-2 text-gray-600">{row.category_name || '—'}</td>
                       <td className="px-4 py-2">{row.unit}</td>
-                      <td className="px-4 py-2 whitespace-nowrap">S/ {Number(row.sale_price).toFixed(2)}</td>
+                      <td className="px-4 py-2 whitespace-nowrap">S/ {formatNumber(row.sale_price)}</td>
                       {canViewCost && <td className="px-4 py-2 whitespace-nowrap">{money(Number(row.purchase_price))}</td>}
                       {canViewCost && (
                         <td className={`px-4 py-2 whitespace-nowrap ${unitProfit(row) < 0 ? 'text-red-600' : ''}`}>
@@ -346,9 +351,9 @@ export default function ProductsReportPage() {
                         </td>
                       )}
                       <td className={`px-4 py-2 whitespace-nowrap ${isBelowMin(row) ? 'text-red-600 font-semibold' : ''}`}>
-                        {row.manage_stock ? String(row.stock_total ?? 0) : '—'}
+                        {row.manage_stock ? formatQty(row.stock_total ?? 0) : '—'}
                       </td>
-                      <td className="px-4 py-2 whitespace-nowrap">{row.manage_stock ? String(row.min_stock ?? 0) : '—'}</td>
+                      <td className="px-4 py-2 whitespace-nowrap">{row.manage_stock ? formatQty(row.min_stock ?? 0) : '—'}</td>
                       {canViewCost && (
                         <td className="px-4 py-2 whitespace-nowrap">{row.manage_stock ? money(totalCost(row)) : '—'}</td>
                       )}
@@ -363,7 +368,7 @@ export default function ProductsReportPage() {
                             <ul className="list-disc pl-4 space-y-0.5">
                               {(row.stock_by_branch ?? []).map(b => (
                                 <li key={`${row.id}-${b.branch_id}`}>
-                                  {b.branch_name}: <span className="font-medium">{b.quantity}</span>
+                                  {b.branch_name}: <span className="font-medium">{formatQty(b.quantity)}</span>
                                 </li>
                               ))}
                             </ul>
@@ -383,7 +388,7 @@ export default function ProductsReportPage() {
                                 {(row.serial_count ?? 0) > (row.serials ?? []).length && (
                                   <span className="text-gray-500">
                                     {' '}
-                                    (+{(row.serial_count ?? 0) - (row.serials ?? []).length} más)
+                                    (+{formatCount((row.serial_count ?? 0) - (row.serials ?? []).length)} más)
                                   </span>
                                 )}
                               </>
@@ -441,7 +446,7 @@ export default function ProductsReportPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 py-2 px-1">
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-sm text-gray-600">
-              Mostrando {(page - 1) * perPage + 1}-{Math.min(page * perPage, total)} de {total}
+              Mostrando {formatCount((page - 1) * perPage + 1)}-{formatCount(Math.min(page * perPage, total))} de {formatCount(total)}
             </p>
             <div className="flex items-center gap-2">
               <span className="text-sm text-gray-600 whitespace-nowrap">Mostrar</span>

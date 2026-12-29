@@ -25,6 +25,7 @@ import { MovementsList } from '@/components/cash/MovementsList'
 import { SessionProductsSold } from '@/components/cash/SessionProductsSold'
 import { SessionCurrencyPanel } from '@/components/cash/SessionCurrencyPanel'
 import { ArqueoTable, sumArqueo, arqueoSumColorClass, parseArqueoJson } from '@/components/cash/ArqueoTable'
+import { formatNumber } from '@/utils/formatNumber'
 
 function isEfectivo(m: string): boolean {
   const c = (m?.toLowerCase() ?? '')
@@ -164,11 +165,11 @@ function CashSessionDetailContent() {
     )
   }
 
-  const formatMoney = (n: number) => `S/ ${Number(n).toFixed(2)}`
+  const formatMoney = (n: number) => `S/ ${formatNumber(n)}`
   // Las filas vienen en soles; si el documento era en dólares se muestra además el importe original.
   const origHint = (row: { currency?: string; original_amount?: number }) =>
     row.currency === 'USD' && row.original_amount ? (
-      <span className="block text-[10px] font-normal text-gray-400">US$ {Number(row.original_amount).toFixed(2)} al TC del documento</span>
+      <span className="block text-[10px] font-normal text-gray-400">US$ {formatNumber(row.original_amount)} al TC del documento</span>
     ) : null
   // Con documentos en dólares el efectivo esperado y los totales van en soles (cada USD al TC de su documento).
   const fx = report.currency?.has_foreign ? report.currency : null
@@ -270,11 +271,11 @@ function CashSessionDetailContent() {
               <div key={a.account_id} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-3 sm:p-4">
                 <p className="text-sm font-semibold text-gray-800 truncate" title={a.name}>{a.name}</p>
                 <div className="mt-2 grid grid-cols-3 gap-2 text-xs">
-                  <div><p className="text-gray-400">Entró</p><p className="font-semibold text-green-600">{a.currency === 'USD' ? 'US$' : 'S/'} {a.income.toFixed(2)}</p></div>
-                  <div><p className="text-gray-400">Salió</p><p className="font-semibold text-red-500">{a.currency === 'USD' ? 'US$' : 'S/'} {a.expense.toFixed(2)}</p></div>
-                  <div><p className="text-gray-400">Neto</p><p className={`font-semibold ${a.net < 0 ? 'text-red-500' : 'text-gray-800'}`}>{a.currency === 'USD' ? 'US$' : 'S/'} {a.net.toFixed(2)}</p></div>
+                  <div><p className="text-gray-400">Entró</p><p className="font-semibold text-green-600">{a.currency === 'USD' ? 'US$' : 'S/'} {formatNumber(a.income)}</p></div>
+                  <div><p className="text-gray-400">Salió</p><p className="font-semibold text-red-500">{a.currency === 'USD' ? 'US$' : 'S/'} {formatNumber(a.expense)}</p></div>
+                  <div><p className="text-gray-400">Neto</p><p className={`font-semibold ${a.net < 0 ? 'text-red-500' : 'text-gray-800'}`}>{a.currency === 'USD' ? 'US$' : 'S/'} {formatNumber(a.net)}</p></div>
                 </div>
-                <p className="mt-2 text-[11px] text-gray-400">Saldo actual de la cuenta: <span className="font-medium text-gray-600">{a.currency === 'USD' ? 'US$' : 'S/'} {a.balance.toFixed(2)}</span></p>
+                <p className="mt-2 text-[11px] text-gray-400">Saldo actual de la cuenta: <span className="font-medium text-gray-600">{a.currency === 'USD' ? 'US$' : 'S/'} {formatNumber(a.balance)}</span></p>
               </div>
             ))}
           </div>

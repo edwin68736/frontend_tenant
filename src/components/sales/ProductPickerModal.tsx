@@ -13,6 +13,7 @@ import {
 import { PosProductInfoModal, type PosProductInfoMode } from '@/components/pos/PosProductInfoModal'
 import { useStockAvailability } from '@/hooks/useStockAvailability'
 import { isSoldOut } from '@/utils/stockAvailability'
+import { formatNumber, formatCount } from '@/utils/formatNumber'
 
 const PER_PAGE = 10
 
@@ -52,7 +53,7 @@ export function ProductPickerModal({
   visible = true,
 }: Props) {
   const fmtPrice = (n: number) =>
-    variant === 'sale' ? formatSaleMoney(n, currency) : `S/ ${Number(n).toFixed(2)}`
+    variant === 'sale' ? formatSaleMoney(n, currency) : `S/ ${formatNumber(n)}`
   const priceLabel = variant === 'sale' ? 'P. venta' : 'Precio compra'
   const priceValue = (p: Product) =>
     variant === 'sale'
@@ -302,7 +303,7 @@ export function ProductPickerModal({
       {total > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100">
           <p className="text-xs text-gray-500">
-            Mostrando {(page - 1) * PER_PAGE + 1}-{Math.min(page * PER_PAGE, total)} de {total} productos
+            Mostrando {formatCount((page - 1) * PER_PAGE + 1)}-{formatCount(Math.min(page * PER_PAGE, total))} de {formatCount(total)} productos
           </p>
           <div className="flex items-center gap-2">
             <button

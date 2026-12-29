@@ -6,9 +6,10 @@ import { normalizePhoneForWhatsApp } from '@/utils/membershipReminders'
 import { publicEcommerceService, type PaymentMethod } from '@/services/ecommerce.service'
 import { paymentDetailLines, paymentDisplayName } from '../paymentMethods'
 import { getApiBaseUrl, getTenantSlug, isLocalDevHost, resolvePublicAssetUrl } from '@/config/apiBaseUrl'
+import { formatNumber, formatQty } from '@/utils/formatNumber'
 
 function formatSoles(n: number): string {
-  return `S/ ${n.toFixed(2)}`
+  return `S/ ${formatNumber(n)}`
 }
 
 /** Enlace abierto desde WhatsApp (sin cabeceras). En localhost el backend identifica la empresa por query. */
@@ -85,7 +86,7 @@ export default function StoreCartDrawer({
           modifier_option_ids: l.modifier_option_ids,
         })),
       })
-      const lines = cart.map((l) => `• ${l.name}${l.detail ? ` (${l.detail})` : ''} x${l.quantity} — ${formatSoles(l.quantity * l.unit_price)}`).join('\n')
+      const lines = cart.map((l) => `• ${l.name}${l.detail ? ` (${l.detail})` : ''} x${formatQty(l.quantity)} — ${formatSoles(l.quantity * l.unit_price)}`).join('\n')
       const message =
         `Hola ${storeName}, quiero hacer este pedido (N° ${orderNumber}):\n\n${lines}\n\nTotal: ${formatSoles(total)}` +
         (customerName ? `\n\nMi nombre: ${customerName}` : '') +
@@ -154,7 +155,7 @@ export default function StoreCartDrawer({
                 </div>
                 <div className="vs-step">
                   <button type="button" aria-label="Quitar uno" onClick={() => handleQty(l.line_key, l.quantity - 1)}><Minus size={15} /></button>
-                  <span aria-live="polite">{l.quantity}</span>
+                  <span aria-live="polite">{formatQty(l.quantity)}</span>
                   <button type="button" aria-label="Agregar uno" onClick={() => handleQty(l.line_key, l.quantity + 1)}><Plus size={15} /></button>
                 </div>
                 <button type="button" className="del" aria-label={`Quitar ${l.name}`} onClick={() => handleQty(l.line_key, 0)}>

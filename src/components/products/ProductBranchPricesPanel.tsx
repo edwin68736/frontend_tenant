@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { MoneyAmountInput } from '@/components/pos/MoneyAmountInput'
 import { companyService, type BranchRow } from '@/services/company.service'
 import { productsService, type ProductBranchPrice } from '@/services/products.service'
+import { formatNumber } from '@/utils/formatNumber'
 
 type Props = {
   open: boolean
@@ -24,7 +25,7 @@ function errorMessage(e: unknown, fallback: string): string {
 }
 
 function money(n: number | null | undefined): string {
-  return `S/ ${Number(n ?? 0).toFixed(2)}`
+  return `S/ ${formatNumber(n ?? 0)}`
 }
 
 /**

@@ -15,6 +15,7 @@ import { downloadJsPdf } from '@/utils/downloadBlob'
 import { openPdfViewer } from '@/components/pdf/pdfViewerStore'
 import { TUKIFAC_APP_NAME } from '@/lib/appVersion'
 import type { TransferListItem } from '@/services/inventory.service'
+import { formatQty, formatCount } from '@/utils/formatNumber'
 
 /**
  * Comprobante interno (NO fiscal) de una transferencia de stock entre sucursales — A4 y
@@ -39,7 +40,7 @@ export function transferCode(id: number): string {
 }
 
 function fmtQty(n: number): string {
-  return Number(n).toLocaleString('es-PE', { maximumFractionDigits: 3 })
+  return formatQty(n, 3)
 }
 
 function fmtDate(d: string | null | undefined): string {
@@ -273,7 +274,7 @@ async function generateA4(t: TransferListItem): Promise<jsPDF> {
     y = MARGIN
   }
   font(8.5, 'bold')
-  doc.text(`Ítems: ${t.lines.length}`, MARGIN, y)
+  doc.text(`Ítems: ${formatCount(t.lines.length)}`, MARGIN, y)
   doc.text(`Cantidad total: ${fmtQty(totalQty)}`, PAGE_W - MARGIN, y, { align: 'right' })
   y += 7
 

@@ -35,6 +35,7 @@ import { calcItem } from '@/utils/taxCalc'
 import { getTodayPeru } from '@/utils/datesPeru'
 import { usePendingWork } from '@/lib/branchScope/pendingWork'
 import { currencySymbol } from './PurchaseOrdersPage'
+import { formatNumber } from '@/utils/formatNumber'
 
 function PurchaseOrderFormInner() {
   return (
@@ -464,7 +465,7 @@ function PurchaseOrderFormContent() {
                     <td className="px-3 py-2.5">
                       <input type="number" min={0} step={0.01} className="w-full border border-gray-200 rounded-lg px-2 py-1 text-sm" value={it.unit_cost} onChange={e => updateItem(idx, { unit_cost: Math.max(0, Number(e.target.value) || 0) })} />
                     </td>
-                    <td className="px-3 py-2.5 text-right font-medium text-gray-700 tabular-nums">{sym} {calc(it).total.toFixed(2)}</td>
+                    <td className="px-3 py-2.5 text-right font-medium text-gray-700 tabular-nums">{sym} {formatNumber(calc(it).total)}</td>
                     <td className="px-2 py-2.5">
                       <button type="button" onClick={() => setItems(p => p.filter((_, k) => k !== idx))} className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg" aria-label="Quitar"><Trash2 size={14} /></button>
                     </td>
@@ -482,11 +483,11 @@ function PurchaseOrderFormContent() {
             <textarea className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm min-h-[90px]" value={notes} onChange={e => setNotes(e.target.value)} />
           </div>
           <div className="text-right space-y-1 text-sm sm:ml-auto sm:w-72">
-            <div className="flex justify-between gap-8 text-gray-600"><span>Subtotal</span><span className="tabular-nums">{sym} {totals.subtotal.toFixed(2)}</span></div>
-            <div className="flex justify-between gap-8 text-gray-600"><span>IGV</span><span className="tabular-nums">{sym} {totals.igv.toFixed(2)}</span></div>
-            <div className="flex justify-between gap-8 font-bold text-gray-800 text-base pt-1 border-t border-gray-200"><span>Total</span><span className="tabular-nums">{sym} {totals.total.toFixed(2)}</span></div>
+            <div className="flex justify-between gap-8 text-gray-600"><span>Subtotal</span><span className="tabular-nums">{sym} {formatNumber(totals.subtotal)}</span></div>
+            <div className="flex justify-between gap-8 text-gray-600"><span>IGV</span><span className="tabular-nums">{sym} {formatNumber(totals.igv)}</span></div>
+            <div className="flex justify-between gap-8 font-bold text-gray-800 text-base pt-1 border-t border-gray-200"><span>Total</span><span className="tabular-nums">{sym} {formatNumber(totals.total)}</span></div>
             {currency === 'USD' && rateNum > 0 && (
-              <div className="flex justify-between gap-8 text-xs text-gray-500"><span>Equivalente en soles</span><span className="tabular-nums">S/ {(totals.total * rateNum).toFixed(2)}</span></div>
+              <div className="flex justify-between gap-8 text-xs text-gray-500"><span>Equivalente en soles</span><span className="tabular-nums">S/ {formatNumber(totals.total * rateNum)}</span></div>
             )}
           </div>
         </section>

@@ -5,6 +5,7 @@ import { companyService, type BranchRow } from '@/services/company.service'
 import { inventoryService, type StockByBranch } from '@/services/inventory.service'
 import { formatMoney } from '@/utils/format'
 import { productsService, type Product } from '@/services/products.service'
+import { formatQty } from '@/utils/formatNumber'
 
 export type PosProductInfoMode = 'stock' | 'purchase' | 'price'
 
@@ -137,7 +138,7 @@ export function PosProductInfoModal({ open, onClose, mode, product }: Props) {
                           <td className="py-1.5 text-stone-700">{s.presentation_name || '—'}</td>
                         )}
                         <td className="py-1.5 text-right font-mono tabular-nums text-stone-800">
-                          {Number(s.quantity)}
+                          {formatQty(s.quantity)}
                         </td>
                       </tr>
                     ))}

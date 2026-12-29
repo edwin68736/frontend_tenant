@@ -11,6 +11,7 @@ import {
   AccountingPage, Card, Field, Spinner, Warnings, btnPrimary, btnSecondary, inputCls,
 } from '@/components/accounting/AccountingUi'
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
+import { formatCount } from '@/utils/formatNumber'
 
 const MATCH_LABEL: Record<SireMatch, string> = {
   ok: 'Coincide',
@@ -251,7 +252,7 @@ export default function SirePage() {
                 onClick={() => setFilter(k)}
                 className={`px-3 py-1 rounded-full border ${filter === k ? 'border-[rgb(var(--p600))] text-[rgb(var(--p600))] font-semibold' : 'border-gray-200 text-gray-600'}`}
               >
-                {k === 'all' ? `Todos (${result.rows?.length ?? 0})` : `${MATCH_LABEL[k]} (${result.summary[k] ?? 0})`}
+                {k === 'all' ? `Todos (${formatCount(result.rows?.length ?? 0)})` : `${MATCH_LABEL[k]} (${formatCount(result.summary[k] ?? 0)})`}
               </button>
             ))}
             <span className="ml-auto text-gray-500">

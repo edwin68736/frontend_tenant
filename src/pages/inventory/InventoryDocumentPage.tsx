@@ -41,6 +41,7 @@ import { companyService } from '@/services/company.service'
 import { productsService, type Product } from '@/services/products.service'
 import { formatDisplayDatePeru, getTodayPeru } from '@/utils/datesPeru'
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
+import { formatNumber, formatQty } from '@/utils/formatNumber'
 
 interface Branch {
   id: number
@@ -685,11 +686,11 @@ export default function InventoryDocumentPage({ direction }: InventoryDocumentPa
                       <div>
                         <p className="font-medium text-gray-800">{line.product_name || `Producto #${line.product_id}`}</p>
                         <p className="text-xs text-gray-400">
-                          {line.quantity} × S/ {Number(line.unit_cost).toFixed(2)}
+                          {formatQty(line.quantity)} × S/ {formatNumber(line.unit_cost)}
                         </p>
                       </div>
                       <p className="font-semibold text-gray-700">
-                        S/ {(line.quantity * line.unit_cost).toFixed(2)}
+                        S/ {formatNumber(line.quantity * line.unit_cost)}
                       </p>
                     </div>
                   ))}

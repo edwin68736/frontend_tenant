@@ -2,6 +2,7 @@ import { Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { ProductPresentation } from '@/services/products.service'
 import { MoneyAmountInput } from '@/components/pos/MoneyAmountInput'
+import { formatQty } from '@/utils/formatNumber'
 
 type Props = {
   presentations: ProductPresentation[]
@@ -35,7 +36,7 @@ export function ProductPresentationsEditor({ presentations, onChange, embedded, 
     const stock = stockOf(rows[index])
     if (stock > 0) {
       toast.error(
-        `No se puede quitar «${rows[index].name}»: todavía tiene ${stock} en stock. Ajuste su stock a 0 (Inventario → Ajustar stock) o transfiéralo, y luego quítela.`,
+        `No se puede quitar «${rows[index].name}»: todavía tiene ${formatQty(stock)} en stock. Ajuste su stock a 0 (Inventario → Ajustar stock) o transfiéralo, y luego quítela.`,
       )
       return
     }
@@ -89,7 +90,7 @@ export function ProductPresentationsEditor({ presentations, onChange, embedded, 
                 className="w-full min-h-[44px] border border-gray-200 rounded-xl px-3 py-2 text-sm"
               />
               {stockOf(row) > 0 && (
-                <p className="text-[10px] text-amber-700 mt-0.5">Stock: {stockOf(row)} — no se puede quitar mientras tenga stock</p>
+                <p className="text-[10px] text-amber-700 mt-0.5">Stock: {formatQty(stockOf(row))} — no se puede quitar mientras tenga stock</p>
               )}
             </div>
             <div className="w-full sm:w-28 shrink-0">

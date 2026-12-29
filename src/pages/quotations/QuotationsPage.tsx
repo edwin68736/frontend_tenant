@@ -42,6 +42,7 @@ import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
 import { StockShortageList } from '@/components/sales/StockShortageList'
 import { stockAvailabilityService } from '@/services/stockAvailability.service'
 import { documentCheckItem, stockErrorInfo, type CheckItem, type StockShortage } from '@/utils/stockAvailability'
+import { formatNumber } from '@/utils/formatNumber'
 
 const PER_PAGE_OPTIONS = [10, 25, 50] as const
 
@@ -624,7 +625,7 @@ function QuotationsContent() {
                       </td>
                       <td className="px-4 py-3 text-gray-600">{row.contact_name ?? '—'}</td>
                       <td className="px-4 py-3 font-semibold">
-                        {row.currency === 'USD' ? 'US$' : 'S/'} {Number(row.total).toFixed(2)}
+                        {row.currency === 'USD' ? 'US$' : 'S/'} {formatNumber(row.total)}
                       </td>
                       <td className="px-4 py-3">
                         <span

@@ -25,6 +25,7 @@ import {
   canShowXmlSent,
   normalizeBillingStatus,
 } from '@/constants/billingStatus'
+import { formatCount } from '@/utils/formatNumber'
 
 const PER_PAGE_OPTIONS = [10, 25, 50, 100] as const
 
@@ -254,7 +255,7 @@ export function GuiasListSection({
                       </div>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-gray-600">{d.details_count ?? 0}</td>
+                  <td className="px-4 py-3 text-gray-600">{formatCount(d.details_count ?? 0)}</td>
                   <td className="px-4 py-3">
                     <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${billingStatusColor(bs)}`}>
                       {billingStatusLabel(bs)}
@@ -402,7 +403,7 @@ export function GuiasListSection({
       {total > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 py-2 px-1">
           <p className="text-sm text-gray-600">
-            Mostrando {(currentPage - 1) * perPage + 1}-{Math.min(currentPage * perPage, total)} de {total} guías
+            Mostrando {formatCount((currentPage - 1) * perPage + 1)}-{formatCount(Math.min(currentPage * perPage, total))} de {formatCount(total)} guías
           </p>
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setPage(Math.max(1, currentPage - 1))} disabled={currentPage <= 1} className="px-3 py-1.5 rounded-xl border border-gray-200 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed">
@@ -451,7 +452,7 @@ export function GuiasListSection({
               </div>
               <div>
                 <dt className="text-xs text-gray-500">Ítems</dt>
-                <dd>{detailDespatch.details_count ?? 0}</dd>
+                <dd>{formatCount(detailDespatch.details_count ?? 0)}</dd>
               </div>
               <div>
                 <dt className="text-xs text-gray-500">Ticket GRE</dt>

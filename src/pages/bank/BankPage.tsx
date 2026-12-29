@@ -11,6 +11,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { Modal } from '@/components/ui/Modal'
 import { getTodayPeru } from '@/utils/datesPeru'
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
+import { formatNumber, formatCount } from '@/utils/formatNumber'
 
 const emptyAccount = () => ({ bank_id: null as number | null, name: '', bank_name: '', account_number: '', cci: '', currency: 'PEN', type: 'bank', initial_balance: 0, active: true })
 const emptyMov = () => ({ type: 'credit' as 'credit' | 'debit', description: '', reference: '', amount: 0, date: getTodayPeru() })
@@ -240,7 +241,7 @@ function BankContent() {
               </p>
               {acc.cci ? <p className="text-[11px] text-gray-400 truncate">CCI {acc.cci}</p> : null}
               <div className="flex items-end justify-between mt-1">
-                <p className="text-base font-bold text-[rgb(var(--p600))]">{acc.currency} {Number(acc.balance).toFixed(2)}</p>
+                <p className="text-base font-bold text-[rgb(var(--p600))]">{acc.currency} {formatNumber(acc.balance)}</p>
                 <span className={`flex items-center gap-0.5 text-[10px] font-medium flex-shrink-0 transition-colors ${isSelected ? 'text-[rgb(var(--p600))]' : 'text-gray-300 group-hover:text-[rgb(var(--p500))]'}`}>
                   Ver
                   <ChevronRight size={11} />
@@ -269,7 +270,7 @@ function BankContent() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 px-3 sm:px-4 py-3 border-b border-gray-100">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-gray-700 truncate">{selected.name} — Movimientos</p>
-              <p className="text-xs text-gray-400">Saldo actual: {selected.currency} {Number(selected.balance).toFixed(2)}</p>
+              <p className="text-xs text-gray-400">Saldo actual: {selected.currency} {formatNumber(selected.balance)}</p>
             </div>
             {canManageBank && (
             <button
@@ -372,7 +373,7 @@ function BankContent() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-3 sm:px-4 py-3 bg-gray-50/50">
               <div className="flex flex-wrap items-center gap-3">
                 <p className="text-xs text-gray-600">
-                  Mostrando {(movPage - 1) * movPerPage + 1}-{Math.min(movPage * movPerPage, movTotal)} de {movTotal}
+                  Mostrando {formatCount((movPage - 1) * movPerPage + 1)}-{formatCount(Math.min(movPage * movPerPage, movTotal))} de {formatCount(movTotal)}
                 </p>
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-gray-600 whitespace-nowrap">Mostrar</span>
@@ -523,7 +524,7 @@ function BankContent() {
             ) : (
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">Saldo actual</label>
-                <p className="py-2 text-sm font-medium text-gray-700">{editingAccount.currency} {Number(editingAccount.balance).toFixed(2)}</p>
+                <p className="py-2 text-sm font-medium text-gray-700">{editingAccount.currency} {formatNumber(editingAccount.balance)}</p>
               </div>
             )}
           </div>

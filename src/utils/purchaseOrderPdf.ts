@@ -15,6 +15,7 @@ import {
 } from '@/utils/receiptTicketPaper'
 import { contactsService } from '@/services/contacts.service'
 import { PURCHASE_ORDER_STATUS_LABEL, type PurchaseOrder, type PurchaseOrderItem } from '@/services/purchaseOrders.service'
+import { formatNumber, formatQty } from '@/utils/formatNumber'
 
 /**
  * Orden de compra (documento comercial interno, NO fiscal) en A4. Se arma en el navegador con jsPDF a partir
@@ -79,8 +80,8 @@ const ROW_ALT: [number, number, number] = [248, 250, 252]
 const BODY_BOTTOM = PAGE_H - 16
 
 const symbol = (c: string) => (c === 'USD' ? 'US$' : 'S/')
-const money = (n: number | undefined) => Number(n ?? 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const qty = (n: number) => Number(n).toLocaleString('es-PE', { maximumFractionDigits: 3 })
+const money = (n: number | undefined) => formatNumber(n ?? 0)
+const qty = (n: number) => formatQty(n, 3)
 
 function fmtDate(d?: string | null): string {
   if (!d) return '—'
@@ -217,7 +218,7 @@ async function generateA4({ order, items, supplier, preview }: PurchaseOrderPdfI
   const right: [string, string][] = [
     ['Emisión:', fmtDate(order.issue_date)],
     ['Entrega esperada:', fmtDate(order.expected_date)],
-    ['Moneda:', order.currency === 'USD' ? `Dólares (USD)${order.exchange_rate ? ` · TC ${Number(order.exchange_rate).toFixed(3)}` : ''}` : 'Soles (PEN)'],
+    ['Moneda:', order.currency === 'USD' ? `Dólares (USD)${order.exchange_rate ? ` · TC ${formatNumber(order.exchange_rate, { decimals: 3 })}` : ''}` : 'Soles (PEN)'],
     ['Condición de pago:', order.payment_condition || '—'],
     ['Estado:', PURCHASE_ORDER_STATUS_LABEL[order.status] ?? order.status],
   ]
@@ -289,7 +290,7 @@ async function generateA4({ order, items, supplier, preview }: PurchaseOrderPdfI
   line('TOTAL:', `${sym} ${money(order.total)}`, true)
   if (order.currency === 'USD' && order.exchange_rate) {
     font(8)
-    doc.text(`Equivalente en soles (TC ${Number(order.exchange_rate).toFixed(3)}):`, totalsX - 6, y)
+    doc.text(`Equivalente en soles (TC ${formatNumber(order.exchange_rate, { decimals: 3 })}):`, totalsX - 6, y)
     doc.text(`S/ ${money(Number(order.total) * Number(order.exchange_rate))}`, MARGIN + CONTENT_W - 1.5, y, { align: 'right' })
     y += LINE_H
   }
@@ -415,7 +416,7 @@ async function generateTicket({ order, items, supplier, preview }: PurchaseOrder
   if (order.expected_date) row('Entrega:', fmtDate(order.expected_date))
   row('Proveedor:', supplier.name || '—')
   if (supplier.docNumber) row('Doc.:', supplier.docNumber)
-  row('Moneda:', order.currency === 'USD' ? `USD${order.exchange_rate ? ` · TC ${Number(order.exchange_rate).toFixed(3)}` : ''}` : 'Soles (PEN)')
+  row('Moneda:', order.currency === 'USD' ? `USD${order.exchange_rate ? ` · TC ${formatNumber(order.exchange_rate, { decimals: 3 })}` : ''}` : 'Soles (PEN)')
   if (order.payment_condition) row('Pago:', order.payment_condition)
   y += 1
   rule()

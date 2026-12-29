@@ -7,6 +7,7 @@ import { lineGlobalSubtotalDiscount, lineSubtotalDiscount } from '@/utils/receip
 import { rasterPxForMm } from '@/utils/receiptPdfRaster'
 import { salePaymentMethodLabelEs } from '@/utils/paymentMethodLabels'
 import { DETRACCION_PAYMENT_METHOD_CODE } from '@/utils/fiscalDetraction'
+import { formatNumber } from '@/utils/formatNumber'
 
 export const PAGE_W = 210
 
@@ -67,7 +68,7 @@ export function formatDocNumber(data: PrintData): string {
 }
 
 export function formatPlainAmount(n: number): string {
-  return n.toFixed(2)
+  return formatNumber(n)
 }
 
 export function formatDisplayDate(dateStr?: string): string {
@@ -168,10 +169,10 @@ export function drawTransportDetailBox(ctx: A4Ctx, data: PrintData, startY: numb
         }
       : null,
     f.detraccion_carga_efectiva_tm != null
-      ? { label: 'CARGA EFECTIVA:', value: `${f.detraccion_carga_efectiva_tm.toFixed(2)} TM` }
+      ? { label: 'CARGA EFECTIVA:', value: `${formatNumber(f.detraccion_carga_efectiva_tm)} TM` }
       : null,
     f.detraccion_carga_util_tm != null
-      ? { label: 'CARGA ÚTIL:', value: `${f.detraccion_carga_util_tm.toFixed(2)} TM` }
+      ? { label: 'CARGA ÚTIL:', value: `${formatNumber(f.detraccion_carga_util_tm)} TM` }
       : null,
     f.detraccion_trip_detail ? { label: 'DETALLE DEL VIAJE:', value: f.detraccion_trip_detail } : null,
     f.detraccion_mtc_registro ? { label: 'REGISTRO MTC:', value: f.detraccion_mtc_registro } : null,

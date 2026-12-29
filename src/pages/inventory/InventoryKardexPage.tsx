@@ -19,6 +19,7 @@ import {
   type KardexRow,
   MOVEMENT_TYPE_LABELS,
 } from '@/utils/inventoryKardexLabels'
+import { formatQty } from '@/utils/formatNumber'
 
 interface Branch {
   id: number
@@ -51,7 +52,7 @@ const KARDEX_EXPORT_COLUMNS = [
     label: 'Salida',
     format: (_v: unknown, m: StockMovement) => (m.type === 'out' || m.type === 'adjustment_out' ? m.quantity : ''),
   },
-  { key: 'balance', label: 'Saldo', format: (v: unknown) => (v == null ? '' : (v as number)) },
+  { key: 'balance', label: 'Saldo', format: (v: unknown) => (v == null ? '' : formatQty(v)), excelValue: (v: unknown) => (v == null ? '' : Number(v)) },
   { key: 'serials', label: 'Series', format: (_v: unknown, m: StockMovement) => (m.serials ?? []).join(', ') },
 ]
 
@@ -356,13 +357,13 @@ function InventoryKardexContent() {
                           )}
                         </td>
                         <td className="py-2 px-3 text-right font-mono text-[11px] text-green-600">
-                          {isIn ? `+${m.quantity}` : ''}
+                          {isIn ? `+${formatQty(m.quantity)}` : ''}
                         </td>
                         <td className="py-2 px-3 text-right font-mono text-[11px] text-red-500">
-                          {isOut ? `-${m.quantity}` : ''}
+                          {isOut ? `-${formatQty(m.quantity)}` : ''}
                         </td>
                         <td className="py-2 px-3 text-right font-mono text-[11px] text-gray-800">
-                          {m.balance ?? ''}
+                          {m.balance == null ? '' : formatQty(m.balance)}
                         </td>
                       </tr>
                     )

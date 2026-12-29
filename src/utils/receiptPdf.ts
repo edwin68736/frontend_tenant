@@ -37,6 +37,7 @@ import { rasterPxForMm } from '@/utils/receiptPdfRaster'
 import { renderReceiptA4, resolveA4Design, DEFAULT_A4_DESIGN } from '@/utils/receiptA4'
 import { getNotaVentaPrintLayout } from '@/services/printers/notaVentaPrintLayout'
 import { normalizeLogoPrintSize, scaleLogoDimension } from '@/services/printers/logoPrintSize'
+import { formatNumber, formatQty } from '@/utils/formatNumber'
 
 const FONT_SIZE = 10
 const FONT_SIZE_SM = 8
@@ -74,7 +75,7 @@ async function qrDataUrlForPrint(sizeMm: number, payload: string): Promise<strin
 
 function formatMoney(n: number, currency = 'PEN'): string {
   const sym = currency === 'USD' ? 'US$' : 'S/'
-  return `${sym} ${n.toFixed(2)}`
+  return `${sym} ${formatNumber(n)}`
 }
 
 function renderFiscalHeaderLines(
@@ -536,7 +537,8 @@ export async function generateReceiptPdf(
       // adentro (el `maxWidth` de doc.text corta y salta de línea solo, sin avisar), y como este
       // bucle solo cuenta líneas del LABEL (nunca 2 líneas acá), la fila siguiente arrancaba en
       // y + ticketLineH y quedaba literalmente encima de esa segunda línea del monto anterior.
-      const amountW = Math.max(lay.wMoney, innerW * 0.45)
+      // Un importe de millones no cabe en el 45 %: se le da lo que mide para que no se parta.
+      const amountW = Math.max(lay.wMoney, innerW * 0.45, doc.getTextWidth(amount) + 0.5)
       const labelMaxW = Math.max(10, lay.xEndTotal - amountW - margin - lay.gap - 1)
       const labelLines = doc.splitTextToSize(label, labelMaxW)
       for (let i = 0; i < labelLines.length; i++) {
@@ -551,6 +553,47 @@ export async function generateReceiptPdf(
     emitTicketHeaderRow()
     emitTicketDashRow()
 
+    /**
+     * Importes del detalle: con símbolo si todos caben en su columna; si alguno no, sin símbolo (la
+     * moneda ya va en la cabecera). La fila que ni así quepa va apilada (emitTicketStackedRow).
+     */
+    const symbolMoney = (n: number) => formatMoney(n, data.currency)
+    setTicketDetailFont(false)
+    const symbolFits = [
+      ...data.items.flatMap((it) => [
+        receiptItemDisplayUnitPrice(it, symbolMoney),
+        receiptItemDisplayTotal(it, symbolMoney),
+      ]),
+      ...(data.fiscal?.prepayment_deductions ?? []).map((p) => symbolMoney(-Math.abs(p.total))),
+    ].every((t) => doc.getTextWidth(t) <= lay.wMoney)
+    const itemMoney = symbolFits ? symbolMoney : (n: number) => formatNumber(n)
+    const fitsColumns = (qty: string, pu: string, tot: string) =>
+      doc.getTextWidth(qty) <= lay.wQty && doc.getTextWidth(pu) <= lay.wMoney && doc.getTextWidth(tot) <= lay.wMoney
+
+    /** Cantidad y descripción arriba; P.UNIT y TOTAL en una línea propia, sin partir ni encimar. */
+    const emitTicketStackedRow = (qty: string, unit: string, desc: string, pu: string, tot: string) => {
+      setTicketDetailFont(false)
+      const head = `${qty} ${unit}`.trim()
+      const headWidth = doc.getTextWidth(head)
+      doc.text(head, lay.xQty, y)
+      // Si cantidad y unidad invaden la columna de descripción, esta baja a la línea siguiente.
+      if (lay.xQty + headWidth + lay.gap > lay.xDesc) y += ticketLineH
+      for (const line of doc.splitTextToSize(desc, lay.wDescCont) as string[]) {
+        doc.text(line, lay.xDesc, y)
+        y += ticketLineH
+      }
+      const totWidth = doc.getTextWidth(tot)
+      if (doc.getTextWidth(pu) + totWidth + 3 > innerW) {
+        doc.text(pu, lay.xEndTotal, y, { align: 'right' })
+        y += ticketLineH
+        doc.text(tot, lay.xEndTotal, y, { align: 'right' })
+      } else {
+        doc.text(pu, lay.xEndTotal - Math.max(totWidth, lay.wMoney) - 3, y, { align: 'right' })
+        doc.text(tot, lay.xEndTotal, y, { align: 'right' })
+      }
+      y += ticketLineH
+    }
+
     if (data.fiscal?.has_prepayment_emit) {
       setTicketDetailFont(true)
       doc.text('*** PAGO ANTICIPADO ***', margin, y, { maxWidth: lay.xEndTotal - margin })
@@ -561,9 +604,14 @@ export async function generateReceiptPdf(
     for (const it of data.items) {
       const baseDesc = receiptItemDisplayDescription(it)
       const desc = data.fiscal?.has_prepayment_emit ? `${baseDesc} *** Pago Anticipado ***` : baseDesc
-      const pu = receiptItemDisplayUnitPrice(it, (n) => formatMoney(n, data.currency))
-      const tot = receiptItemDisplayTotal(it, (n) => formatMoney(n, data.currency))
+      const pu = receiptItemDisplayUnitPrice(it, itemMoney)
+      const tot = receiptItemDisplayTotal(it, itemMoney)
       setTicketDetailFont(false)
+      if (!fitsColumns(formatQty(it.quantity), pu, tot)) {
+        emitTicketStackedRow(formatQty(it.quantity), receiptItemDisplayUnit(it), desc, pu, tot)
+        y += 0.5
+        continue
+      }
       // Si la 1ª palabra no cabe en la columna angosta de la fila (58 mm), jsPDF la partiría a
       // mitad de palabra ("A/ndroid"): se deja la fila sin descripción y el texto baja completo
       // al ancho disponible de las líneas siguientes.
@@ -573,7 +621,7 @@ export async function generateReceiptPdf(
         ? doc.splitTextToSize(desc, lay.wDescFirst)
         : ['', ...doc.splitTextToSize(desc, lay.wDescCont)]
       const firstDesc = descLines[0] ?? '—'
-      doc.text(String(it.quantity), lay.xQty, y, { maxWidth: lay.wQty })
+      doc.text(formatQty(it.quantity), lay.xQty, y, { maxWidth: lay.wQty })
       // splitTextToSize()[0] mide el ancho real con la fuente ya activa (setTicketDetailFont(false)
       // recién aplicado) y devuelve solo lo que cabe en lay.wUnit sin envolver — evita que jsPDF
       // parta "Unidades" en una 2ª línea que invade la fila siguiente (Fase 7F, corrección visual).
@@ -596,15 +644,20 @@ export async function generateReceiptPdf(
     for (const p of data.fiscal?.prepayment_deductions ?? []) {
       setTicketDetailFont(false)
       const label = prepaymentDeductionDescription(p.related_doc_type, p.document_number)
+      const amount = itemMoney(-Math.abs(p.total))
+      if (!fitsColumns('1', amount, amount)) {
+        emitTicketStackedRow('1', 'NIU', label, amount, amount)
+        continue
+      }
       const labelLines = doc.splitTextToSize(label, lay.wDescFirst)
       doc.text('1', lay.xQty, y, { maxWidth: lay.wQty })
       doc.text('NIU', lay.xUnit, y, { maxWidth: lay.wUnit })
       doc.text(labelLines[0] ?? label, lay.xDesc, y, { maxWidth: lay.wDescFirst })
-      doc.text(formatMoney(-Math.abs(p.total), data.currency), lay.xEndPUnit, y, {
+      doc.text(amount, lay.xEndPUnit, y, {
         align: 'right',
         maxWidth: lay.wMoney,
       })
-      doc.text(formatMoney(-Math.abs(p.total), data.currency), lay.xEndTotal, y, {
+      doc.text(amount, lay.xEndTotal, y, {
         align: 'right',
         maxWidth: lay.wMoney,
       })

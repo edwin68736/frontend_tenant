@@ -15,10 +15,13 @@ import { exportTableToExcel } from '@/utils/exportExcel'
 import type { ExportColumn } from '@/utils/exportPdf'
 import { getTodayPeru } from '@/utils/datesPeru'
 import { formatSaleMoney } from '@/utils/formatMoney'
+import { formatNumber, formatCount } from '@/utils/formatNumber'
 
 const curOf = (r?: { currency?: string }) => String(r?.currency || 'PEN').toUpperCase()
 const rateText = (r: MovementReportRow) =>
-  curOf(r) === 'USD' ? (r.exchange_rate ? `${Number(r.exchange_rate).toFixed(3)}${r.rate_estimated ? '*' : ''}` : 'sin TC') : ''
+  curOf(r) === 'USD' ? (r.exchange_rate ? `${formatNumber(r.exchange_rate, { decimals: 3 })}${r.rate_estimated ? '*' : ''}` : 'sin TC') : ''
+const penValue = (r: MovementReportRow) =>
+  curOf(r) === 'USD' && r.rate_missing ? 'sin TC' : Number(r.amount_pen ?? r.amount)
 const penText = (r: MovementReportRow) =>
   curOf(r) === 'USD' && r.rate_missing ? 'sin TC' : formatSaleMoney(Number(r.amount_pen ?? r.amount), 'PEN')
 
@@ -120,7 +123,7 @@ function buildExportCols(): ExportColumn<MovementReportRow>[] {
     { key: 'currency', label: 'Moneda', format: (v: unknown) => String(v || 'PEN') },
     { key: 'amount', label: 'Monto (original)', format: (v: unknown, r: MovementReportRow) => formatSaleMoney(Number(v), r?.currency) },
     { key: 'exchange_rate', label: 'TC', format: (_v: unknown, r: MovementReportRow) => (r ? rateText(r) : '') },
-    { key: 'amount_pen', label: 'Equivalente S/', format: (_v: unknown, r: MovementReportRow) => (r ? penText(r) : '') },
+    { key: 'amount_pen', label: 'Equivalente S/', format: (_v: unknown, r: MovementReportRow) => (r ? penText(r) : ''), excelValue: (_v: unknown, r: MovementReportRow) => (r ? penValue(r) : '') },
     { key: 'notes_detail', label: 'Notas' },
   ]
 }
@@ -245,9 +248,10 @@ export default function CashReportPage() {
       key: 'amount',
       label: 'Monto (original)',
       format: (v: unknown, r: MovementReportRow) => formatSaleMoney(Number(v), r?.currency),
+      excelNumber: true,
     },
     { key: 'exchange_rate', label: 'TC', format: (_v: unknown, r: MovementReportRow) => (r ? rateText(r) : '') },
-    { key: 'amount_pen', label: 'Equivalente S/', format: (_v: unknown, r: MovementReportRow) => (r ? penText(r) : '') },
+    { key: 'amount_pen', label: 'Equivalente S/', format: (_v: unknown, r: MovementReportRow) => (r ? penText(r) : ''), excelValue: (_v: unknown, r: MovementReportRow) => (r ? penValue(r) : '') },
   ]
 
   const totalPages = Math.max(1, Math.ceil(total / perPage))
@@ -346,33 +350,33 @@ export default function CashReportPage() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="rounded-2xl border border-emerald-100 bg-emerald-50/80 px-4 py-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">Total ingresos</p>
-            <p className="text-xl font-bold text-emerald-900">S/ {(summary.sum_income_pen ?? summary.sum_income).toFixed(2)}</p>
+            <p className="text-xl font-bold text-emerald-900">S/ {formatNumber(summary.sum_income_pen ?? summary.sum_income)}</p>
             {hasForeign && <p className="text-[10px] text-emerald-800/80 mt-0.5">{currencyLines(summary, (c) => c.sum_income)}</p>}
           </div>
           <div className="rounded-2xl border border-red-100 bg-red-50/80 px-4 py-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-red-800">Total egresos</p>
-            <p className="text-xl font-bold text-red-900">S/ {(summary.sum_expense_pen ?? summary.sum_expense).toFixed(2)}</p>
+            <p className="text-xl font-bold text-red-900">S/ {formatNumber(summary.sum_expense_pen ?? summary.sum_expense)}</p>
             {hasForeign && <p className="text-[10px] text-red-800/80 mt-0.5">{currencyLines(summary, (c) => c.sum_expense)}</p>}
           </div>
           <div className="rounded-2xl border border-sky-100 bg-sky-50/80 px-4 py-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-sky-800">Neto en caja</p>
-            <p className="text-xl font-bold text-sky-900">S/ {(summary.net_movement_pen ?? summary.net_movement).toFixed(2)}</p>
+            <p className="text-xl font-bold text-sky-900">S/ {formatNumber(summary.net_movement_pen ?? summary.net_movement)}</p>
             {((summary.transfers_in_pen ?? 0) > 0 || (summary.transfers_out_pen ?? 0) > 0) && (
               <p className="text-[10px] text-sky-800/80 mt-0.5" title="Las transferencias entre la caja y las cuentas no son ingresos ni egresos, pero sí mueven el efectivo">
-                Incluye transferencias internas: +S/ {(summary.transfers_in_pen ?? 0).toFixed(2)} / −S/ {(summary.transfers_out_pen ?? 0).toFixed(2)}
+                Incluye transferencias internas: +S/ {formatNumber(summary.transfers_in_pen ?? 0)} / −S/ {formatNumber(summary.transfers_out_pen ?? 0)}
               </p>
             )}
             {hasForeign && (
               <p className="text-[10px] text-sky-800/80 mt-0.5">
                 {currencyLines(summary, (c) => c.net_movement)}
-                {(summary.rate_estimated_count ?? 0) > 0 ? ` · ${summary.rate_estimated_count} con TC estimado (*)` : ''}
-                {(summary.rate_missing_count ?? 0) > 0 ? ` · ${summary.rate_missing_count} sin TC (no incluidas)` : ''}
+                {(summary.rate_estimated_count ?? 0) > 0 ? ` · ${formatCount(summary.rate_estimated_count)} con TC estimado (*)` : ''}
+                {(summary.rate_missing_count ?? 0) > 0 ? ` · ${formatCount(summary.rate_missing_count)} sin TC (no incluidas)` : ''}
               </p>
             )}
           </div>
           <div className="rounded-2xl border border-gray-100 bg-white px-4 py-3 shadow-sm">
             <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Registros (filtro)</p>
-            <p className="text-xl font-bold text-gray-900">{summary.total_rows}</p>
+            <p className="text-xl font-bold text-gray-900">{formatCount(summary.total_rows)}</p>
           </div>
         </div>
       )}
@@ -446,7 +450,7 @@ export default function CashReportPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 py-2 px-1">
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-sm text-gray-600">
-              Mostrando {(page - 1) * perPage + 1}-{Math.min(page * perPage, total)} de {total}
+              Mostrando {formatCount((page - 1) * perPage + 1)}-{formatCount(Math.min(page * perPage, total))} de {formatCount(total)}
             </p>
             <div className="flex items-center gap-2">
               <span className="text-sm text-gray-600 whitespace-nowrap">Mostrar</span>

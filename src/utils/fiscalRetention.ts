@@ -1,3 +1,4 @@
+import { formatNumber } from '@/utils/formatNumber'
 /** Umbrales y reglas alineadas con backend (salecontext). */
 export const IGV_RETENTION_RATE = 0.03
 export const IGV_RETENTION_THRESHOLD = 700
@@ -74,8 +75,8 @@ export function previewIgvRetention(
   if (totalPEN <= IGV_RETENTION_THRESHOLD) {
     const reason =
       currency === 'USD' && (!exchangeRate || exchangeRate <= 0)
-        ? `El importe en USD (US$ ${total.toFixed(2)}) requiere tipo de cambio para evaluar el umbral de S/ ${IGV_RETENTION_THRESHOLD.toFixed(2)}`
-        : `El importe total equivalente (S/ ${totalPEN.toFixed(2)}) no supera S/ ${IGV_RETENTION_THRESHOLD.toFixed(2)}`
+        ? `El importe en USD (US$ ${formatNumber(total)}) requiere tipo de cambio para evaluar el umbral de S/ ${formatNumber(IGV_RETENTION_THRESHOLD)}`
+        : `El importe total equivalente (S/ ${formatNumber(totalPEN)}) no supera S/ ${formatNumber(IGV_RETENTION_THRESHOLD)}`
     return { ...base, reason }
   }
   if (!contact) {

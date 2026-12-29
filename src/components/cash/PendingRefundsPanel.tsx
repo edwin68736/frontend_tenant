@@ -4,6 +4,7 @@ import { Undo2, Loader2 } from 'lucide-react'
 import { salesService, type PendingRefund } from '@/services/sales.service'
 import { useAuth } from '@/contexts/AuthContext'
 import { useBranchWriteGuard } from '@/hooks/useBranchWriteGuard'
+import { formatNumber } from '@/utils/formatNumber'
 
 /** Carga las devoluciones que siguen esperando una caja abierta en la sucursal. */
 function usePendingRefunds(branchId?: number | null) {
@@ -44,7 +45,7 @@ export function PendingRefundsNotice({ branchId }: { branchId?: number | null })
         <p className="text-sm font-semibold text-amber-900">
           {rows.length} devolución{rows.length === 1 ? '' : 'es'} pendiente{rows.length === 1 ? '' : 's'}
         </p>
-        <span className="ml-auto text-sm font-bold text-amber-900">S/ {total.toFixed(2)}</span>
+        <span className="ml-auto text-sm font-bold text-amber-900">S/ {formatNumber(total)}</span>
       </div>
       <p className="mt-1.5 text-xs text-amber-800">
         Ventas anuladas cuyo dinero aún no salió de ninguna caja. Al abrir la caja podrás
@@ -122,7 +123,7 @@ export function PendingRefundsPanel({ sessionId, branchId, onApplied }: Props) {
         <p className="text-sm font-semibold text-amber-900">
           Devoluciones pendientes ({rows.length})
         </p>
-        <span className="text-sm font-bold text-amber-900 sm:ml-auto">S/ {total.toFixed(2)}</span>
+        <span className="text-sm font-bold text-amber-900 sm:ml-auto">S/ {formatNumber(total)}</span>
       </div>
       <p className="px-3 sm:px-4 pt-2.5 text-xs text-amber-800">
         Ventas anuladas cuyo dinero todavía no salió de ninguna caja. Regístralas aquí para que la
@@ -143,7 +144,7 @@ export function PendingRefundsPanel({ sessionId, branchId, onApplied }: Props) {
               </p>
             </div>
             <span className="font-bold text-gray-900 tabular-nums">
-              S/ {Number(row.amount).toFixed(2)}
+              S/ {formatNumber(row.amount)}
             </span>
             {canApply && (
               <button

@@ -15,6 +15,7 @@ import {
   fmtMovementTypeLabel,
   type KardexRow,
 } from '@/utils/inventoryKardexLabels'
+import { formatQty, formatCount } from '@/utils/formatNumber'
 
 type Branch = { id: number; name: string }
 
@@ -59,7 +60,7 @@ const COLS: ExportColumn<Row>[] = [
     label: 'Doc. inventario',
     format: (_v: unknown, row: Row) => formatInventoryDocumentRef(row),
   },
-  { key: 'quantity', label: 'Cantidad', format: (v: unknown) => Number(v).toLocaleString('es-PE', { maximumFractionDigits: 3 }) },
+  { key: 'quantity', label: 'Cantidad', format: (v: unknown) => formatQty(v, 3), excelNumber: true },
   { key: 'balance', label: 'Saldo', format: (v: unknown) => String(v ?? '') },
   { key: 'branch_name', label: 'Sucursal' },
   { key: 'user_name', label: 'Usuario' },
@@ -411,8 +412,8 @@ export default function KardexReportPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-3 py-3 bg-gray-50/50">
               <div className="flex flex-wrap items-center gap-3">
                 <p className="text-sm text-gray-600">
-                  Mostrando {(effectivePage - 1) * perPage + 1}-{Math.min(effectivePage * perPage, totalRows)} de{' '}
-                  {totalRows}
+                  Mostrando {formatCount((effectivePage - 1) * perPage + 1)}-{formatCount(Math.min(effectivePage * perPage, totalRows))} de{' '}
+                  {formatCount(totalRows)}
                 </p>
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-gray-600 whitespace-nowrap">Mostrar</span>

@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf'
 import JsBarcode from 'jsbarcode'
 import { openPdfViewer } from '@/components/pdf/pdfViewerStore'
+import { formatNumber } from '@/utils/formatNumber'
 
 /**
  * Generador de etiquetas para impresoras de etiquetas autoadhesivas.
@@ -47,7 +48,7 @@ const PT_TO_MM = 25.4 / 72
 const PAD_MM = 1.5
 
 export function formatLabelPrice(n: number): string {
-  return `S/ ${Number(n).toFixed(2)}`
+  return `S/ ${formatNumber(n)}`
 }
 
 /**

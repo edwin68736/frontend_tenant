@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf'
 import { downloadJsPdf } from '@/utils/downloadBlob'
+import { formatNumber } from '@/utils/formatNumber'
 
 const PAGE_W = 297 // A4 apaisado
 const PAGE_H = 210
@@ -22,6 +23,9 @@ export interface ExportColumn<T = Record<string, unknown>> {
   /** Alineación del texto (los montos conviene `right`). */
   align?: 'left' | 'right' | 'center'
   format?: (val: unknown, row: T) => string | number
+  /** Solo para Excel (ver exportExcel); el PDF los ignora. */
+  excelNumber?: boolean
+  excelValue?: (val: unknown, row: T) => number | string
 }
 
 export interface ExportPdfOptions<T> {
@@ -44,7 +48,7 @@ export interface ExportPdfOptions<T> {
 }
 
 function fmtNumber(n: number): string {
-  return n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return formatNumber(n)
 }
 
 function ellipsize(doc: jsPDF, text: string, maxW: number): string {

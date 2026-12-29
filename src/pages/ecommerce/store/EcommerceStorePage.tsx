@@ -32,16 +32,17 @@ import PriceRangeSlider from './PriceRangeSlider'
 import { useDragScroll } from './useDragScroll'
 import { buildStoreTheme, loadStoreFonts } from './storeTheme'
 import './store.css'
+import { formatNumber, formatQty, formatCount } from '@/utils/formatNumber'
 
 const PER_PAGE = 24
 
 function formatSoles(n: number): string {
-  return `S/ ${Number(n).toFixed(2)}`
+  return `S/ ${formatNumber(n)}`
 }
 
 /** Entero tal cual; con decimales (ej. productos por peso) recorta ceros de más. */
 function formatStockQty(n: number): string {
-  return Number.isInteger(n) ? String(n) : Number(n.toFixed(2)).toString()
+  return formatQty(n, 2)
 }
 
 /** Pocas unidades: avisa desde 5 hacia abajo. */
@@ -248,7 +249,7 @@ export default function EcommerceStorePage() {
           <button type="button" aria-label="Quitar uno" onClick={() => setCart(setCartQuantity(key, line.quantity - 1))}>
             <Minus size={16} />
           </button>
-          <span aria-live="polite">{line.quantity}</span>
+          <span aria-live="polite">{formatQty(line.quantity)}</span>
           <button type="button" aria-label="Agregar uno" disabled={atMax} onClick={() => setCart(setCartQuantity(key, line.quantity + 1))}>
             <Plus size={16} />
           </button>
@@ -447,7 +448,7 @@ export default function EcommerceStorePage() {
         <div className="vs-sech" id="productos" style={{ scrollMarginTop: 120 }}>
           <div>
             <h2>{activeCategoryName || 'Todos los productos'}</h2>
-            {total > 0 && <small>{total} producto{total === 1 ? '' : 's'}</small>}
+            {total > 0 && <small>{formatCount(total)} producto{total === 1 ? '' : 's'}</small>}
           </div>
           <div className="vs-bar">
             {showPriceFilter && priceBounds && priceBounds.max > priceBounds.min && (
@@ -534,7 +535,7 @@ export default function EcommerceStorePage() {
             </div>
             {canLoadMore && (
               <div className="vs-more">
-                <span>Mostrando {products.length} de {total}</span>
+                <span>Mostrando {formatCount(products.length)} de {formatCount(total)}</span>
                 <div className="vs-prog"><i style={{ width: `${Math.min(100, (products.length / Math.max(total, 1)) * 100)}%` }} /></div>
                 <button type="button" className="vs-btn line" onClick={loadMore} disabled={loadingMore} style={{ alignSelf: 'center', marginTop: 6 }}>
                   {loadingMore ? 'Cargando...' : 'Ver más productos'}

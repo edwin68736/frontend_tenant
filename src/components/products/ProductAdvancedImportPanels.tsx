@@ -1,5 +1,6 @@
 import { AlertCircle, CheckCircle2, Loader2 } from 'lucide-react'
 import type { AdvancedParseResult, AdvancedTotals } from '@/utils/catalogProductAdvancedImport'
+import { formatCount } from '@/utils/formatNumber'
 
 /** Resumen previo a importar (importación avanzada): errores por hoja/fila, o conteo de lo que se hará. */
 export function AdvancedSummary({
@@ -65,7 +66,7 @@ export function AdvancedSummary({
         <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 p-3 text-sm">
           <AlertCircle className="w-5 h-5 shrink-0" />
           <p>
-            El servidor detectó <strong>{preview.failed.length}</strong> producto(s) con error. Corrige el Excel y
+            El servidor detectó <strong>{formatCount(preview.failed.length)}</strong> producto(s) con error. Corrige el Excel y
             vuelve a elegirlo (todavía no se guardó nada).
           </p>
         </div>
@@ -94,7 +95,7 @@ export function AdvancedSummary({
         <div>
           <p className="font-semibold">Resumen antes de importar (sucursal {branchName})</p>
           <p className="mt-0.5">
-            Se crean <strong>{preview.created}</strong> producto(s), se modifican <strong>{preview.updated}</strong>
+            Se crean <strong>{formatCount(preview.created)}</strong> producto(s), se modifican <strong>{formatCount(preview.updated)}</strong>
             {deactivated > 0 ? (
               <>
                 {' '}
@@ -121,8 +122,8 @@ export function AdvancedSummary({
             <tr className="border-t border-gray-100">
               <td className="px-2 py-1.5 font-medium">Productos</td>
               <td className="px-2 py-1.5">{adv.counts.products}</td>
-              <td className="px-2 py-1.5">{preview.created}</td>
-              <td className="px-2 py-1.5">{preview.updated}</td>
+              <td className="px-2 py-1.5">{formatCount(preview.created)}</td>
+              <td className="px-2 py-1.5">{formatCount(preview.updated)}</td>
               <td className="px-2 py-1.5">—</td>
             </tr>
             {lines.map((l) => (
@@ -138,7 +139,7 @@ export function AdvancedSummary({
               <td className="px-2 py-1.5 font-medium">Stock por sucursal</td>
               <td className="px-2 py-1.5">{adv.counts.branchStocks}</td>
               <td className="px-2 py-1.5" colSpan={3}>
-                {preview.branchStocksSet} ajuste(s) / entrada(s) de stock
+                {formatCount(preview.branchStocksSet)} ajuste(s) / entrada(s) de stock
               </td>
             </tr>
           </tbody>
@@ -161,15 +162,15 @@ export function AdvancedDone({ result }: { result: AdvancedTotals }) {
   return (
     <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-3 text-sm">
       <p className="font-medium text-emerald-800">
-        {result.created} producto(s) creado(s), {result.updated} actualizado(s)
-        {result.failed.length > 0 && `, ${result.failed.length} con error`}.
+        {formatCount(result.created)} producto(s) creado(s), {formatCount(result.updated)} actualizado(s)
+        {result.failed.length > 0 && `, ${formatCount(result.failed.length)} con error`}.
       </p>
       <p className="text-xs text-emerald-800 mt-1">
-        Presentaciones: {result.presentations.created} nuevas / {result.presentations.updated} modificadas /{' '}
-        {result.presentations.deactivated} desactivadas · Unidades de venta: {result.saleUnits.created} /{' '}
-        {result.saleUnits.updated} / {result.saleUnits.deactivated} · Precios por sucursal: {result.branchPrices.created}{' '}
-        / {result.branchPrices.updated} / {result.branchPrices.deactivated} · Stock por sucursal:{' '}
-        {result.branchStocksSet}
+        Presentaciones: {formatCount(result.presentations.created)} nuevas / {formatCount(result.presentations.updated)} modificadas /{' '}
+        {formatCount(result.presentations.deactivated)} desactivadas · Unidades de venta: {formatCount(result.saleUnits.created)} /{' '}
+        {formatCount(result.saleUnits.updated)} / {formatCount(result.saleUnits.deactivated)} · Precios por sucursal: {formatCount(result.branchPrices.created)}{' '}
+        / {formatCount(result.branchPrices.updated)} / {formatCount(result.branchPrices.deactivated)} · Stock por sucursal:{' '}
+        {formatCount(result.branchStocksSet)}
       </p>
       {result.failed.length > 0 && (
         <ul className="mt-2 max-h-32 overflow-y-auto text-xs text-red-700 space-y-1">
