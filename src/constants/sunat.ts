@@ -135,7 +135,7 @@ export const SUNAT_TIPO_DOC_IDENTIDAD: Record<string, string> = {
 export const SUNAT_TIPO_DOC_IDENTIDAD_LIST: { code: string; label: string; shortLabel: string }[] = [
   { code: '0', label: 'DOC.TRIB.NO.DOM.SIN.RUC', shortLabel: 'Sin RUC' },
   { code: '1', label: 'Documento Nacional de Identidad', shortLabel: 'DNI' },
-  { code: '4', label: 'Carnet de extranjería', shortLabel: 'Carnet extranjería' },
+  { code: '4', label: 'Carnet de extranjería', shortLabel: 'C.E.' },
   { code: '6', label: 'Registro Unico de Contributentes', shortLabel: 'RUC' },
   { code: '7', label: 'Pasaporte', shortLabel: 'Pasaporte' },
 ]
@@ -186,7 +186,7 @@ export function getTipoDocIdentidadShortLabel(code: string): string {
   const c = toTipoDocIdentidadCode(code)
   const item = SUNAT_TIPO_DOC_IDENTIDAD_LIST.find(d => d.code === c)
   if (item) return item.shortLabel
-  if (c === '11') return 'Carnet extranjería'
+  if (c === '11') return 'C.E.'
   return c
 }
 
@@ -209,7 +209,8 @@ export function toTipoDocIdentidadCode(value: string): string {
   const u = value.toUpperCase().trim()
   if (u === 'RUC') return '6'
   if (u === 'DNI') return '1'
-  if (u === 'CE' || u === 'CARNET EXTRAJERIA' || u === 'CARNET DE EXTRANJERÍA') return '4'
+  // Texto libre guardado en datos antiguos: "Carnet de extranjería", con o sin tilde, etc.
+  if (u === 'CE' || u === 'C.E.' || u.startsWith('CARNET')) return '4'
   if (u === 'PASAPORTE') return '7'
   if (u === 'OTROS' || u === 'OTRO' || u === 'DOC.TRIB.NO.DOM.SIN.RUC') return '0'
   if (value === '11') return '4' // legacy: carnet extranjería 11 → 4

@@ -172,8 +172,18 @@ export async function drawHeader(
 
 type FieldRow = { label: string; value: string }
 
+/**
+ * Ancho de la columna de etiquetas: el pedido, o el de la etiqueta más larga si no cabe en él, para que
+ * nunca se escriba encima de los dos puntos y del valor.
+ */
+function fieldLabelW(doc: jsPDF, rows: FieldRow[], minW: number): number {
+  setFont(doc, FIELD_FONT, 'bold')
+  return rows.reduce((w, r) => Math.max(w, doc.getTextWidth(r.label) + 1), minW)
+}
+
 /** Alto que ocupa un recuadro de campos "Etiqueta : valor" (el valor envuelve). */
-function measureFieldBox(doc: jsPDF, rows: FieldRow[], w: number, labelW: number): number {
+function measureFieldBox(doc: jsPDF, rows: FieldRow[], w: number, minLabelW: number): number {
+  const labelW = fieldLabelW(doc, rows, minLabelW)
   setFont(doc, FIELD_FONT, 'normal')
   const valueW = w - FIELD_PAD * 2 - labelW - 3
   const lines = rows.reduce((n, r) => n + Math.max(1, doc.splitTextToSize(r.value || '—', valueW).length), 0)
@@ -181,7 +191,8 @@ function measureFieldBox(doc: jsPDF, rows: FieldRow[], w: number, labelW: number
 }
 
 /** Recuadro con filas "Etiqueta : valor" alineadas (estilo de la propuesta). */
-function drawFieldBox(doc: jsPDF, x: number, y: number, w: number, h: number, rows: FieldRow[], labelW: number) {
+function drawFieldBox(doc: jsPDF, x: number, y: number, w: number, h: number, rows: FieldRow[], minLabelW: number) {
+  const labelW = fieldLabelW(doc, rows, minLabelW)
   doc.setDrawColor(0, 0, 0)
   doc.setLineWidth(0.3)
   doc.rect(x, y, w, h)
