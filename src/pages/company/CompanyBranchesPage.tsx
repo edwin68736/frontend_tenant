@@ -274,8 +274,8 @@ export default function CompanyBranchesPage() {
         <div className="space-y-3 mt-3">
           {(
             [
-              ['name', 'Nombre *'],
-              ['trade_name', 'Nombre comercial'],
+              ['name', 'Nombre interno de la sucursal *'],
+              ['trade_name', 'Nombre comercial (sale en los comprobantes)'],
               ['address', 'Dirección'],
               ['phone', 'Teléfono'],
               ['fiscal_domicile_code', 'Código de domicilio fiscal'],
@@ -289,7 +289,7 @@ export default function CompanyBranchesPage() {
                 onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))}
                 maxLength={k === 'trade_name' ? 255 : undefined}
               />
-              {k === 'name' && <p className="text-xs text-gray-500 mt-1">Para identificar la sucursal dentro del sistema.</p>}
+              {k === 'name' && <p className="text-xs text-gray-500 mt-1">Solo para identificarla dentro del sistema (p. ej. «Sede Norte»). No se imprime como nombre comercial.</p>}
               {k === 'trade_name' && (
                 <p className="text-xs text-gray-500 mt-1">
                   Se imprime en los comprobantes de esta sucursal. Si lo deja vacío, sale el nombre comercial de la empresa.

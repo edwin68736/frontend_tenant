@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Building2, Loader2, X } from 'lucide-react'
 import { toast } from 'sonner'
+import { Link } from 'react-router-dom'
 import { Modal } from '@/components/ui/Modal'
 import { companyService, type CompanyConfig } from '@/services/company.service'
 
@@ -8,6 +9,8 @@ interface TenantCompanyEditModalProps {
   open: boolean
   onClose: () => void
   company: CompanyConfig | null
+  /** Datos propios de la sucursal activa: ganan sobre los de la empresa que se editan aquí. */
+  branch?: { ownTradeName: string; hasOwnAddress: boolean; hasOwnPhone: boolean }
   onSaved: (patch: Partial<CompanyConfig>) => void
 }
 
@@ -15,6 +18,7 @@ export function TenantCompanyEditModal({
   open,
   onClose,
   company,
+  branch,
   onSaved,
 }: TenantCompanyEditModalProps) {
   const [draft, setDraft] = useState({
@@ -40,6 +44,12 @@ export function TenantCompanyEditModal({
   const setField = (key: keyof typeof draft, value: string) => {
     setDraft((prev) => ({ ...prev, [key]: value }))
   }
+
+  const branchOverrides = [
+    branch?.ownTradeName ? `el nombre comercial («${branch.ownTradeName}»)` : '',
+    branch?.hasOwnAddress ? 'la dirección' : '',
+    branch?.hasOwnPhone ? 'el teléfono' : '',
+  ].filter(Boolean)
 
   const handleSave = async () => {
     setSaving(true)
@@ -76,7 +86,7 @@ export function TenantCompanyEditModal({
           <Building2 size={18} className="text-gray-400 shrink-0" />
           <div className="min-w-0">
             <h3 className="font-bold text-gray-800">Datos en el comprobante</h3>
-            <p className="text-xs text-gray-500">Nombre comercial, contacto y dirección del emisor</p>
+            <p className="text-xs text-gray-500">Datos generales de la empresa (valen para las sucursales sin datos propios)</p>
           </div>
         </div>
         <button
@@ -91,8 +101,17 @@ export function TenantCompanyEditModal({
       </div>
 
       <div className="space-y-3">
+        {branchOverrides.length > 0 && (
+          <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            La sucursal activa tiene datos propios: {branchOverrides.join(', ')}. Sus comprobantes usan esos, no los de
+            aquí.{' '}
+            <Link to="/company/branches" className="font-semibold underline">
+              Editar la sucursal
+            </Link>
+          </p>
+        )}
         <div>
-          <label className="block text-xs font-medium text-gray-600 mb-1">Nombre comercial</label>
+          <label className="block text-xs font-medium text-gray-600 mb-1">Nombre comercial de la empresa</label>
           <input
             type="text"
             className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm"

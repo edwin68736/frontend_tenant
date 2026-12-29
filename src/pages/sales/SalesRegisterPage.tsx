@@ -4059,6 +4059,7 @@ onChange={(code) =>
         open={companyEditOpen}
         onClose={() => setCompanyEditOpen(false)}
         company={companyConfig}
+        branch={branchIdentity}
         onSaved={(patch) =>
           setCompanyConfig((prev) => (prev ? { ...prev, ...patch } : ({ ...patch } as CompanyConfig)))
         }
