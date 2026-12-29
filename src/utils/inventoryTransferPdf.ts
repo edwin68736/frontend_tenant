@@ -53,9 +53,9 @@ function productLabel(l: TransferListItem['lines'][number]): string {
   return `${l.product_name || `Producto #${l.product_id}`}${l.presentation_name ? ` — ${l.presentation_name}` : ''}`
 }
 
-function companyNames() {
+/** `tradeName`: nombre comercial de la sucursal que emite el traslado (la de origen). */
+function companyNames(tradeName: string) {
   const cfg = getCompanyConfigCache()
-  const tradeName = String(cfg?.trade_name ?? '').trim()
   const businessName = String(cfg?.business_name ?? '').trim()
   const secondary =
     tradeName && businessName && businessName.localeCompare(tradeName, undefined, { sensitivity: 'accent' }) !== 0
@@ -112,7 +112,7 @@ async function generateA4(t: TransferListItem): Promise<jsPDF> {
   const infoX = MARGIN + (logo ? logoMaxW + 4 : 0)
   const infoW = boxX - infoX - 4
 
-  const { cfg, primary, secondary } = companyNames()
+  const { cfg, primary, secondary } = companyNames(issuer.tradeName)
   let cy = top + 3
   font(11.5, 'bold')
   for (const line of doc.splitTextToSize((primary || '—').toUpperCase(), infoW) as string[]) {
@@ -382,8 +382,8 @@ async function generateTicket(t: TransferListItem, paperWidthMm?: TicketPaperWid
   // Mismo espacio inicial que el ticket de venta: la primera línea en negrita se cortaría arriba.
   y += 3
 
-  const { cfg, primary, secondary } = companyNames()
   const issuer = await loadBranchPrintIdentity({ id: t.from_branch_id, name: t.from_branch_name })
+  const { cfg, primary, secondary } = companyNames(issuer.tradeName)
   const companyLogo = issuer.logo
   if (companyLogo) {
     try {

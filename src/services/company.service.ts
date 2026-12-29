@@ -111,6 +111,8 @@ function notifyBranchesUpdated<T>(value: T): T {
 export interface BranchRow {
   id: number
   name: string
+  /** Nombre comercial con el que emite esta sucursal. Vacío = el de la empresa. */
+  trade_name?: string
   address: string
   phone: string
   fiscal_domicile_code?: string
@@ -302,6 +304,7 @@ export const companyService = {
     api.get<{ data: BranchRow[] }>('/api/company/branches').then((r) => r.data.data ?? []),
   createBranch: (data: {
     name: string
+    trade_name?: string
     address: string
     phone: string
     fiscal_domicile_code?: string

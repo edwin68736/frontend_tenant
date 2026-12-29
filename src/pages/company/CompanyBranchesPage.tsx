@@ -12,6 +12,7 @@ import { ubigeoToIds } from '@/services/ubigeo.service'
 
 const empty = (): Partial<BranchRow> => ({
   name: '',
+  trade_name: '',
   address: '',
   phone: '',
   fiscal_domicile_code: '',
@@ -50,6 +51,7 @@ export default function CompanyBranchesPage() {
     setEditing(b)
     setForm({
       name: b.name,
+      trade_name: b.trade_name ?? '',
       address: b.address,
       phone: b.phone,
       fiscal_domicile_code: b.fiscal_domicile_code ?? '',
@@ -112,6 +114,7 @@ export default function CompanyBranchesPage() {
     try {
       const payload = {
         name: form.name.trim(),
+        trade_name: (form.trade_name ?? '').trim(),
         address: form.address ?? '',
         phone: form.phone ?? '',
         fiscal_domicile_code: form.fiscal_domicile_code ?? '',
@@ -220,6 +223,7 @@ export default function CompanyBranchesPage() {
                       <MapPin size={14} className="text-gray-400" />
                       {b.name}
                     </span>
+                    {b.trade_name?.trim() && <span className="block text-xs font-normal text-gray-500">{b.trade_name}</span>}
                   </td>
                   <td className="px-4 py-3 text-gray-600">
                     {b.address?.trim() ? (
@@ -271,6 +275,7 @@ export default function CompanyBranchesPage() {
           {(
             [
               ['name', 'Nombre *'],
+              ['trade_name', 'Nombre comercial'],
               ['address', 'Dirección'],
               ['phone', 'Teléfono'],
               ['fiscal_domicile_code', 'Código de domicilio fiscal'],
@@ -282,7 +287,14 @@ export default function CompanyBranchesPage() {
                 className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm"
                 value={(form[k] as string) ?? ''}
                 onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))}
+                maxLength={k === 'trade_name' ? 255 : undefined}
               />
+              {k === 'name' && <p className="text-xs text-gray-500 mt-1">Para identificar la sucursal dentro del sistema.</p>}
+              {k === 'trade_name' && (
+                <p className="text-xs text-gray-500 mt-1">
+                  Se imprime en los comprobantes de esta sucursal. Si lo deja vacío, sale el nombre comercial de la empresa.
+                </p>
+              )}
             </div>
           ))}
           <div>

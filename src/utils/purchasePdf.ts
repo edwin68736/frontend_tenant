@@ -132,8 +132,8 @@ async function resolveIssuer(p: Purchase): Promise<PurchaseIssuer> {
     }
   }
   const cfg = getCompanyConfigCache()
-  const names = pick(String(cfg?.trade_name ?? '').trim(), String(cfg?.business_name ?? '').trim())
   const issuer = await loadBranchPrintIdentity({ id: p.branch_id, name: '' })
+  const names = pick(issuer.tradeName, String(cfg?.business_name ?? '').trim())
   return {
     ...names,
     ruc: cfg?.ruc || '',

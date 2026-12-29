@@ -1,5 +1,5 @@
 /**
- * Identidad impresa de una sucursal (nombre, dirección, teléfono, logo) con respaldo a la empresa.
+ * Identidad impresa de una sucursal (nombre, nombre comercial, dirección, teléfono, logo) con respaldo a la empresa.
  *
  * Misma regla que el backend (print_data.go de ventas/cotizaciones + pkg/branchlogo): lo propio de
  * la sucursal gana; solo si no lo tiene se usa lo de la empresa. Este archivo es puro (sin red,
@@ -9,6 +9,7 @@
 export interface BranchIdentitySource {
   id?: number
   name?: string
+  trade_name?: string
   address?: string
   phone?: string
   logo_url?: string
@@ -16,6 +17,7 @@ export interface BranchIdentitySource {
 }
 
 export interface CompanyIdentitySource {
+  trade_name?: string
   address?: string
   phone?: string
   logo_url?: string
@@ -24,7 +26,12 @@ export interface CompanyIdentitySource {
 
 export interface BranchIdentity {
   branchId: number
+  /** Etiqueta interna de la sucursal («Principal»…). No es el nombre comercial. */
   name: string
+  /** Nombre comercial con el que emite: el de la sucursal o, si no tiene, el de la empresa. */
+  tradeName: string
+  /** Solo el propio de la sucursal, o ''. */
+  ownTradeName: string
   address: string
   phone: string
   /** Logo propio embebido (data:) de la sucursal, o '' si no lo tiene / no se pudo embeber. */
@@ -42,6 +49,7 @@ export function resolveBranchIdentity(
   branch: BranchIdentitySource | null | undefined,
   company: CompanyIdentitySource | null | undefined,
 ): BranchIdentity {
+  const ownTradeName = t(branch?.trade_name)
   const ownAddress = t(branch?.address)
   const ownPhone = t(branch?.phone)
   const ownLogoUrl = t(branch?.logo_url)
@@ -49,6 +57,8 @@ export function resolveBranchIdentity(
   return {
     branchId: branch?.id ?? 0,
     name: t(branch?.name),
+    tradeName: ownTradeName || t(company?.trade_name),
+    ownTradeName,
     address: ownAddress || t(company?.address),
     phone: ownPhone || t(company?.phone),
     ownLogoDataUrl: ownLogoData,

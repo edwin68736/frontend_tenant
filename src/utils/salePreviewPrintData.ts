@@ -84,6 +84,8 @@ export type BuildSalePreviewPrintDataInput = {
   exportNotes?: string[]
   /** Teléfono propio de la sucursal activa; vacío/omitido = el de la empresa. */
   branchPhone?: string
+  /** Nombre comercial propio de la sucursal activa; gana sobre el de la empresa. */
+  branchTradeName?: string
   /** Logo ya resuelto de la sucursal activa (useBranchIdentity().logo); null/omitido = el de la empresa. */
   branchLogo?: string | null
   payments: Array<{ method: string; amount: string | number; reference?: string }>
@@ -352,6 +354,7 @@ export function buildSalePreviewPrintData(input: BuildSalePreviewPrintDataInput)
     branchAddress,
     exportNotes,
     branchPhone,
+    branchTradeName,
     branchLogo,
     payments,
     fiscalForm,
@@ -367,7 +370,7 @@ export function buildSalePreviewPrintData(input: BuildSalePreviewPrintDataInput)
       ? 'QT'
       : (selectedSeries?.sunat_code ?? form.sunat_code).trim() || form.sunat_code
 
-  const companyTradeName = (companyDraft?.trade_name ?? companyConfig?.trade_name ?? '').trim()
+  const companyTradeName = (branchTradeName?.trim() || (companyDraft?.trade_name ?? companyConfig?.trade_name ?? '')).trim()
   // El teléfono propio de la sucursal gana sobre el de la empresa (misma regla que dirección y logo).
   const companyPhone = (branchPhone?.trim() || (companyDraft?.phone ?? companyConfig?.phone ?? '')).trim()
   const companyEmail = (companyDraft?.email ?? companyConfig?.email ?? '').trim()

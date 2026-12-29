@@ -50,3 +50,12 @@ test('findBranch por id y por nombre', () => {
   assert.equal(findBranch(list, { id: 9, name: 'Principal' })?.id, 1)
   assert.equal(findBranch(list, {}), undefined)
 })
+
+test('nombre comercial: el de la sucursal gana; sin él, el de la empresa', () => {
+  const c = { ...company, trade_name: 'Empresa Comercial' }
+  assert.equal(resolveBranchIdentity({ id: 2, name: 'Norte', trade_name: ' Bodega Norte ' }, c).tradeName, 'Bodega Norte')
+  const sinPropio = resolveBranchIdentity({ id: 1, name: 'Principal', trade_name: '' }, c)
+  assert.equal(sinPropio.tradeName, 'Empresa Comercial')
+  assert.equal(sinPropio.ownTradeName, '')
+  assert.equal(resolveBranchIdentity({ id: 1, name: 'Principal' }, company).tradeName, '')
+})

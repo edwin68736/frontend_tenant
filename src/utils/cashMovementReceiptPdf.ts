@@ -157,7 +157,7 @@ export async function generateCashMovementReceiptPdf(
     }
   }
 
-  const tradeName = String(cfg?.trade_name ?? '').trim()
+  const tradeName = issuer.tradeName
   const businessName = String(cfg?.business_name ?? '').trim()
   if (tradeName) {
     center(tradeName, 12, true)

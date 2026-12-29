@@ -45,7 +45,7 @@ export async function loadCashSessionDetailData(
   const issuer = await loadBranchPrintIdentity({ id: report.session.branch_id, name: report.session.branch_name })
   return {
     company: {
-      name: cfg?.trade_name?.trim() || cfg?.business_name?.trim() || '',
+      name: issuer.tradeName || cfg?.business_name?.trim() || '',
       ruc: cfg?.ruc?.trim() || '',
       address: issuer.address || '',
     },

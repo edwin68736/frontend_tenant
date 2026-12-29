@@ -1784,6 +1784,7 @@ function SalesRegisterContent({
     branchAddress: branchIdentity.hasOwnAddress ? branchIdentity.address : '',
     exportNotes: exportPrintLines(form.operation_type_code, exportForm, selectedContact),
     branchPhone: branchIdentity.hasOwnPhone ? branchIdentity.phone : '',
+    branchTradeName: branchIdentity.ownTradeName,
     branchLogo: branchIdentity.logo,
     payments,
     fiscalForm,
@@ -2390,7 +2391,7 @@ function SalesRegisterContent({
     )
   }
 
-  const companyDisplayName = (companyConfig?.trade_name || companyConfig?.business_name || '').trim()
+  const companyDisplayName = (branchIdentity.ownTradeName || companyConfig?.trade_name || companyConfig?.business_name || '').trim()
   // Contacto del encabezado: el teléfono es el de la sucursal activa si lo tiene (con respaldo al de la empresa); el correo es de la empresa.
   const companyContactLine = [companyConfig?.email?.trim(), (branchIdentity.hasOwnPhone ? branchIdentity.phone : companyConfig?.phone)?.trim()].filter(Boolean).join(' - ')
   const companyLogoSrc = resolveCompanyLogoDisplayUrl(companyConfig?.logo_url)

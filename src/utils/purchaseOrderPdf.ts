@@ -108,7 +108,7 @@ async function loadLogo(src: string | null | undefined) {
 async function resolveIssuer(order: PurchaseOrder) {
   const cfg = getCompanyConfigCache()
   const branch = await loadBranchPrintIdentity({ id: order.branch_id, name: '' })
-  const trade = String(cfg?.trade_name ?? '').trim()
+  const trade = branch.tradeName
   const business = String(cfg?.business_name ?? '').trim()
   return {
     primary: business || trade,
