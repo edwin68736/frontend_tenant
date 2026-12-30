@@ -6,6 +6,7 @@ import {
   Search,
   Plus,
   Pencil,
+  Copy,
   Trash2,
   FileText,
   Receipt,
@@ -714,7 +715,7 @@ function QuotationsContent() {
                           <button
                             type="button"
                             data-quotation-actions-trigger={row.id}
-                            disabled={row.status === 'converted'}
+                            disabled={row.status === 'converted' && !canCreate}
                             onClick={(e) => {
                               e.stopPropagation()
                               if (actionsMenu?.quotationId === row.id) {
@@ -756,7 +757,17 @@ function QuotationsContent() {
             role="menu"
             aria-label="Acciones de cotización"
           >
-            {canEdit && (
+            {canCreate && (
+              <Link
+                to={`/quotations/new?copy_quotation=${actionsMenuRow.id}`}
+                className="flex items-center gap-2 px-3 py-2 hover:bg-gray-50 text-gray-800"
+                role="menuitem"
+                onClick={() => setActionsMenu(null)}
+              >
+                <Copy size={14} /> Duplicar
+              </Link>
+            )}
+            {canEdit && actionsMenuRow.status !== 'converted' && (
               <Link
                 to={`/quotations/${actionsMenuRow.id}/edit`}
                 className="flex items-center gap-2 px-3 py-2 hover:bg-gray-50 text-gray-800"
@@ -766,7 +777,7 @@ function QuotationsContent() {
                 <Pencil size={14} /> Editar
               </Link>
             )}
-            {canDelete && (
+            {canDelete && actionsMenuRow.status !== 'converted' && (
               <button
                 type="button"
                 role="menuitem"
@@ -779,7 +790,7 @@ function QuotationsContent() {
                 <Trash2 size={14} /> Eliminar
               </button>
             )}
-            {canConvert && (
+            {canConvert && actionsMenuRow.status !== 'converted' && (
               <>
                 <div className="border-t border-gray-100 my-1" />
                 <p className="px-3 py-1 text-[10px] uppercase tracking-wide text-gray-400">Convertir directo</p>

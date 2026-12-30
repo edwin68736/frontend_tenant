@@ -4,7 +4,7 @@ import axios from 'axios'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Search, Eye, X, Plus, FileText, ExternalLink, RefreshCw, Download, Ticket, FileDown, ChevronDown, Ban, Truck } from 'lucide-react'
+import { Search, Eye, X, Plus, FileText, ExternalLink, Copy, RefreshCw, Download, Ticket, FileDown, ChevronDown, Ban, Truck } from 'lucide-react'
 import { salesService, type Sale, type SaleDetail } from '@/services/sales.service'
 import { PrintDocButton } from '@/components/print/PrintDocButton'
 import { configuredTicketPaperMm } from '@/utils/receiptTicketPaper'
@@ -88,6 +88,7 @@ function SalesContent() {
   // El backend solo exige el módulo, pero anular repone stock y revierte caja: se pide un
   // permiso explícito para no dejarlo al alcance de cualquiera con acceso a ventas.
   const canCancel = hasModule('sales') && (writeOk && hasPermission('sales.cancel'))
+  const canDuplicate = writeOk && hasPermission('sales.create')
   const canGuia = hasModule('despatch') && (writeOk && hasPermission('billing.despatch'))
   const [guiaPrefill, setGuiaPrefill] = useState<DespatchPrefill | null>(null)
   const [guiaSeries, setGuiaSeries] = useState<GuiaSeriesRow[]>([])
@@ -763,6 +764,16 @@ function SalesContent() {
                       >
                         <Eye size={14} />
                       </button>
+                      {canDuplicate && (
+                        <Link
+                          to={`/sales/nota-venta?copy_sale=${s.id}`}
+                          className="p-1.5 text-gray-400 hover:text-[rgb(var(--p600))] hover:bg-[rgb(var(--p50))] rounded-lg"
+                          title="Duplicar nota de venta"
+                          aria-label="Duplicar nota de venta"
+                        >
+                          <Copy size={14} />
+                        </Link>
+                      )}
                       {canEmit && !isCancelled && !s.electronic_issue_sale_id && (
                         <button
                           type="button"

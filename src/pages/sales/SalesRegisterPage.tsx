@@ -100,7 +100,8 @@ import { PRODUCT_IGV_AFFECTATION_OPTIONS, stripAffectationCodePrefix } from '@/c
 import type { CheckoutDiscountMode } from '@/utils/checkoutDiscount'
 import { serviceChargeAmount, serviceChargeLabel } from '@/utils/serviceCharge'
 import { roundSunat, calcPaymentChange, sumMoney, nonCashOverpay } from '@/utils/money'
-import { quotationsService } from '@/services/quotations.service'
+import { quotationsService, type Quotation } from '@/services/quotations.service'
+import { documentCopyService, type CopyDraftItem } from '@/services/documentCopy'
 import { useBarcodeProductScanner } from '@/hooks/useBarcodeProductScanner'
 import { useStockAvailability } from '@/hooks/useStockAvailability'
 import { stockAvailabilityService } from '@/services/stockAvailability.service'
@@ -182,6 +183,9 @@ export interface SaleFormItem {
    * descarta al construir el payload y se pierde si el usuario teclea el precio.
    */
   pen_unit_price?: number
+  /** Solo UI, al duplicar un documento: precio de catálogo vigente (soles) para avisar y aplicar «Usar precios actuales». */
+  copy_pen_price?: number
+  copy_includes_igv?: boolean
   igv_affectation_type: string
   /** Solo UI: afectación original de la línea mientras la operación es una exportación (IGV 0); se restaura al salir de la exportación. */
   igv_affectation_original?: string
@@ -400,6 +404,9 @@ function SalesRegisterContent({
   const isQuotation = mode === 'quotation'
   const editingQuotationId = isQuotation && quotationId && quotationId > 0 ? quotationId : null
   const linkQuotationId = fromQuotationId ?? null
+  // «Duplicar»: precarga las líneas de otro documento en uno nuevo. No lo enlaza ni lo marca convertido (eso es from_quotation).
+  const copyParam = Number(searchParams.get(isQuotation ? 'copy_quotation' : 'copy_sale'))
+  const copyId = !editingQuotationId && (isQuotation || isNotaVenta) && copyParam > 0 ? copyParam : null
   const { user, hasModule, hasPermission } = useAuth()
   // sales.override_price (incidente 2026-09-17): sin el permiso, el precio unitario queda de
   // solo lectura — protección de UI, el backend igual re-valida contra el catálogo por su cuenta.
@@ -564,6 +571,13 @@ function SalesRegisterContent({
   const [emitPrepayment, setEmitPrepayment] = useState(false)
   // Recargo al consumo (DL 25988): marcado por defecto cuando el tenant lo tiene activado.
   const [applyServiceCharge, setApplyServiceCharge] = useState(true)
+  const [copyInfo, setCopyInfo] = useState<{
+    number: string
+    skipped: { description: string; reason: string }[]
+    contactMissing: boolean
+    /** Líneas que entraron con un precio distinto al del original por no tener permiso de cambiar precios. */
+    repriced: number
+  } | null>(null)
   const [deductPrepayment, setDeductPrepayment] = useState(false)
   const [prepaymentDeductionRows, setPrepaymentDeductionRows] = useState<PrepaymentDeductionRow[]>([])
   const [prepaymentAffectationGroup, setPrepaymentAffectationGroup] =
@@ -898,9 +912,68 @@ function SalesRegisterContent({
     void stock.refresh()
   }
 
+  /** Borrador de copia con la forma del detalle de una cotización, para cargarlo con la misma precarga. */
+  const loadCopyAsDetail = async (id: number) => {
+    const draft = await (isQuotation ? documentCopyService.quotation(id) : documentCopyService.notaVenta(id))
+    const h = draft.header
+    const today = getTodayPeru()
+    const validUntil = new Date(`${today}T12:00:00Z`)
+    validUntil.setUTCDate(validUntil.getUTCDate() + h.validity_days)
+    const skipped = (draft.skipped ?? []).map((s) => ({ description: s.description, reason: s.reason }))
+    let repriced = 0
+    const rows = (draft.items ?? []).filter((it) => {
+      // Sin permiso de cambiar precios el servidor solo acepta el precio vigente: sin él, la línea no se puede guardar.
+      if (!canEditPrice && it.price_unresolved) {
+        skipped.push({ description: it.description, reason: 'no se pudo obtener su precio vigente: agréguelo de nuevo' })
+        return false
+      }
+      if (!canEditPrice && h.currency !== 'USD' && it.catalog_price_pen != null && Math.abs(it.catalog_price_pen - it.unit_price) > 0.000001) {
+        repriced++
+      }
+      return true
+    })
+    setCopyInfo({ number: draft.source.number, skipped, contactMissing: h.contact_missing, repriced })
+    if (isNotaVenta) setApplyServiceCharge(h.had_service_charge)
+    return {
+      quotation: {
+        number: draft.source.number,
+        status: 'draft',
+        contact_id: h.contact_id,
+        issue_date: today,
+        valid_until: h.validity_days > 0 ? validUntil.toISOString().slice(0, 10) : null,
+        currency: h.currency,
+        exchange_rate: null,
+        notes: h.notes,
+        series_id: null,
+        show_terms_conditions: h.show_terms_conditions,
+        payment_methods_json: h.payment_methods_json,
+        global_discount_mode: h.global_discount_mode,
+        global_discount_value: h.global_discount_value,
+      },
+      items: rows,
+    }
+  }
+
   const applyQuotationPrefill = (qId: number) => {
-    quotationsService
-      .get(qId)
+    const request: Promise<{
+      quotation: Pick<
+        Quotation,
+        | 'number'
+        | 'status'
+        | 'contact_id'
+        | 'issue_date'
+        | 'valid_until'
+        | 'currency'
+        | 'exchange_rate'
+        | 'notes'
+        | 'show_terms_conditions'
+        | 'payment_methods_json'
+        | 'global_discount_mode'
+        | 'global_discount_value'
+      > & { series_id: number | null }
+      items: CopyDraftItem[]
+    }> = copyId ? loadCopyAsDetail(copyId) : quotationsService.get(qId)
+    request
       .then(async (detail) => {
         const q = detail.quotation
         if (q.status === 'converted') {
@@ -923,7 +996,7 @@ function SalesRegisterContent({
           currency: q.currency || f.currency,
           exchange_rate: q.exchange_rate != null ? String(q.exchange_rate) : f.exchange_rate,
           notes: q.notes || '',
-          series_id: isQuotation ? q.series_id : f.series_id,
+          series_id: isQuotation ? (q.series_id ?? f.series_id) : f.series_id,
         }))
         if (isQuotation) {
           setFiscalForm((prev) => ({
@@ -950,6 +1023,10 @@ function SalesRegisterContent({
         // El servidor guarda los montos sobre la BASE imponible; el formulario los muestra en los
         // términos del precio (con IGV si el precio lo incluye), así que se convierten al abrir.
         const gMode = q.global_discount_mode === 'percent' || q.global_discount_mode === 'amount' ? q.global_discount_mode : null
+        // Con descuentos estructurados (global o por línea, modo + valor), `discount` es solo informativo e INCLUYE la parte
+        // repartida del global: cargarlo como descuento propio de la línea aplicaba el global dos veces (218.50 → 216.13).
+        const structuredDiscounts =
+          gMode != null || (detail.items ?? []).some((it) => Boolean(it.line_discount_mode) || (it.line_discount_value ?? 0) > 0)
         const qItems = (detail.items ?? []).map((it) => {
           const aff = it.igv_affectation_type || '10'
           const includes = it.price_includes_igv ?? true
@@ -961,7 +1038,7 @@ function SalesRegisterContent({
           if ((it.line_discount_mode === 'percent' || it.line_discount_mode === 'amount') && (it.line_discount_value ?? 0) > 0) {
             lineMode = it.line_discount_mode
             lineValue = lineMode === 'amount' ? baseDiscountToDisplayAmount(it.line_discount_value ?? 0, factor) : it.line_discount_value
-          } else if ((it.discount ?? 0) > 0) {
+          } else if (!structuredDiscounts && (it.discount ?? 0) > 0) {
             // Cotización anterior a v151: solo existe el monto bruto (formato CalcItem). Con IGV
             // incluido ya es el importe con IGV tecleado; con precio sin IGV es base y se lleva al total.
             lineMode = 'amount'
@@ -1015,6 +1092,8 @@ function SalesRegisterContent({
           ),
         )
         const loaded: SaleFormItem[] = qItems.map(({ it, aff, includes, lineMode, lineValue }) => {
+            const catalog = copyId && it.catalog_price_pen != null ? it.catalog_price_pen : undefined
+            const useCatalog = catalog != null && !canEditPrice
             return {
               product_id: it.product_id ?? null,
               presentation_id: it.presentation_id ?? undefined,
@@ -1022,7 +1101,11 @@ function SalesRegisterContent({
               description: it.description,
               unit: it.unit || 'NIU',
               quantity: it.quantity,
-              unit_price: it.unit_price,
+              // En dólares el precio vigente se convierte al llegar el TC (efecto de pen_unit_price).
+              unit_price: useCatalog && q.currency !== 'USD' ? catalog : it.unit_price,
+              pen_unit_price: useCatalog ? catalog : undefined,
+              copy_pen_price: catalog,
+              copy_includes_igv: it.catalog_price_includes_igv ?? false,
               line_discount_mode: lineMode,
               line_discount_value: lineValue,
               sale_unit_id: it.sale_unit_id ?? undefined,
@@ -1031,7 +1114,7 @@ function SalesRegisterContent({
               combo_json: it.combo_json || undefined,
               serials: parseSerialsJson(it.serials_json),
               igv_affectation_type: aff,
-              price_includes_igv: includes,
+              price_includes_igv: useCatalog ? (it.catalog_price_includes_igv ?? false) : includes,
               modifiers_json: it.modifiers_json || undefined,
               item_note: it.item_note || undefined,
             }
@@ -1044,15 +1127,18 @@ function SalesRegisterContent({
           if (shortages.length > 0) reportShortages(loaded, shortages)
         })
       })
-      .catch(() => toast.error('No se pudo cargar la cotización'))
+      .catch((e: unknown) => {
+        const msg = (e as { response?: { data?: { error?: string } } })?.response?.data?.error
+        toast.error(msg ?? (copyId ? 'No se pudo cargar el documento a duplicar' : 'No se pudo cargar la cotización'))
+      })
   }
 
   useEffect(() => {
-    const qId = editingQuotationId ?? linkQuotationId
+    const qId = editingQuotationId ?? linkQuotationId ?? copyId
     if (!qId || loading) return
     applyQuotationPrefill(qId)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- prefill once after initial load
-  }, [editingQuotationId, linkQuotationId, loading])
+  }, [editingQuotationId, linkQuotationId, copyId, loading])
 
   const billingOk = hasModule('billing') && sunatEnabled
   // Una serie desactivada no puede emitirse: el backend ya no la envía, y aquí se vuelve
@@ -1238,6 +1324,8 @@ function SalesRegisterContent({
       onRequestNewDocument()
     } else {
       navigate(target)
+      // Misma ruta con parámetros (cotización de origen o copia): navegar no re-monta, hay que vaciar el formulario.
+      if (location.pathname === target) onRequestNewDocument()
     }
   }
 
@@ -2338,6 +2426,24 @@ function SalesRegisterContent({
     }
   }
 
+  // Al duplicar con permiso de cambiar precios se conservan los del original; estas líneas difieren del catálogo de hoy.
+  const outdatedPriceLines = items.filter((it) => {
+    if (it.copy_pen_price == null || it.pen_unit_price != null) return false
+    if (form.currency === 'USD' && !usdRate) return false
+    const current = toDocPrice(it.copy_pen_price)
+    return Math.abs(current - it.unit_price) > (form.currency === 'USD' ? Math.min(0.005, current * 0.001) + 1e-6 : 0.000001)
+  })
+  const applyCurrentPrices = () => {
+    const outdated = new Set(outdatedPriceLines)
+    setItems((prev) =>
+      prev.map((it) =>
+        outdated.has(it) && it.copy_pen_price != null
+          ? { ...it, unit_price: toDocPrice(it.copy_pen_price), pen_unit_price: it.copy_pen_price, price_includes_igv: it.copy_includes_igv ?? it.price_includes_igv }
+          : it,
+      ),
+    )
+  }
+
   const exceededStock = exceededLines(stock.map, items.map(formStockLine))
   const serverMarksApply = serverStockMarks.signature === stockSignature(items.map(documentCheckItem))
   const itemStockNote = (idx: number) =>
@@ -2469,6 +2575,51 @@ function SalesRegisterContent({
       {linkQuotationId && !isQuotation && (
         <div className="rounded-xl border border-[rgb(var(--p200))] bg-[rgb(var(--p50))] px-4 py-3 text-sm text-[rgb(var(--p800))]">
           Cotización #{linkQuotationId} precargada — puede agregar o quitar productos antes de registrar la venta.
+        </div>
+      )}
+      {copyInfo && (
+        <div className="rounded-xl border border-[rgb(var(--p200))] bg-[rgb(var(--p50))] px-4 py-3 text-sm text-[rgb(var(--p800))] space-y-2">
+          <p>
+            Copia de {copyInfo.number}. Puede agregar o quitar productos; se guardará como {isQuotation ? 'una cotización nueva' : 'una nota de venta nueva'} y
+            el original no cambia.
+          </p>
+          {copyInfo.contactMissing && <p className="text-amber-800">El cliente del original ya no está disponible: revise el cliente.</p>}
+          {copyInfo.skipped.length > 0 && (
+            <div className="text-amber-800">
+              <p className="font-semibold">No se copiaron:</p>
+              <ul className="list-disc pl-5">
+                {copyInfo.skipped.map((s, i) => (
+                  <li key={i}>
+                    {s.description}: {s.reason}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {copyInfo.repriced > 0 && (
+            <p className="text-amber-800">
+              {copyInfo.repriced === 1 ? '1 línea entró' : `${copyInfo.repriced} líneas entraron`} con el precio actual del catálogo, distinto al del
+              original.
+            </p>
+          )}
+          {!canEditPrice && form.currency === 'USD' && (
+            <p className="text-amber-800">Los productos entran con el precio de catálogo al tipo de cambio de hoy.</p>
+          )}
+          {outdatedPriceLines.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 text-amber-800">
+              <span>
+                Se conservan los precios del original; {outdatedPriceLines.length === 1 ? '1 línea difiere' : `${outdatedPriceLines.length} líneas difieren`} del
+                precio actual.
+              </span>
+              <button
+                type="button"
+                onClick={applyCurrentPrices}
+                className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+              >
+                Usar precios actuales
+              </button>
+            </div>
+          )}
         </div>
       )}
       {!isNotaVenta && !isQuotation && (
