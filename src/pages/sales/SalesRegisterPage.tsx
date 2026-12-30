@@ -1435,6 +1435,14 @@ function SalesRegisterContent({
   const taxGlobal = saleCalc.taxAmount
   const totalGlobal = saleCalc.total
 
+  // Factura/boleta: una línea cuya base sin IGV queda en 0.00 hace que SUNAT rechace todo el comprobante (3105), aunque
+  // el total con IGV muestre 0.01. El servidor aplica la misma regla (sale_line_base_validation.go).
+  const lineBaseIsZero = (idx: number) => {
+    const l = saleCalc.lines[idx]
+    if (isQuotation || !l || !['01', '03'].includes(form.sunat_code)) return false
+    return Math.round((l.subtotal + l.globalDiscountSubtotal) * 100) <= 0
+  }
+
   const getItemTotals = (_it: SaleFormItem, idx: number) => {
     const l = saleCalc.lines[idx]
     return { subtotal: l?.subtotal ?? 0, taxAmount: l?.taxAmount ?? 0, total: l?.total ?? 0 }
@@ -1910,7 +1918,7 @@ function SalesRegisterContent({
       toast.error('Seleccione una serie')
       return
     }
-    for (const it of items) {
+    for (const [idx, it] of items.entries()) {
       if (!it.description.trim()) {
         toast.error('Todos los ítems deben tener descripción')
         return
@@ -1919,6 +1927,10 @@ function SalesRegisterContent({
       // cobrado, no el precio de referencia).
       if (!(Number(it.unit_price) > 0)) {
         toast.error(`«${it.description.trim()}» no tiene precio de venta. Corrígelo antes de continuar.`)
+        return
+      }
+      if (lineBaseIsZero(idx)) {
+        toast.error(`«${it.description.trim()}» queda en S/ 0.00 sin IGV y SUNAT rechazaría el comprobante. Baje el descuento; si es un regalo, regístrelo como bonificación (afectación IGV 15).`)
         return
       }
     }
@@ -3274,7 +3286,14 @@ function SalesRegisterContent({
                           />
                         </div>
                       </td>
-                      <td className="px-3 py-2.5 font-medium text-gray-700 text-right tabular-nums whitespace-nowrap">{fmt(total)}</td>
+                      <td className="px-3 py-2.5 font-medium text-gray-700 text-right tabular-nums whitespace-nowrap">
+                        {fmt(total)}
+                        {lineBaseIsZero(idx) && (
+                          <span className="block text-[10px] font-semibold text-red-600" title="SUNAT rechaza una línea sin base. Baje el descuento o regístrelo como bonificación.">
+                            0.00 sin IGV
+                          </span>
+                        )}
+                      </td>
                       <td className="px-2 py-2.5">
                         <div className="flex items-center gap-0.5">
                           <button
